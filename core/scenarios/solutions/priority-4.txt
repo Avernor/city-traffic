@@ -1,3 +1,2 @@
 # $60k, 32%
-junction -190 0 give-way
 junction 0 0 lights no-left

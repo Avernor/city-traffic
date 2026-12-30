@@ -1,4 +1,3 @@
-# $805k, 29%
+# $799k, 31%
 build two-way 2 240 100 -108 -120
-demolish 0 -52
 build one-way 1 -240 -270 -108 -120

@@ -14,7 +14,7 @@ class Level:
     def __init__(s, key, title, place, story, tools='', target=42, delay=100, seed=7):
         s.key, s.title, s.place, s.story, s.target, s.delay, s.seed = key, title, place, story, target, delay, seed
         s.tools = BASE + tools.split() if not tools.startswith('=') else tools[1:].split()
-        s.nodes, s.signals, s.roads, s.demand, s.blocks, s.waters = {}, set(), [], [], [], []
+        s.nodes, s.signals, s.roads, s.demand, s.blocks, s.waters, s.sale = {}, set(), [], [], [], [], set()
         ALL[key] = s
     def n(s, /, **k):
         for name, p in k.items(): s.nodes[name] = p
@@ -69,7 +69,7 @@ class Level:
             w, h = rnd.randint(*size), rnd.randint(*size)
             x, y = rnd.randint(int(box[0]), int(max(box[0]+1, box[2]-w))), rnd.randint(int(box[1]), int(max(box[1]+1, box[3]-h)))
             b = (x, y, x+w, y+h)
-            if s.room(b, gap): s.blocks.append(b); count -= 1
+            if s.room(b, gap): s.blocks.append(b); s.sale.add(b); count -= 1
         return s
     def tight(s, a, b, depth=45, end=18, step=60):
         """Houses right along both sides of a straight level or upright road, so that it cannot get wider."""
@@ -97,7 +97,7 @@ class Level:
         o.append('')
         for a, b, v in s.demand: o.append('demand %s %s %d' % (a, b, round(v*scale)))
         o.append('')
-        for b in s.blocks: o.append('block %s' % ' '.join(f(c) for c in b))
+        for b in s.blocks: o.append(('house' if b in s.sale else 'block')+' %s' % ' '.join(f(c) for c in b))
         for w in s.waters: o.append('water %s' % ' '.join(f(p[0])+' '+f(p[1]) for p in w))
         return '\n'.join(o)+'\n'
 

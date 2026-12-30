@@ -1,3 +1,5 @@
-# $180k, 41%
-lanes -41 -90 two-way 2
-lanes 90 -57 two-way 2
+# $72k, 29%
+lanes -90 0 one-way 2 south
+lanes 90 0 one-way 2 north
+lanes 0 90 one-way 2 east
+lanes 0 -90 one-way 2 west

@@ -1,6 +1,2 @@
 # $60k, 32%
-junction 152 0 give-way
-junction -190 0 give-way
-junction 0 0 lights
-lanes -245 0 two-way 1
 junction 0 0 lights no-left

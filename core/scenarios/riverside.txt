@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 3600000 2050000 1350000
+budget 3850000 2400000 1600000
 
 node a0 -360 -110
 node b0 -360 110
@@ -70,101 +70,101 @@ road w2 b0 lanes 1 speed 50
 road e1 a3 lanes 1 speed 50
 road e2 b3 lanes 1 speed 50
 
-demand g0 h3 165
-demand h3 g0 165
-demand g1 h2 165
-demand h2 g1 165
-demand g2 h1 165
-demand h1 g2 165
-demand g3 h0 165
-demand h0 g3 165
-demand w1 e2 135
-demand e2 w1 135
-demand w2 e1 135
-demand e1 w2 135
-demand g1 h1 120
-demand h1 g1 120
-demand g3 h3 120
-demand h3 g3 120
+demand g0 h3 182
+demand h3 g0 182
+demand g1 h2 182
+demand h2 g1 182
+demand g2 h1 182
+demand h1 g2 182
+demand g3 h0 182
+demand h0 g3 182
+demand w1 e2 148
+demand e2 w1 148
+demand w2 e1 148
+demand e1 w2 148
+demand g1 h1 132
+demand h1 g1 132
+demand g3 h3 132
+demand h3 g3 132
 
 block -566 242 -478 340
-block -508 -448 -452 -378
-block 471 -360 549 -268
-block 236 192 288 261
-block 458 -238 518 -178
-block -100 180 -12 231
-block -504 391 -419 457
-block 5 -215 83 -165
-block -528 -240 -440 -163
-block -271 -434 -220 -359
-block 472 -432 551 -372
-block 422 316 515 400
-block 390 207 456 270
-block 5 -379 78 -324
-block -281 371 -182 430
-block -219 -206 -144 -135
-block 381 138 454 198
-block 214 -261 313 -198
+house -508 -448 -452 -378
+house 471 -360 549 -268
+house 236 192 288 261
+house 458 -238 518 -178
+house -100 180 -12 231
+house -504 391 -419 457
+house 5 -215 83 -165
+house -528 -240 -440 -163
+house -271 -434 -220 -359
+house 472 -432 551 -372
+house 422 316 515 400
+house 390 207 456 270
+house 5 -379 78 -324
+house -281 371 -182 430
+house -219 -206 -144 -135
+house 381 138 454 198
+house 214 -261 313 -198
 water -800 -40 800 -40 800 40 -800 40
 
 # More houses, which only fill the town.
-block 20 -458 79 -391
-block 139 391 204 456
-block 47 462 103 505
-block -32 407 44 451
-block 168 154 216 208
-block 298 416 343 452
-block 221 471 261 526
-block -563 130 -510 177
-block -269 227 -208 280
-block 516 127 562 182
-block -333 -496 -296 -439
-block -435 -407 -377 -370
-block -343 -414 -285 -379
-block -494 134 -436 178
-block -95 378 -49 442
-block 137 -434 179 -394
-block 225 -187 299 -139
-block 149 -224 184 -165
-block 509 201 559 263
-block -95 -478 -51 -417
-block 240 137 303 179
-block 214 -443 274 -400
-block 457 455 513 523
-block -502 -295 -452 -252
-block -429 -231 -384 -172
-block 384 -415 423 -361
-block -28 462 29 497
-block 191 -355 228 -318
-block -23 334 19 387
-block -183 -508 -146 -453
-block -45 56 -7 90
-block -313 -242 -271 -205
-block -269 466 -201 518
-block 223 369 261 431
-block 55 394 99 446
-block -253 -273 -217 -228
-block 381 465 421 513
-block -623 -177 -575 -127
-block -500 -92 -463 -56
-block -29 128 36 168
-block -39 -443 4 -392
-block -431 -493 -379 -436
-block 387 -514 423 -458
-block -293 141 -225 179
-block 255 55 289 92
-block -9 -513 26 -475
-block -50 -368 -8 -317
-block -419 192 -383 240
-block 216 -507 268 -456
-block -176 473 -142 517
-block 290 -491 340 -435
-block 575 -245 613 -202
-block -103 462 -46 520
-block 470 127 507 178
-block -230 55 -189 89
-block -343 443 -295 487
-block -65 -269 4 -230
-block -56 -167 -13 -131
-block -185 202 -150 243
-block 255 318 297 358
+house 20 -458 79 -391
+house 139 391 204 456
+house 47 462 103 505
+house -32 407 44 451
+house 168 154 216 208
+house 298 416 343 452
+house 221 471 261 526
+house -563 130 -510 177
+house -269 227 -208 280
+house 516 127 562 182
+house -333 -496 -296 -439
+house -435 -407 -377 -370
+house -343 -414 -285 -379
+house -494 134 -436 178
+house -95 378 -49 442
+house 137 -434 179 -394
+house 225 -187 299 -139
+house 149 -224 184 -165
+house 509 201 559 263
+house -95 -478 -51 -417
+house 240 137 303 179
+house 214 -443 274 -400
+house 457 455 513 523
+house -502 -295 -452 -252
+house -429 -231 -384 -172
+house 384 -415 423 -361
+house -28 462 29 497
+house 191 -355 228 -318
+house -23 334 19 387
+house -183 -508 -146 -453
+house -45 56 -7 90
+house -313 -242 -271 -205
+house -269 466 -201 518
+house 223 369 261 431
+house 55 394 99 446
+house -253 -273 -217 -228
+house 381 465 421 513
+house -623 -177 -575 -127
+house -500 -92 -463 -56
+house -29 128 36 168
+house -39 -443 4 -392
+house -431 -493 -379 -436
+house 387 -514 423 -458
+house -293 141 -225 179
+house 255 55 289 92
+house -9 -513 26 -475
+house -50 -368 -8 -317
+house -419 192 -383 240
+house 216 -507 268 -456
+house -176 473 -142 517
+house 290 -491 340 -435
+house 575 -245 613 -202
+house -103 462 -46 520
+house 470 127 507 178
+house -230 55 -189 89
+house -343 443 -295 487
+house -65 -269 4 -230
+house -56 -167 -13 -131
+house -185 202 -150 243
+house 255 318 297 358

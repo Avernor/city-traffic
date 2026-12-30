@@ -1,5 +1,0 @@
-# $303k, 28%
-lanes 117 0 one-way 2 west
-lanes 171 -63 two-way 2
-lanes -176 -59 two-way 2
-junction -120 110 lights longer -1 0

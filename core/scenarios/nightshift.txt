@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge
-budget 2200000 1350000 900000
+budget 1600000 1000000 650000
 
 node west -500 0
 node a -300 0
@@ -18,32 +18,32 @@ node q3 100 120
 node q4 300 120
 node n1 -100 -300
 node n2 100 -300
-node dockw -480 120
-node docke 480 120
+node docks -480 120
+node wharf 480 120
 
 road west a lanes 1 speed 50
 road a b lanes 1 speed 50
 road b c lanes 1 speed 50
 road c d lanes 1 speed 50
 road d east lanes 1 speed 50
-road dockw q1 lanes 1 speed 30
+road docks q1 lanes 1 speed 30
 road q1 q2 lanes 1 speed 30
 road q2 q3 lanes 1 speed 30
 road q3 q4 lanes 1 speed 30
-road q4 docke lanes 1 speed 30
+road q4 wharf lanes 1 speed 30
 road a q1 lanes 1 speed 50
 road d q4 lanes 1 speed 50
 road n1 b lanes 1 speed 50
 road n2 c lanes 1 speed 50
 
-demand dockw n2 169
-demand n2 dockw 169
-demand docke n1 169
-demand n1 docke 169
+demand docks n2 169
+demand n2 docks 169
+demand wharf n1 169
+demand n1 wharf 169
 demand west east 247
 demand east west 247
-demand dockw docke 91
-demand docke dockw 91
+demand docks wharf 91
+demand wharf docks 91
 demand west n1 78
 demand n1 west 78
 demand east n2 78
@@ -53,33 +53,33 @@ demand east n1 65
 demand n2 west 65
 demand west n2 65
 
-block 397 -238 455 -152
-block 310 -269 387 -181
-block 232 -160 282 -86
-block -441 -157 -364 -61
-block 133 -253 215 -178
-block -155 33 -75 85
-block -238 -264 -178 -182
-block 93 29 183 90
-block -7 -263 48 -212
+house 397 -238 455 -152
+house 310 -269 387 -181
+house 232 -160 282 -86
+house -441 -157 -364 -61
+house 133 -253 215 -178
+house -155 33 -75 85
+house -238 -264 -178 -182
+house 93 29 183 90
+house -7 -263 48 -212
 water -600 160 600 160 600 420 -600 420
 
 # More houses, which only fill the town.
-block -509 17 -474 62
-block 439 19 479 56
-block 362 -64 415 -22
-block 433 -141 476 -92
-block -159 -312 -119 -269
-block 360 22 409 61
-block -9 -156 53 -117
-block -510 -64 -470 -17
-block -457 30 -384 75
+house -509 17 -474 62
+house 439 19 479 56
+house 362 -64 415 -22
+house 433 -141 476 -92
+house -159 -312 -119 -269
+house 360 22 409 61
+house -9 -156 53 -117
+house -510 -64 -470 -17
+house -457 30 -384 75
 block -31 21 17 62
-block 192 -312 250 -267
-block 435 -60 478 -17
-block -499 -152 -454 -91
-block 28 -312 83 -273
-block -353 -141 -319 -92
-block -234 64 -194 101
-block 329 -133 371 -93
-block -83 -314 -36 -278
+house 192 -312 250 -267
+house 435 -60 478 -17
+house -499 -152 -454 -91
+house -227 18 -173 70
+house 28 -312 83 -273
+house -353 -141 -319 -92
+house 329 -133 371 -93
+house -83 -314 -36 -278

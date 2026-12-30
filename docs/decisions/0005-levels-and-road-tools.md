@@ -15,6 +15,8 @@ The game needs all road tools and at least 50 levels, each with several ways to 
 6. **A dead-end road never takes priority away from another road.** Otherwise a cheap stub would be a cheat.
 7. **Budgets come from a search.** A program tries thousands of designs per level. Hard is about a quarter above the cheapest way it knows.
 8. **Unfinished roads are saved** per level, so that a big level can be played over days.
+9. **Most houses are for sale.** A new or wider road may take the place of a house for $100,000. In the playtest most first ideas died on "a building is in the way"; now there is a choice between the straight, expensive road and the clever, cheap one. Landmarks and the narrow streets that are the point of a level are not for sale. The purchase follows from the roads alone, so undo returns the house and the money.
+10. **One-way roads come early,** in the fourth level, where a single one wins. In "square" and "neon" the direction decides: with traffic on the right, everyone has to go round anticlockwise.
 
 ## Alternatives considered
 - **Stars for low congestion:** rewards spending more, which is dull, and conflicts with the budget rule in 0004.

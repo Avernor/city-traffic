@@ -4,7 +4,7 @@ seed 7
 target 35
 delay-limit 100
 tools build demolish lanes lights
-budget 750000 450000 290000
+budget 280000 170000 85000
 
 node town -380 0
 node coast 380 0
@@ -22,26 +22,26 @@ demand coast farms 69
 demand farms town 138
 demand town farms 69
 
-block -286 95 -228 181
-block 110 150 167 231
-block 204 32 255 123
+house -286 95 -228 181
+house 110 150 167 231
+house 204 32 255 123
 block 219 194 270 270
-block 294 215 350 276
-block -10 214 58 271
-block -40 102 52 164
+house 294 215 350 276
+house -10 214 58 271
+house -40 102 52 164
 
 # More houses, which only fill the town.
-block 323 -60 374 -24
-block 253 -71 301 -17
-block 143 -67 206 -29
-block -266 -54 -229 -19
-block 230 -148 291 -96
-block 49 -72 117 -28
-block -295 17 -246 67
-block 275 17 318 60
-block -214 63 -151 109
-block 121 27 177 62
-block 8 -163 85 -95
-block 341 92 383 138
-block 112 -132 152 -94
-block -173 -58 -139 -18
+house 323 -60 374 -24
+house 253 -71 301 -17
+house 143 -67 206 -29
+house -266 -54 -229 -19
+house 230 -148 291 -96
+house 49 -72 117 -28
+house -295 17 -246 67
+house 275 17 318 60
+house -214 63 -151 109
+house 121 27 177 62
+house 8 -163 85 -95
+house 341 92 383 138
+house 112 -132 152 -94
+house -173 -58 -139 -18

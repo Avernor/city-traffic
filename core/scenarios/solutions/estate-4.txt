@@ -1,6 +1,3 @@
-# $714k, 12%
+# $340k, 15%
 lanes 463 180 two-way 2
-lanes -150 -60 two-way 2
-build two-way 1 199 -64 0 -200
-demolish -130 -135
 lanes 0 60 two-way 2

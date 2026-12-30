@@ -34,6 +34,7 @@ traffic-scenario 1                              # Always first: the version of t
 seed 42                                         # Optional.
 budget 1250000 800000 600000                    # Optional: the most a design may cost on Easy, Normal and Hard.
 block -90 -90 -14 -14                           # Optional: a building, left top right bottom. New and wider roads keep clear.
+house 40 -90 90 -40                            # Optional: houses for sale. A road may take their place, for $100,000.
 water -300 40 300 40 300 90 -300 90              # Optional: corners of a lake or river. Only bridges and tunnels cross it.
 tools build demolish lanes lights               # Optional: what may be used. Also: one-way roundabout signs bridge tunnel.
 target 45                                       # To win: at most this congestion, in percent...

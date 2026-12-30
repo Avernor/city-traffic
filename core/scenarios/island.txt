@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights bridge tunnel roundabout one-way signs
-budget 5000000 3100000 2050000
+budget 3300000 2050000 950000
 
 node north -560 -180
 node south -560 180
@@ -38,37 +38,37 @@ demand hotel far 83
 demand far beach 83
 demand beach far 83
 
-block -98 -156 -5 -93
-block 418 -159 497 -91
+house -98 -156 -5 -93
+house 418 -159 497 -91
 block -18 69 78 164
-block -88 39 -25 127
-block 406 78 491 150
-block -413 -150 -358 -74
-block -69 -85 -9 -28
-block -520 -19 -468 32
-block -421 93 -351 162
+house -88 39 -25 127
+house 406 78 491 150
+house -413 -150 -358 -74
+house -69 -85 -9 -28
+house -520 -19 -468 32
+house -421 93 -351 162
 water -260 -420 -120 -420 -120 420 -260 420
 water 240 -420 380 -420 380 420 240 420
 
 # More houses, which only fill the town.
-block -634 -81 -570 -23
-block -336 -132 -283 -94
-block -430 176 -373 222
-block 18 184 75 238
-block -591 8 -543 52
-block -457 -247 -388 -204
-block 1 -212 62 -168
-block 531 17 568 67
-block 141 17 194 72
-block -503 242 -450 286
-block 532 -156 583 -91
-block 27 -260 93 -224
-block 510 96 568 145
-block -331 84 -279 138
-block 156 -73 190 -17
-block 520 -79 584 -18
-block 418 31 484 67
-block 191 93 225 131
-block 10 -150 60 -92
-block 168 -142 220 -94
-block -660 65 -608 111
+house -634 -81 -570 -23
+house -336 -132 -283 -94
+house -430 176 -373 222
+house 18 184 75 238
+house -591 8 -543 52
+house -457 -247 -388 -204
+house 1 -212 62 -168
+house 531 17 568 67
+house 141 17 194 72
+house -503 242 -450 286
+house 532 -156 583 -91
+house 27 -260 93 -224
+house 510 96 568 145
+house -331 84 -279 138
+house 156 -73 190 -17
+house 520 -79 584 -18
+house 418 31 484 67
+house 191 93 225 131
+house 10 -150 60 -92
+house 168 -142 220 -94
+house -660 65 -608 111

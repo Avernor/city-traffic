@@ -1,2 +1,0 @@
-# $10k, 36%
-junction -278 -80 give-way no-left

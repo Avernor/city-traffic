@@ -4,30 +4,26 @@ seed 7
 target 38
 delay-limit 100
 tools demolish lanes lights one-way signs
-budget 900000 550000 350000
+budget 350000 200000 130000
 
 node west -440 0
 node east 440 0
 node a -240 0
 node b 240 0
-node n1 -120 -110
-node n2 120 -110
-node s1 -120 110
-node s2 120 110
+node n 120 -110
+node s -120 110
 node abbey 120 -330
 node docks -120 330
 
 road west a lanes 2 speed 50
 road b east lanes 2 speed 50
-road a n1 lanes 2 speed 50 one-way
-road n1 n2 lanes 2 speed 50 one-way
-road n2 b lanes 2 speed 50 one-way
+road a n lanes 2 speed 50 one-way via -120 -110
+road n b lanes 2 speed 50 one-way
 road a b lanes 1 speed 30
-road a s1 lanes 2 speed 50 one-way
-road s1 s2 lanes 2 speed 50 one-way
-road s2 b lanes 2 speed 50 one-way
-road abbey n2 lanes 1 speed 50
-road docks s1 lanes 1 speed 50
+road a s lanes 2 speed 50 one-way
+road s b lanes 2 speed 50 one-way via 120 110
+road abbey n lanes 1 speed 50
+road docks s lanes 1 speed 50
 
 demand west east 570
 demand east west 1470
@@ -36,46 +32,47 @@ demand east abbey 90
 demand docks east 75
 demand east docks 90
 
-block -102 -162 102 -116
-block -102 -104 102 -58
-block -102 58 102 104
-block -102 116 102 162
+block -95 -165 95 -121
+block -95 -99 95 -65
+block -95 55 95 99
+block -95 121 95 155
 block -180 -36 180 -6
 block -180 6 180 36
-block 50 183 107 264
-block -408 56 -320 154
-block -85 -269 2 -213
-block 255 -291 306 -240
-block -308 -205 -223 -114
-block 309 83 382 168
-block 269 220 324 298
-block -238 214 -147 274
+house 50 183 107 264
+house -196 -204 -105 -130
+house -408 56 -320 154
+house -85 -269 2 -213
+house 255 -291 306 -240
+house -308 -205 -223 -114
+house 309 83 382 168
+house 269 220 324 298
 
 # More houses, which only fill the town.
-block -409 -85 -332 -30
-block 316 -70 382 -36
-block 53 -238 103 -194
-block 208 148 280 189
-block -29 298 33 334
-block 360 -145 404 -96
-block 223 -168 262 -130
-block -305 93 -268 163
-block -99 303 -55 356
-block -90 215 -51 282
-block -38 208 32 264
-block 380 36 448 71
-block 172 95 217 134
-block 140 -223 175 -184
-block 44 -334 103 -282
-block -432 -158 -380 -95
-block 211 -346 276 -311
-block 321 23 363 61
-block 141 -344 193 -282
-block -453 -75 -418 -20
-block -183 295 -144 349
-block 392 -68 437 -21
-block 214 -221 248 -184
-block 280 -142 328 -97
-block -203 -132 -169 -92
-block -11 -332 27 -298
-block -249 91 -209 152
+house -409 -85 -332 -30
+house 316 -70 382 -36
+house 53 -238 103 -194
+house 208 148 280 189
+house -29 298 33 334
+house 360 -145 404 -96
+house 223 -168 262 -130
+house -305 93 -268 163
+house -99 303 -55 356
+house -90 215 -51 282
+house -38 208 32 264
+house 380 36 448 71
+house 172 95 217 134
+house 140 -223 175 -184
+house 44 -334 103 -282
+house -200 210 -140 277
+house -265 244 -212 288
+house -432 -158 -380 -95
+house 211 -346 276 -311
+house 321 23 363 61
+house 141 -344 193 -282
+house -453 -75 -418 -20
+house -183 295 -144 349
+house 392 -68 437 -21
+house 214 -221 248 -184
+house 280 -142 328 -97
+house -11 -332 27 -298
+house -249 91 -209 152

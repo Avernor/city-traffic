@@ -2,8 +2,5 @@
 lanes 230 137 two-way 2
 lanes 230 140 two-way 2
 lanes 341 140 two-way 2
-lanes -120 -140 two-way 1
 lanes -103 -140 two-way 2
 lanes 400 -140 two-way 2
-lanes -195 140 two-way 2
-lanes -400 140 two-way 1

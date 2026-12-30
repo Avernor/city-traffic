@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 500000 290000 190000
+budget 240000 150000 95000
 
 node north 0 -400
 node a 0 -65
@@ -43,47 +43,47 @@ demand south ne 72
 demand se north 72
 demand north se 72
 
-block 337 -306 395 -220
-block -501 29 -445 110
-block 250 -368 327 -280
-block -504 295 -453 346
-block -104 199 -36 250
-block -340 274 -249 330
-block 73 -335 155 -260
-block 149 150 204 228
-block -363 163 -307 262
+house 337 -306 395 -220
+house -501 29 -445 110
+house 250 -368 327 -280
+house -504 295 -453 346
+house -104 199 -36 250
+house -340 274 -249 330
+house 73 -335 155 -260
+house 149 150 204 228
+house -363 163 -307 262
 
 # More houses, which only fill the town.
-block -74 327 -28 397
-block -148 -310 -92 -258
-block -395 69 -330 109
-block -65 -361 -26 -304
-block 91 -175 166 -140
-block -222 208 -158 251
-block 21 246 55 287
-block -305 41 -230 89
-block 17 -361 63 -323
-block 250 -200 317 -146
-block -399 -301 -338 -233
-block 123 28 181 71
-block 302 224 344 281
-block 227 209 266 260
-block 19 359 74 418
-block -164 260 -91 317
-block 149 -244 211 -208
-block -283 -87 -219 -45
-block 21 -243 80 -174
-block 359 -112 436 -69
-block 288 -260 322 -222
-block 104 -67 158 -27
+house -74 327 -28 397
+house -148 -310 -92 -258
+house -395 69 -330 109
+house -65 -361 -26 -304
+house 91 -175 166 -140
+house -222 208 -158 251
+house 21 246 55 287
+house -305 41 -230 89
+house 17 -361 63 -323
+house 250 -200 317 -146
+house -399 -301 -338 -233
+house 123 28 181 71
+house 302 224 344 281
+house 227 209 266 260
+house 19 359 74 418
+house -164 260 -91 317
+house 149 -244 211 -208
+house -283 -87 -219 -45
+house 21 -243 80 -174
+house 359 -112 436 -69
+house 288 -260 322 -222
+house 104 -67 158 -27
 block 17 166 61 207
-block -299 -270 -240 -216
-block 230 -93 295 -43
-block -381 -199 -324 -165
-block 91 261 152 313
-block 375 85 426 121
-block -92 -222 -40 -176
-block 249 142 295 180
-block -211 125 -149 174
-block -64 -295 -26 -239
-block 221 -271 273 -209
+house -299 -270 -240 -216
+house 230 -93 295 -43
+house -381 -199 -324 -165
+house 91 261 152 313
+house 375 85 426 121
+house -92 -222 -40 -176
+house 249 142 295 180
+house -211 125 -149 174
+house -64 -295 -26 -239
+house 221 -271 273 -209
