@@ -17,6 +17,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
+#include "design.hpp"
 #include "editing.hpp"
 #include "rushhour.hpp"
 #include "traffic.hpp"
@@ -541,7 +542,9 @@ public:
 		d["delay_limit"] = original.delayLimit;
 		d["delays_fair"] = r.delaysFair;
 		d["from"] = String(original.network.nodes[route.from].name.c_str());
+		d["from_at"] = screen(original.network.nodes[route.from].position);
 		d["to"] = String(original.network.nodes[route.to].name.c_str());
+		d["to_at"] = screen(original.network.nodes[route.to].position);
 		return d;
 	}
 	// Ordinary traffic again, on empty roads.
@@ -551,30 +554,10 @@ public:
 		start_traffic(1e9);
 	}
 
-	// The nearest road, or -1.
-	int road_at(Vector2 at, double reach) const {
-		int best = -1;
-		double nearest = reach;
-		for (int r = 0; r < road_count(); r++) {
-			const auto line = traffic::centreLine(scenario.network, r);
-			for (size_t i = 1; i < line.size(); i++) {
-				const Vector2 a = screen(line[i - 1]), piece = screen(line[i]) - a;
-				const double away = at.distance_to(a + piece * std::clamp((at - a).dot(piece) / piece.length_squared(), real_t(0), real_t(1)));
-				if (away <= nearest) nearest = away, best = r;
-			}
-		}
-		return best;
-	}
+	// The nearest road, or -1. Found as in the design files, so that the hints mean the same road.
+	int road_at(Vector2 at, double reach) const { return design::roadAt(scenario.network, {at.x, at.y}, reach); }
 	// The nearest junction of three or more roads, or -1.
-	int junction_at(Vector2 at, double reach) const {
-		int best = -1;
-		double nearest = reach;
-		for (int n = 0; n < int(scenario.network.nodes.size()); n++) {
-			const double away = at.distance_to(screen(scenario.network.nodes[n].position));
-			if (away <= nearest && scenario.network.roadCount(n) > 2) nearest = away, best = n;
-		}
-		return best;
-	}
+	int junction_at(Vector2 at, double reach) const { return design::junctionAt(scenario.network, {at.x, at.y}, reach); }
 	Vector2 junction_place(int node) const {
 		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), Vector2());
 		return screen(editor->junction(node).position);

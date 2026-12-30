@@ -3,7 +3,7 @@
 env = Environment(tools=["default"], PLATFORM="", api_version="4.8", build_profile="native/build_profile.json")
 env = SConscript("build/godot-cpp/SConstruct", {"env": env})
 # Fused multiply-add would make ARM results differ from x86 (docs/ARCHITECTURE.md).
-env.Append(CCFLAGS=["-ffp-contract=off"], CPPPATH=["../core/src"])
+env.Append(CCFLAGS=["-ffp-contract=off"], CPPPATH=["../core/src", "../core/tools"])
 if env["platform"] == "android":
     env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384"])
 # Compiled files stay out of core/.

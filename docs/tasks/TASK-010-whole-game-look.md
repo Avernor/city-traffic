@@ -33,7 +33,7 @@ Levels, tools, budgets, rules and progress. Any purchase or publication.
 The road kinds in the core (one way, bridge, tunnel, roundabout).
 
 ## Files
-In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `landmarks.gd`, `chapter()` in `levels.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
+In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `landmarks.gd`, `hint.gd`, `chapter()` in `levels.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
 
 ## Tools and skills
 `ponytail`, `rtk`, `godot-gdscript`, `performance-optimization`.
@@ -62,4 +62,5 @@ Pull request, the app file for the Product Owner, recorded results.
 - **Effect of a change:** the found solutions of nine levels were applied to their running jam. In 17 of 20 cases the congestion needed five minutes or more to fall to the goal, or never did, so at normal speed a right answer looked like a wrong one. Now twelve minutes fly by in about seven seconds after a change, and the game says what it did. It never says that a change made things worse: the jam of an untouched level still grows after its first ten minutes, by 11 to 18 points on the first six levels.
 - **Pause:** nothing is drawn while the game is paused, except when a road is being planned, or while the list of levels is open, measured on Linux.
 - **Music:** four tunes of 70 to 101 seconds, measured for level and clean loops, not heard by anyone yet.
+- **Hints:** after two lost tests the result card offers the next step of the cheapest stored design (`app/hint.gd`). The design is built once on a scratch core, and the first place where the player's town differs is marked, so roads of the player's own do not confuse it. Following the hints wins all 58 levels; so does following them after building the design's roads first, with too few lanes, the wrong way round, or a roundabout where the design has none (33 further cases). Two reviews found 11 faults, all fixed; the last fixes were tested, not reviewed again. The hints do not look at money already spent elsewhere.
 - **UNVERIFIED:** speed, sound and vibration on a phone.

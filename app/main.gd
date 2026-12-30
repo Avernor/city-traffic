@@ -14,6 +14,7 @@ const PhoneTest := preload("res://phone_test.gd")
 const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
 const LevelSelect := preload("res://level_select.gd")
+const Hint := preload("res://hint.gd")
 const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -23,6 +24,7 @@ const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the qu
 const TEST_PACE := 20 # steps in a sixtieth of a second, once it is at full speed: the rush-hour test takes 8 to 12 s to watch
 const LAPSE := 3600 # steps: twelve minutes that fly by after a change. A jam needs that long to dissolve, and at normal speed nobody would see it
 const LAPSE_PACE := 12 # steps in a sixtieth of a second, at most
+const HINT_AFTER := 2 # lost tests
 const CLOSE := 0.75 # of the goal: from here on, drums
 const DAWN := Color(1.0, 0.80, 0.70) # the light in which the rush hour begins
 const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether it can end
@@ -46,6 +48,9 @@ var lapse := 0 # steps still to fly by
 var lapse_from := 0.0 # congestion before the change
 var worst := {} # congestion, and the place of the slowest road at that moment of the test
 var next_drum := 0.0 # seconds
+var lost := 0 # tests on this map since the last win
+var hint: Hint
+var next_hint := {} # for the card after the test
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
@@ -127,6 +132,7 @@ func _ready() -> void:
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
 	level.jam.connect(show_jam)
+	level.hint.connect(show_hint)
 	level.next.connect(go_on)
 	panel.add_child(level)
 	panel.add_child(menu)
@@ -227,6 +233,8 @@ func open(which: String) -> void:
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
+	lost = 0
+	end_hint()
 	map.scenery.choose(Levels.find(key).get("place", key), key)
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
@@ -314,8 +322,10 @@ func press_test() -> void:
 		while not level.visible:
 			run_test()
 		return
+	end_hint()
 	menu.hide()
 	tools.choose("")
+	next_hint = Hint.next(map.core, key) if lost >= HINT_AFTER - 1 else {}
 	var problem := map.core.start_test(budgets[difficulty])
 	show_controls(false)
 	if problem:
@@ -350,11 +360,13 @@ func run_test() -> void:
 		show_controls(false)
 		var cost := map.core.cost()
 		var earned := stars(cost) if result.won else 0
+		lost = 0 if result.won else lost + 1
 		var news := ""
 		if earned:
+			next_hint = {}
 			news = first_win() if Progress.stars(key) == 0 else ""
 			Progress.won(key, earned, cost)
-		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news)
+		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty())
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
@@ -400,6 +412,25 @@ func show_jam() -> void:
 		map.fly(maxf(map.farthest, LEVEL_OPENING), worst.place, 1.0)
 
 
+# The next change of a design that wins.
+func show_hint() -> void:
+	back_to_work()
+	end_hint()
+	hint = Hint.new(map, next_hint)
+	panel.add_child(hint)
+	panel.move_child(hint, 0)
+	hint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var middle := (hint.places[0] + hint.places[-1]) / 2.0
+	var room := map.size * 0.45 / (hint.places[0] - hint.places[-1]).abs().max(Vector2.ONE)
+	map.fly(clampf(LEVEL_OPENING, map.farthest, maxf(map.farthest, minf(room.x, room.y))), middle, 1.0)
+
+
+func end_hint() -> void:
+	if is_instance_valid(hint):
+		hint.queue_free()
+	hint = null
+
+
 # Faster and faster while the congestion gets close to the goal.
 func drum(delta: float) -> void:
 	var near := map.core.congestion_now() / map.core.target()
@@ -415,6 +446,7 @@ func drum(delta: float) -> void:
 func show_change() -> void:
 	Progress.keep_roads(key, map.core.save())
 	clock = 0.0
+	end_hint()
 	if budgets:
 		if lapse == 0:
 			lapse_from = map.core.congestion_now()

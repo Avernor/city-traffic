@@ -19,7 +19,7 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `main.gd`, `ui.gd`, `dial.gd` | Buttons, the congestion dial, simulation clock, and showing the rush-hour test |
 | `level.gd` | The cards of a level: goal, budgets and the result of the test |
 | `phone_test.gd` | The test in the menu: same result as the PC, and the budgets of [ROADMAP.md](../docs/ROADMAP.md) |
-| `scenarios/city.txt` | A map that holds more than 1,000 cars. The build copies the other maps from `core/scenarios` |
+| `scenarios/city.txt` | A map that holds more than 1,000 cars. The build copies the other maps from `core/scenarios`, and the cheapest design of each level to `scenarios/hints` |
 
 - `node app/build.mjs linux`, then `node app/test.mjs`: build for this computer and run the headless tests.
 - `node app/build.mjs android`: build `app/build/city-traffic.apk` for 64-bit ARM phones.
