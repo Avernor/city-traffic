@@ -1,0 +1,105 @@
+= hospital
+B -230,-130 230,-130
+S
+T
+= skilift
+B -230,0 -250,-150
+S
+T
+= causeway
+L 0 140
+S
+T
+= ferry
+B +Road -160,-200 -160,200
+S
+T
+= island
+L -210 0
+L 310 0
+S
+T
+= canal
+L -220 0
+L 220 0
+S
+T
+= oldnew
+L 0 -130
+L 0 -130 2 + 2
+S
+T
+= frozen
+B +Road 250,0 -250,0
+S
+T
+= locks
+B +Road -260,60 0,0
+S
+T
+C
+B 0,0 260,-60
+S
+T
+= river
+B +Road -200,-200 200,-200
+S
+T
+= shift
+B -240,-120 -240,100
+S
+T
+= stadium
+L 0 -80
+S
+T
+= mall
+L 0 0
+S
+T
+= airport
+J 0 -60 Round
+S
+T
+= rails
+B +Road -100,-200 -100,200
+S
+T
+= border
+L -80 0
+L 80 0
+S
+T
+= leaves
+L -50 20
+L 50 -20
+S
+T
+= shortcut
+D 0 0
+S
+T
+= harvest
+L 100 0
+L 300 0
+S
+T
+= promenade
+B -110,-170 110,-170
+S
+T
+= pass
+B +Road +Bridge -300,120 300,120
+S
+T
+= citadel
+J 0 0 Round
+S
+T
+= square
+L 0 -90
+L 90 0
+L 0 90
+L -90 0
+S
+T

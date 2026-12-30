@@ -1,0 +1,29 @@
+= sideroad
+J -60 0
+S
+T
+= stagger
+J -45 0
+J 45 0
+S
+T
+C
+U
+U
+B -45,-120 45,120
+S
+T
+= funnel
+J 0 0
+S
+T
+C
+U
+L -85 0
+L 85 0
+S
+T
+= ladder
+B -120,-140 -120,140
+S
+T

@@ -1,0 +1,32 @@
+= wrongway
+L 0 -110
+S
+shot cut
+T
+= funnel
+J 0 0
+S
+T
+press Show me the jam
+wait 1.5
+shot jam
+= riverside
+B +Road -120,-110 -120,110
+S
+T
+C
+B +Road 120,-250 120,-240
+= downtown Hard
+L -200 -100
+S
+shot dt
+wait 1
+press Menu
+wait 0.5
+shot menu
+press All levels
+wait 1
+shot list
+= square
+J -90 -90
+shot sq
