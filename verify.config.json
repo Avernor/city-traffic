@@ -1,0 +1,15 @@
+{
+  "help": "Each check is null (undecided), a command, or {\"skip\": \"reason\"}. Once game code is committed, null is a failure.",
+  "fast": ["format", "lint", "architecture"],
+  "checks": {
+    "format": null,
+    "lint": null,
+    "typecheck": null,
+    "architecture": null,
+    "dependencies": null,
+    "unit": null,
+    "integration": null,
+    "build": null,
+    "performance": null
+  }
+}

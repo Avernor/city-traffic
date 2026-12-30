@@ -1,0 +1,9 @@
+.claude/settings.local.json
+.claude/worktrees/
+.env
+.env.*
+!.env.example
+node_modules/
+.DS_Store
+Thumbs.db
+# Add the engine's cache and build folders here when the engine is chosen (ADR needed first).
