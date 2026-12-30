@@ -1,9 +1,22 @@
 # Architecture
 
 ## Game
-Not designed. No game code exists. The engine and language need an approved decision record first, and that depends on the answers in [VISION.md](VISION.md).
+**Proposed, not approved. No game code exists.** Decisions: [engine](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
 
-When the first subsystem exists, describe each here: responsibility, public interface, dependencies, owner of its data, and what must not depend on it. Then wire the `architecture` check in `verify.config.json`, so that the boundary is enforced and not only described.
+Two layers. The core is plain C++ and must not include, link or mention Godot. The app calls the core and never the other way round.
+
+| Part | Layer | Owns | Must not |
+| :- | :- | :- | :- |
+| Network | core | Nodes, roads as point paths, lanes, junction control, and the lane connections and conflicts derived from them | Know about vehicles |
+| Editing | core | Commands, validity, cost, undo history | Change the network except through a command |
+| Scenario | core | The versioned data file: network, demand, budgets, target, build area, required routes | Contain code |
+| Traffic | core | Vehicles, routes, signals, entry queues, the clock | Read real time, or use unseeded randomness |
+| Measurement | core | Congestion, win rules, per-road statistics | Change the simulation |
+| App | Godot | Touch input, camera, drawing, screens, saving | Hold simulation state of its own |
+
+Interface: the app sends edit commands and a number of steps to run. It reads vehicle positions and results as flat arrays.
+
+Rules that keep results repeatable: fixed 0.2 s steps, fixed update order, one seeded generator owned by the core, only `+ - * /` and `sqrt` on doubles in simulation code, and no fused multiply-add.
 
 ## Development environment
 

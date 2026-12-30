@@ -1,22 +1,28 @@
 # Vision
 
-## Confirmed by the Product Owner
-- The product is a traffic management game.
-- The project is named "Traffic management mobile", which suggests phones as the target. Platforms are still to be confirmed.
+## Confirmed by the Product Owner (brief of 2026-12-30)
+- An original mobile puzzle game about traffic engineering, not city building.
+- The player gets a congested road network and a limited budget, and redesigns the roads until congestion stays below a target.
+- Several different solutions must work in every scenario. Nothing is scripted around one answer.
+- Android first. An iOS release stays possible.
+- Easy, Normal and Hard change only the budget. Demand, network and target stay the same.
+- Congestion comes from simulated vehicles, never from scripted animation.
+- The first milestone is a small playable prototype that proves the core loop is fun.
 
-## Open questions (Product Owner decides)
-1. Core loop: what does the player do minute to minute (time signals, draw roads, direct vehicles, plan a city)?
-2. Platforms: Android, iOS, both, or also web or desktop?
-3. Audience and session length: quick casual rounds or long sessions?
-4. View and style: 2D top-down, isometric or 3D?
-5. Offline or online, single or multiplayer?
-6. Business model: free, paid, ads or purchases?
-7. The smallest version worth playing?
-
-Nothing below this line is decided. Record each answer here, and move it out of the questions.
+## Preferred by the Product Owner, open to a better argument
+- Top-down 2D with a clean, readable style.
+- Godot as the engine: see [decision 0002](decisions/0002-engine-and-language.md).
 
 ## Core principles
-_To be agreed._
+- Reward creativity, observation and efficient engineering.
+- Show why traffic is jammed; never tell the player what to build.
+- Approachable without traffic-engineering knowledge.
+- No grinding, artificial difficulty or monetisation that harms play.
 
-## Out of scope
-_To be agreed._
+## Not in the prototype
+Scenario editor, challenges, replays, medals, sandbox, trucks, curved roads, bridges, tunnels, roundabout tool and custom signal timing. The order in which they may arrive is in [ROADMAP.md](ROADMAP.md).
+
+## Open questions (Product Owner decides)
+1. Landscape or portrait? Landscape is recommended.
+2. Which Android phone is the reference device?
+3. Business model.
