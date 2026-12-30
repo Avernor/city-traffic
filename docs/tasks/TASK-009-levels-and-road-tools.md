@@ -53,3 +53,7 @@ Pull requests, recorded results.
 - **Speed of the core:** 0.13 ms a step at 1,000 cars on a server (limit there 0.2).
 - **Levels:** `node core/check.mjs levels` proves each one: lost untouched, won by its stored designs for three rush hours, one of them within the Hard budget.
 - **UNVERIFIED:** everything on a phone.
+
+## Second look at the fixes
+
+An independent reviewer looked at the fixes above and found six problems. Two are fixed in the same pull request: forbidding left turns at a junction could still crash the game when a car was only just leaving the junction before it (a new test fails without the fix), and a level checker that crashed counted as a pass. Four are open and belong to the levels that follow: the level "canal" is won untouched with its own seed, which the check does not see; the check leaves out the first six levels; a saved design is accepted although speed limits, lights, buildings or water of its level have changed; and two fixes have no test that notices when they are gone.

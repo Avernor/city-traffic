@@ -117,8 +117,9 @@ const checks = {
     let bad = 0;
     const work = async () => {
       while (waiting.length) {
-        const wrong = await new Promise((done) => spawn(search, ["check", waiting.pop()], { stdio: "inherit" }).on("close", done));
-        if (wrong) bad++;
+        // Not `bad += await`, which would add to the number from before the wait.
+        const code = await new Promise((done) => spawn(search, ["check", waiting.pop()], { stdio: "inherit" }).on("close", done));
+        if (code !== 0) bad++; // null: stopped by a signal
       }
     };
     await Promise.all(Array.from({ length: availableParallelism() }, work));

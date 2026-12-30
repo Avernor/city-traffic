@@ -325,7 +325,7 @@ void Network::rankTurns(int node) {
       if (nodes[found[i]].open) return true;
       for (int way : junctions[found[i]].approaches) {
         const int next = links[way].from;
-        if (!std::exchange(seen[next], 1)) found.push_back(next);
+        if (!std::exchange(seen[next], char{1})) found.push_back(next);
       }
     }
     return false;
