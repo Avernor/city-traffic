@@ -20,7 +20,7 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 
 ## Performance budgets (provisional, not yet measured on a phone)
 
-Reference phone: Motorola moto g86 5G, with a [Dimensity 7300, 8 or 12 GB of memory and a 1220 × 2712, 120 Hz screen](https://www.gsmarena.com/motorola_moto_g86_5g-13917.php). The budgets assume the game is capped at 60 frames a second to save battery.
+Reference phone: Motorola moto g86 power 5G, with a [Dimensity 7300, 8 or 12 GB of memory and a 1220 × 2712, 120 Hz screen](https://www.yugatech.com/spec/moto-g86-5g-g86-power-5g/). The trial app ran at 60 Hz there. The budgets assume the game is capped at 60 frames a second to save battery.
 
 | Area | Budget |
 | :- | :- |

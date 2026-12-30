@@ -22,3 +22,4 @@ Godot 4.8 with the Compatibility renderer and GDScript for the app. The traffic 
 - The core is tested and benchmarked without Godot, and survives a change of engine.
 - The build needs the Android NDK (r28 or later aligns to the 16 KB pages Google Play requires), and iOS builds need a Mac.
 - Reconsider if milestone 1 shows a blocking Android problem. Godot 4.7 is the first fallback.
+- Measured later on the reference phone ([TASK-003](../tasks/TASK-003-phone-trials.md)): GDScript ran about as fast as on the server, not 3 times slower, so 12,000 steps in GDScript would take about 19 s. That still misses the 5 s budget, and C++ was about 45 times faster.
