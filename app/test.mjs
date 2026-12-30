@@ -1,16 +1,17 @@
 // Runs the headless Godot tests. Exits with 77 when they cannot run here, which `verify` reports as UNVERIFIED.
 import { spawnSync } from "node:child_process";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const app = fileURLToPath(new URL(".", import.meta.url));
 const godot = (...args) => spawnSync("godot", ["--headless", "--path", app, ...args], { encoding: "utf8", timeout: 120_000 });
 
 const version = godot("--version");
-const library = `${app}/bin/libtrials.linux.template_release.x86_64.so`;
+const library = `${app}/bin/libtraffic.linux.template_release.x86_64.so`;
 const changed = (file) => statSync(file).mtimeMs;
+const sources = ["native/binding.cpp", "scenarios/city.txt", ...["src", "scenarios"].flatMap((d) => readdirSync(`${app}/../core/${d}`).map((f) => `../core/${d}/${f}`))].map((f) => `${app}/${f}`);
 const reason = version.status !== 0 ? "Godot 4.8 is not on PATH"
-  : !existsSync(library) || ["kernel.hpp", "binding.cpp"].some((f) => changed(`${app}/native/${f}`) > changed(library)) ? "the extension is missing or older than its source, run node app/build.mjs linux" : "";
+  : !existsSync(library) || sources.some((f) => changed(f) > changed(library)) ? "the extension is missing or older than its source, run node app/build.mjs linux" : "";
 if (reason) {
   console.log(reason);
   process.exit(77);

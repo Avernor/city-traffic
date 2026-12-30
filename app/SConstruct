@@ -1,7 +1,11 @@
 # Run through build.mjs, which fetches the pinned godot-cpp first.
-env = SConscript("build/godot-cpp/SConstruct", {"api_version": "4.8", "build_profile": "native/build_profile.json"})
+# The profile skips the bindings of the engine classes this extension does not use, which is nearly all of them.
+env = Environment(tools=["default"], PLATFORM="", api_version="4.8", build_profile="native/build_profile.json")
+env = SConscript("build/godot-cpp/SConstruct", {"env": env})
 # Fused multiply-add would make ARM results differ from x86 (docs/ARCHITECTURE.md).
-env.Append(CCFLAGS=["-ffp-contract=off"])
+env.Append(CCFLAGS=["-ffp-contract=off"], CPPPATH=["../core/src"])
 if env["platform"] == "android":
     env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384"])
-Default(env.SharedLibrary("bin/libtrials" + env["suffix"] + env["SHLIBSUFFIX"], ["native/binding.cpp"]))
+# Compiled files stay out of core/.
+core = [env.SharedObject("build/core/" + name + env["suffix"], "../core/src/" + name + ".cpp") for name in ["network", "scenario", "traffic"]]
+Default(env.SharedLibrary("bin/libtraffic" + env["suffix"] + env["SHLIBSUFFIX"], ["native/binding.cpp"] + core))
