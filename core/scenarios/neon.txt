@@ -1,0 +1,102 @@
+traffic-scenario 1
+# Neon street. Bars on both sides, taxis in both directions, and no room for another street.
+seed 7
+target 42
+delay-limit 100
+tools one-way signs lights lanes demolish roundabout
+budget 600000 350000 220000
+
+node n00 -240 -70
+node n01 -240 70
+node n10 0 -70
+node n11 0 70
+node n20 240 -70
+node n21 240 70
+node west -460 -70
+node east 460 -70
+node port -460 70
+node opera 460 70
+node club 0 -330
+node casino 0 330
+
+road n00 n10 lanes 1 speed 30
+road n00 n01 lanes 1 speed 30
+road n01 n11 lanes 1 speed 30
+road n10 n20 lanes 1 speed 30
+road n10 n11 lanes 1 speed 30
+road n11 n21 lanes 1 speed 30
+road n20 n21 lanes 1 speed 30
+road west n00 lanes 1 speed 50
+road n20 east lanes 1 speed 50
+road port n01 lanes 1 speed 50
+road n21 opera lanes 1 speed 50
+road club n10 lanes 1 speed 50
+road casino n11 lanes 1 speed 50
+
+demand west east 340
+demand east west 340
+demand port opera 340
+demand opera port 340
+demand club casino 133
+demand casino club 133
+demand west opera 74
+demand opera west 74
+demand port east 74
+demand east port 74
+demand club port 74
+demand port club 74
+demand casino east 74
+demand east casino 74
+
+block -222 -116 -18 -76
+block -222 -64 -18 -24
+block 18 -116 222 -76
+block 18 -64 222 -24
+block -222 24 -18 64
+block -222 76 -18 116
+block 18 24 222 64
+block 18 76 222 116
+block 352 -236 410 -150
+block 77 160 143 217
+block 69 -271 132 -215
+block 192 -298 266 -221
+block -105 -269 -18 -213
+
+# More houses, which only fill the town.
+block -470 104 -397 140
+block 421 -144 483 -90
+block -74 207 -26 275
+block 375 -53 423 6
+block 156 173 230 222
+block -396 -224 -359 -161
+block 346 16 380 52
+block 92 -341 137 -296
+block 54 -200 94 -164
+block 345 -136 398 -91
+block 410 162 447 209
+block -386 -132 -335 -92
+block -433 1 -394 53
+block 224 -204 258 -162
+block -167 298 -91 343
+block 357 105 429 139
+block -259 162 -216 219
+block 20 -273 59 -229
+block 105 -203 146 -134
+block 91 290 159 357
+block -381 -53 -347 3
+block 28 242 71 309
+block -165 -346 -91 -289
+block 340 174 399 209
+block 25 -348 72 -283
+block -218 -233 -143 -163
+block -201 171 -131 221
+block 302 -53 341 -3
+block -361 162 -318 218
+block -68 -340 -17 -294
+block -71 284 -28 350
+block -360 91 -312 132
+block 24 158 58 206
+block -466 161 -409 231
+block 273 161 311 227
+block 421 -226 469 -161
+block 92 230 132 267

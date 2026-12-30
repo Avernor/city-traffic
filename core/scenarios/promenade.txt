@@ -1,0 +1,75 @@
+traffic-scenario 1
+# The promenade. Sea on one side, hotels on the other, and a single road between them for everyone.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way signs roundabout tunnel
+budget 3050000 1900000 1250000
+
+node west -560 0
+node east 560 0
+node p0 -330 0
+node h0 -330 -170
+node p1 -110 0
+node h1 -110 -170
+node p2 110 0
+node h2 110 -170
+node p3 330 0
+node h3 330 -170
+node hill -110 -400
+node station 110 -400
+
+road p0 h0 lanes 1 speed 30
+road p1 h1 lanes 1 speed 30
+road p2 h2 lanes 1 speed 30
+road p3 h3 lanes 1 speed 30
+road west p0 lanes 1 speed 50
+road p0 p1 lanes 1 speed 50
+road p1 p2 lanes 1 speed 50
+road p2 p3 lanes 1 speed 50
+road p3 east lanes 1 speed 50
+road h0 h1 lanes 1 speed 30
+road h2 h3 lanes 1 speed 30
+road hill h1 lanes 1 speed 50
+road station h2 lanes 1 speed 50
+
+demand west east 512
+demand east west 512
+demand hill station 224
+demand station hill 224
+demand hill east 128
+demand east hill 128
+demand station west 128
+demand west station 128
+demand west hill 64
+demand hill west 64
+
+block -269 -310 -171 -256
+block -70 -250 11 -152
+block -501 -171 -445 -90
+block -508 -357 -438 -306
+block 418 -359 497 -291
+block 211 -150 272 -60
+block -18 -131 78 -36
+block 319 -273 396 -191
+water -650 60 650 60 650 420 -650 420
+
+# More houses, which only fill the town.
+block 477 -64 537 -29
+block 470 -138 526 -102
+block -316 -304 -281 -262
+block 238 -228 274 -188
+block 359 -146 403 -76
+block -231 -63 -173 -28
+block -311 -141 -237 -93
+block 537 -141 573 -92
+block -490 -80 -425 -17
+block 201 -337 275 -287
+block -402 -142 -360 -72
+block 201 -408 269 -360
+block -580 -84 -512 -17
+block -219 -147 -178 -92
+block -266 -408 -201 -359
+block 139 -425 181 -358
+block 423 -56 459 -18
+block -170 -369 -127 -332

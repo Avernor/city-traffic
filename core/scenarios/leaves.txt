@@ -1,0 +1,65 @@
+traffic-scenario 1
+# Wet leaves. Two winding roads cross in the forest. The trees may stay, but the crossing must go.
+seed 7
+target 35
+delay-limit 100
+tools build demolish bridge lanes
+budget 1950000 1200000 800000
+
+node nw -400 -260
+node se 400 260
+node sw -400 260
+node ne 400 -260
+node c 0 0
+
+road nw c lanes 1 speed 70 via -240 -200 -100 -40
+road c se lanes 1 speed 70 via 100 40 240 200
+road sw c lanes 1 speed 70 via -240 60 -100 60
+road c ne lanes 1 speed 70 via 100 -60 240 -60
+
+demand nw se 357
+demand se nw 357
+demand sw ne 357
+demand ne sw 357
+demand nw ne 52
+demand ne nw 52
+demand sw se 52
+demand se sw 52
+
+block -306 -100 -248 -14
+block 184 -226 235 -135
+block -134 116 -70 188
+block -30 139 38 196
+block 147 -29 234 52
+block 13 -186 112 -93
+block 259 73 311 142
+block -73 -195 -12 -123
+block 256 -25 307 45
+
+# More houses, which only fill the town.
+block -274 -352 -211 -312
+block -78 67 -14 101
+block -507 141 -449 190
+block 131 -171 165 -110
+block -364 -209 -312 -172
+block 428 -155 495 -118
+block -239 151 -188 213
+block 252 -334 317 -294
+block -341 -295 -283 -257
+block -317 291 -261 336
+block 357 -75 431 -19
+block -366 -395 -321 -339
+block 238 307 279 365
+block -446 -233 -381 -194
+block -456 66 -398 129
+block 236 248 305 283
+block 50 166 96 202
+block -203 77 -168 118
+block -251 3 -212 42
+block 319 272 378 309
+block -421 -152 -348 -84
+block 400 120 456 164
+block -390 18 -346 56
+block 101 246 167 290
+block 299 330 341 382
+block -167 -302 -90 -235

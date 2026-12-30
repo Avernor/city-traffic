@@ -1,0 +1,81 @@
+traffic-scenario 1
+# The oasis. Five desert tracks end at one well, and each driver goes once around the palm trees.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 350000 200000 130000
+
+node p0 0 -85
+node p1 81 -26
+node p2 50 69
+node p3 -50 69
+node p4 -81 -26
+node g0 0 -400
+node g1 380 -124
+node g2 235 324
+node g3 -235 324
+node g4 -380 -124
+
+road p0 p1 lanes 1 speed 30
+road g0 p0 lanes 1 speed 50
+road p1 p2 lanes 1 speed 30
+road g1 p1 lanes 1 speed 50
+road p2 p3 lanes 1 speed 30
+road g2 p2 lanes 1 speed 50
+road p3 p4 lanes 1 speed 30
+road g3 p3 lanes 1 speed 50
+road p4 p0 lanes 1 speed 30
+road g4 p4 lanes 1 speed 50
+
+demand g0 g2 162
+demand g2 g0 162
+demand g1 g3 162
+demand g3 g1 162
+demand g2 g4 162
+demand g4 g2 162
+demand g3 g0 162
+demand g0 g3 162
+demand g4 g1 162
+demand g1 g4 162
+demand g0 g1 68
+demand g1 g0 68
+demand g2 g3 68
+demand g3 g2 68
+
+block -136 -274 -45 -200
+block -348 86 -260 184
+block -328 -344 -258 -293
+block 82 -341 175 -278
+block 219 -268 270 -192
+block 162 62 259 133
+block 279 222 331 291
+
+# More houses, which only fill the town.
+block 95 -176 139 -126
+block -376 -176 -326 -142
+block -205 17 -158 61
+block -25 188 10 249
+block -262 -228 -191 -185
+block -345 -9 -309 58
+block -118 -180 -51 -137
+block 17 -367 72 -333
+block 230 -54 308 -7
+block -112 291 -52 349
+block 253 156 316 211
+block 26 239 67 274
+block -75 -405 -18 -345
+block 24 -217 65 -162
+block 378 -31 415 20
+block 210 -154 284 -119
+block 292 -259 328 -199
+block -257 21 -219 68
+block 91 -254 163 -190
+block -71 -336 -17 -285
+block -336 -60 -261 -23
+block 17 -324 68 -285
+block -434 -25 -378 13
+block -337 216 -302 267
+block -225 -139 -150 -95
+block 92 -398 147 -359
+block 21 160 57 229

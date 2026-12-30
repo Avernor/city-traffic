@@ -1,0 +1,104 @@
+traffic-scenario 1
+# Inside the walls. Four gates in a wall that has stood for eight hundred years. All roads lead through the middle.
+seed 7
+target 45
+delay-limit 100
+tools build demolish lanes one-way lights signs roundabout
+budget 400000 230000 150000
+
+node i0 0 -150
+node i1 150 0
+node i2 0 150
+node i3 -150 0
+node o0 0 -290
+node o1 290 0
+node o2 0 290
+node o3 -290 0
+node g0 0 -456
+node g1 480 0
+node g2 0 456
+node g3 -480 0
+node c 0 0 signal
+
+road i0 c lanes 1 speed 30
+road o0 i0 lanes 1 speed 30
+road g0 o0 lanes 1 speed 50
+road i1 c lanes 1 speed 30
+road o1 i1 lanes 1 speed 30
+road g1 o1 lanes 1 speed 50
+road i2 c lanes 1 speed 30
+road o2 i2 lanes 1 speed 30
+road g2 o2 lanes 1 speed 50
+road i3 c lanes 1 speed 30
+road o3 i3 lanes 1 speed 30
+road g3 o3 lanes 1 speed 50
+road o0 o1 lanes 1 speed 50
+road o2 o3 lanes 1 speed 50
+road i1 i2 lanes 1 speed 30
+road i3 i0 lanes 1 speed 30
+
+demand g0 g2 405
+demand g2 g0 405
+demand g1 g3 405
+demand g3 g1 405
+demand g0 g1 142
+demand g1 g0 142
+demand g2 g3 142
+demand g3 g2 142
+demand g0 g3 142
+demand g3 g0 142
+demand g1 g2 142
+demand g2 g1 142
+
+block -130 -62 -40 -40
+block -130 40 -40 62
+block 40 -62 130 -40
+block 40 40 130 62
+block 371 -362 429 -276
+block 57 353 123 410
+block -354 73 -254 136
+block -448 286 -350 385
+block 288 -192 366 -125
+block -125 -395 -38 -339
+block 215 128 266 179
+block 329 44 422 108
+
+# More houses, which only fill the town.
+block 98 -326 145 -266
+block -193 -179 -132 -141
+block -491 -66 -432 -27
+block 376 -138 425 -96
+block 97 83 132 127
+block 92 207 146 262
+block 21 -430 65 -378
+block 91 -418 158 -365
+block -148 258 -97 321
+block -418 -69 -350 -32
+block -505 19 -440 79
+block -268 -153 -222 -91
+block 204 71 275 108
+block -420 -142 -378 -92
+block -122 349 -58 400
+block -145 -241 -92 -199
+block 115 159 179 196
+block 435 -142 491 -98
+block 184 -277 243 -219
+block -502 92 -458 148
+block 386 -63 421 -17
+block -412 94 -369 134
+block -151 -325 -92 -289
+block 432 111 510 149
+block -234 239 -163 301
+block -149 410 -102 478
+block -59 -450 -17 -410
+block -137 -128 -94 -81
+block -115 92 -80 140
+block 434 -87 510 -20
+block -365 -153 -326 -91
+block -263 184 -227 221
+block 20 420 60 465
+block 437 17 482 64
+block 96 296 137 344
+block -425 29 -363 65
+block -134 -455 -100 -405
+block -76 422 -24 489

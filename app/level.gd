@@ -9,6 +9,7 @@ signal jam # to see where it was worst
 const UI := preload("res://ui.gd")
 const Tools := preload("res://tools.gd")
 const Feel := preload("res://feel.gd")
+const Levels := preload("res://levels.gd")
 const PAINTS: Array[Color] = [Color("1f9d61"), Color("2f7de1"), Color("dc4b3e")]
 const DIFFICULTIES: Array[String] = ["Easy", "Normal", "Hard"]
 
@@ -58,10 +59,12 @@ func open(aside := false) -> void:
 # stars: reached before. going_on: the player's roads from last time are there.
 func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, stars: int, going_on: bool) -> void:
 	clear(what.get("title", ""), false)
-	var story := UI.label(what.get("story", ""), 24)
-	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	story.custom_minimum_size.x = 500
-	lines.add_child(story)
+	for text: String in [what.get("story", ""), "New: " + Levels.TOOLS[what.new] if what.has("new") else ""]:
+		var line := UI.label(text, 24, UI.GOOD if text.begins_with("New: ") else UI.INK)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = 500
+		line.visible = text != ""
+		lines.add_child(line)
 	say("Goal: %d%% congestion or less at rush hour." % target)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
@@ -81,7 +84,7 @@ func refuse(problem: String) -> void:
 
 
 # before: the congestion in the last test, or a negative number. budgets: one star for each that the roads stay within.
-func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool) -> void:
+func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "") -> void:
 	var over: float = result.congestion - target
 	clear("You solved it!" if result.won else "So close!" if over > 0.0 and over < 8.0 or result.on_target else "Not solved yet")
 	if result.won:
@@ -90,6 +93,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 			Feel.play("star", 0.0, [1.0, 1.122, 1.335][i])
 			Feel.buzz(35, 0.7))
 		lines.add_child(row)
+	if news:
+		say(news, UI.GOOD)
 	rule(result.on_target, "Congestion %d%% at its worst, goal %d%% or less" % [ceili(result.congestion), target])
 	if result.gridlocked:
 		rule(false, "Cars blocked each other and nobody could move")
@@ -109,8 +114,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
 	buttons.add_child(UI.button("Change the roads", closed.emit, "build"))
-	if result.won and has_next:
-		buttons.add_child(UI.button("Next level", next.emit, "play", UI.YELLOW))
+	if result.won:
+		buttons.add_child(UI.button("Next level" if has_next else "All levels", next.emit, "play", UI.YELLOW))
 	Feel.play("win" if result.won else "lose")
 	Feel.buzz(120 if result.won else 40, 0.7)
 	open()

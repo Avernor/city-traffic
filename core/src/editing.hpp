@@ -1,5 +1,6 @@
 // The player's changes to the roads: what is allowed, what it costs, and undo.
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -91,6 +92,7 @@ class Editor {
   bool redo() { return swap(redone_, undone_); }
 
  private:
+  uint64_t fingerprint() const;
   struct Spot {
     Vec2 position;
     int node = -1, road = -1;  // At most one of them.

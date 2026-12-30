@@ -1,0 +1,4 @@
+# $930k, 41%
+build two-way 1 300 0 27 -217 -300 -55
+junction -100 0 roundabout
+junction 100 -158 roundabout

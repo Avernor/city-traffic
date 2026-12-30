@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights
-budget 600000 350000 220000
+budget 600000 350000 210000
 
 node oak 0 0 signal
 node windmill -360 -120
@@ -44,3 +44,33 @@ block 239 182 290 258
 block -295 -45 -213 30
 block 190 -235 245 -157
 block -158 224 -67 284
+
+# More houses, which only fill the town.
+block 93 -153 128 -118
+block 225 120 294 159
+block 274 -58 339 2
+block -356 -11 -315 26
+block -69 -115 -17 -63
+block -64 79 -27 137
+block 49 -108 126 -70
+block 91 -235 166 -178
+block 88 73 158 117
+block -322 -165 -265 -127
+block -184 159 -145 200
+block -325 139 -258 178
+block 18 -267 58 -231
+block -212 -225 -146 -158
+block 91 253 167 314
+block 264 -179 330 -140
+block -159 -115 -82 -80
+block 18 225 56 263
+block 191 6 250 43
+block 91 -308 169 -273
+block 349 -19 396 23
+block 20 -191 56 -151
+block 20 91 54 129
+block -144 -311 -92 -269
+block -387 60 -326 98
+block -248 110 -188 146
+block 302 205 337 262
+block 276 -249 310 -205

@@ -1,0 +1,81 @@
+traffic-scenario 1
+# The frozen lake. The road around the lake is the only one. In winter nobody dares to cross the ice.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes lights bridge
+budget 5300000 3300000 2200000
+
+node k0 250 0
+node k1 125 162
+node k2 -125 162
+node k3 -250 0
+node k4 -125 -162
+node k5 125 -162
+node g0 450 0
+node g1 225 312
+node g2 -225 312
+node g3 -450 0
+node g4 -225 -312
+node g5 225 -312
+
+road k0 k1 lanes 1 speed 40
+road g0 k0 lanes 1 speed 50
+road k1 k2 lanes 1 speed 40
+road g1 k1 lanes 1 speed 50
+road k2 k3 lanes 1 speed 40
+road g2 k2 lanes 1 speed 50
+road k3 k4 lanes 1 speed 40
+road g3 k3 lanes 1 speed 50
+road k4 k5 lanes 1 speed 40
+road g4 k4 lanes 1 speed 50
+road k5 k0 lanes 1 speed 40
+road g5 k5 lanes 1 speed 50
+
+demand g0 g3 304
+demand g3 g0 304
+demand g1 g4 266
+demand g4 g1 266
+demand g2 g5 266
+demand g5 g2 266
+demand g0 g2 114
+demand g2 g0 114
+demand g3 g5 114
+demand g5 g3 114
+
+block 362 -250 420 -164
+block -418 74 -320 173
+block 318 128 396 195
+block -316 179 -252 266
+block -398 -256 -328 -205
+block -297 98 -201 166
+block 266 -185 343 -103
+water 175 0 152 61 88 106 0 122 -87 106 -152 61 -175 0 -152 -61 -88 -106 0 -122 88 -106 152 -61
+
+# More houses, which only fill the town.
+block -467 92 -430 139
+block -93 267 -40 309
+block -65 -278 11 -216
+block 59 -351 119 -302
+block -259 -241 -201 -207
+block 37 286 103 321
+block 308 66 343 102
+block 256 164 302 207
+block 76 346 144 386
+block -129 -296 -89 -254
+block 331 -78 399 -22
+block 368 19 412 59
+block -270 -167 -232 -133
+block -408 -149 -358 -92
+block -12 255 26 294
+block 294 -254 331 -196
+block 140 -339 176 -269
+block 245 92 282 149
+block -370 17 -326 65
+block 414 92 478 155
+block 406 -153 467 -91
+block -117 -340 -74 -306
+block -150 -391 -103 -353
+block -142 343 -83 381
+block 421 -76 476 -17
+block 293 220 360 259

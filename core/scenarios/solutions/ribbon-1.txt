@@ -1,2 +1,14 @@
-# $80k, 27%
-lanes 534 0 two-way 2
+# $1250k, 16%
+lanes -400 115 two-way 2
+lanes -240 -115 two-way 2
+lanes -80 115 two-way 2
+lanes 80 -115 two-way 2
+lanes 240 115 two-way 2
+lanes 400 -115 two-way 2
+lanes -480 0 two-way 2
+lanes -320 0 two-way 2
+lanes -160 0 two-way 2
+lanes 0 0 two-way 2
+lanes 160 0 two-way 2
+lanes 320 0 two-way 2
+lanes 480 0 two-way 2

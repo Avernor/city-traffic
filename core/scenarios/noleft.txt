@@ -3,8 +3,8 @@ traffic-scenario 1
 seed 7
 target 42
 delay-limit 100
-tools demolish lanes lights one-way signs roundabout build
-budget 200000 120000 50000
+tools demolish lanes lights signs build
+budget 90000 40000 25000
 
 node west -400 0
 node east 400 0
@@ -24,14 +24,14 @@ road c south lanes 1 speed 50
 road t2 ne lanes 1 speed 40
 road ne t1 lanes 1 speed 40
 
-demand west north 218
-demand north west 69
-demand east south 218
-demand south east 69
-demand west east 264
-demand east west 264
-demand north south 195
-demand south north 195
+demand west north 204
+demand north west 64
+demand east south 204
+demand south east 64
+demand west east 247
+demand east west 247
+demand north south 183
+demand south north 183
 
 block -330 -52 -70 -6
 block -330 6 -70 52
@@ -44,3 +44,29 @@ block -361 90 -270 174
 block 62 -271 155 -208
 block 199 -198 250 -122
 block 163 102 262 162
+
+# More houses, which only fill the town.
+block 70 -129 104 -93
+block 17 -102 58 -62
+block -143 148 -106 214
+block 284 28 344 66
+block 187 -109 241 -75
+block -154 239 -91 301
+block -149 -347 -102 -279
+block -213 102 -156 138
+block -361 -155 -294 -95
+block 45 -319 123 -281
+block 254 -62 291 -17
+block -144 95 -103 130
+block 318 -82 389 -21
+block -82 -325 -18 -258
+block 77 92 130 145
+block 261 -194 323 -132
+block -387 -61 -350 -17
+block 363 27 423 66
+block 364 93 398 129
+block -164 -113 -91 -73
+block -254 -158 -190 -91
+block -409 17 -367 73
+block 282 91 349 159
+block 107 277 142 343

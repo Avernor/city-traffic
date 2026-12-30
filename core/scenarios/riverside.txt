@@ -1,0 +1,170 @@
+traffic-scenario 1
+# Both banks. A city on two banks: three bridges, one of them closed, and offices everywhere.
+seed 7
+target 45
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge tunnel
+budget 3600000 2050000 1350000
+
+node a0 -360 -110
+node b0 -360 110
+node t0 -360 -300
+node u0 -360 300
+node g0 -360 -500
+node h0 -360 500
+node a1 -120 -110
+node b1 -120 110
+node t1 -120 -300
+node u1 -120 300
+node g1 -120 -500
+node h1 -120 500
+node a2 120 -110 signal
+node b2 120 110 signal
+node t2 120 -300
+node u2 120 300
+node g2 120 -500
+node h2 120 500
+node a3 360 -110
+node b3 360 110
+node t3 360 -300
+node u3 360 300
+node g3 360 -500
+node h3 360 500
+node w1 -600 -110
+node w2 -600 110
+node e1 600 -110
+node e2 600 110
+
+road g0 t0 lanes 1 speed 50
+road t0 a0 lanes 1 speed 50
+road b0 u0 lanes 1 speed 50
+road u0 h0 lanes 1 speed 50
+road g1 t1 lanes 1 speed 50
+road t1 a1 lanes 1 speed 50
+road b1 u1 lanes 1 speed 50
+road u1 h1 lanes 1 speed 50
+road g2 t2 lanes 1 speed 50
+road t2 a2 lanes 1 speed 50
+road b2 u2 lanes 1 speed 50
+road u2 h2 lanes 1 speed 50
+road g3 t3 lanes 1 speed 50
+road t3 a3 lanes 1 speed 50
+road b3 u3 lanes 1 speed 50
+road u3 h3 lanes 1 speed 50
+road a0 a1 lanes 1 speed 50
+road a1 a2 lanes 1 speed 50
+road a2 a3 lanes 1 speed 50
+road b0 b1 lanes 1 speed 50
+road b1 b2 lanes 1 speed 50
+road b2 b3 lanes 1 speed 50
+road t0 t1 lanes 1 speed 50
+road t1 t2 lanes 1 speed 50
+road t2 t3 lanes 1 speed 50
+road u0 u1 lanes 1 speed 50
+road u1 u2 lanes 1 speed 50
+road u2 u3 lanes 1 speed 50
+road a0 b0 lanes 1 speed 50 bridge
+road a2 b2 lanes 2 speed 50 bridge
+road w1 a0 lanes 1 speed 50
+road w2 b0 lanes 1 speed 50
+road e1 a3 lanes 1 speed 50
+road e2 b3 lanes 1 speed 50
+
+demand g0 h3 165
+demand h3 g0 165
+demand g1 h2 165
+demand h2 g1 165
+demand g2 h1 165
+demand h1 g2 165
+demand g3 h0 165
+demand h0 g3 165
+demand w1 e2 135
+demand e2 w1 135
+demand w2 e1 135
+demand e1 w2 135
+demand g1 h1 120
+demand h1 g1 120
+demand g3 h3 120
+demand h3 g3 120
+
+block -566 242 -478 340
+block -508 -448 -452 -378
+block 471 -360 549 -268
+block 236 192 288 261
+block 458 -238 518 -178
+block -100 180 -12 231
+block -504 391 -419 457
+block 5 -215 83 -165
+block -528 -240 -440 -163
+block -271 -434 -220 -359
+block 472 -432 551 -372
+block 422 316 515 400
+block 390 207 456 270
+block 5 -379 78 -324
+block -281 371 -182 430
+block -219 -206 -144 -135
+block 381 138 454 198
+block 214 -261 313 -198
+water -800 -40 800 -40 800 40 -800 40
+
+# More houses, which only fill the town.
+block 20 -458 79 -391
+block 139 391 204 456
+block 47 462 103 505
+block -32 407 44 451
+block 168 154 216 208
+block 298 416 343 452
+block 221 471 261 526
+block -563 130 -510 177
+block -269 227 -208 280
+block 516 127 562 182
+block -333 -496 -296 -439
+block -435 -407 -377 -370
+block -343 -414 -285 -379
+block -494 134 -436 178
+block -95 378 -49 442
+block 137 -434 179 -394
+block 225 -187 299 -139
+block 149 -224 184 -165
+block 509 201 559 263
+block -95 -478 -51 -417
+block 240 137 303 179
+block 214 -443 274 -400
+block 457 455 513 523
+block -502 -295 -452 -252
+block -429 -231 -384 -172
+block 384 -415 423 -361
+block -28 462 29 497
+block 191 -355 228 -318
+block -23 334 19 387
+block -183 -508 -146 -453
+block -45 56 -7 90
+block -313 -242 -271 -205
+block -269 466 -201 518
+block 223 369 261 431
+block 55 394 99 446
+block -253 -273 -217 -228
+block 381 465 421 513
+block -623 -177 -575 -127
+block -500 -92 -463 -56
+block -29 128 36 168
+block -39 -443 4 -392
+block -431 -493 -379 -436
+block 387 -514 423 -458
+block -293 141 -225 179
+block 255 55 289 92
+block -9 -513 26 -475
+block -50 -368 -8 -317
+block -419 192 -383 240
+block 216 -507 268 -456
+block -176 473 -142 517
+block 290 -491 340 -435
+block 575 -245 613 -202
+block -103 462 -46 520
+block 470 127 507 178
+block -230 55 -189 89
+block -343 443 -295 487
+block -65 -269 4 -230
+block -56 -167 -13 -131
+block -185 202 -150 243
+block 255 318 297 358

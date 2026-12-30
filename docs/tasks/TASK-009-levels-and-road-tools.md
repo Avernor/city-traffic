@@ -52,6 +52,8 @@ Pull requests, recorded results.
 - **Independent review, 2026-12-30:** nine findings. Two were serious: "no left turns" crashed the game while a car was turning left, and a chain of two stubs won a level for $70k. All nine are fixed; the serious ones and the damaged saves have tests.
 - **Speed of the core:** 0.13 ms a step at 1,000 cars on a server (limit there 0.2).
 - **Levels:** `node core/check.mjs levels` proves each one: lost untouched, won by its stored designs for three rush hours, one of them within the Hard budget.
+- **Independent review of the levels, 2026-12-30:** one level (dumbbell) could be won for free. Fixed, and the check now refuses a level that is won by taking its lights away; that also showed oldtown and nightshift, which were rebuilt. Three levels offered a tool without a button, and some stories did not match their map: fixed.
+- **Open from that review, for the next version:** Hard is too generous in about a dozen levels, because cheaper wins exist than the stored ones. The last levels (capital, games, downtown) are mostly won by widening everything. The no-left sign solves noleft, priority and alleys. In border the guard post can be widened. In pass a tunnel costs more than any budget.
 - **UNVERIFIED:** everything on a phone.
 
 ## Second look at the fixes

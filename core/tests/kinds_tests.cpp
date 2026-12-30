@@ -207,8 +207,49 @@ void savedDesigns() {
   const size_t x = lonely.find("390 390 0");
   CHECK(x != std::string::npos);
   CHECK(!again.restore(lonely.replace(x, 9, "390 390 2")));
-  Editor other(parse("node a 0 0\nnode b 300 0\nroad a b lanes 1 speed 50\ndemand a b 10\n"));
-  CHECK(!other.restore(text));
+  // The same nodes, but the level has changed since.
+  for (const auto& [was, now] :
+       {std::pair<std::string, std::string>{"road e c lanes 1 speed", "road e c lanes 2 speed"},
+        {"road e c lanes 1 speed 50", "road e c lanes 1 speed 60"},
+        {"c 0 0 signal", "c 0 0"},
+        {"demand", "block 300 300 320 320\ndemand"}}) {
+    std::string changed = kCross + "node x 390 390\n";
+    changed.replace(changed.find(was), was.size(), now);
+    CHECK(!Editor(parse(changed)).restore(text));
+  }
+}
+
+// Right angles are the hard ones, because rounding puts them on either side of a quarter turn.
+void roundaboutsAtAllAngles() {
+  for (int i = 1; i < 3000; i++) {
+    const double x = i % 61, y = 1 + i % 53, size = 300 / std::sqrt(x * x + y * y);
+    std::string text;
+    int n = 0;
+    for (const Vec2 out : {Vec2{x, y}, Vec2{-y, x}, Vec2{y, -x}, Vec2{-x, -y}}) {
+      if (n == 3 && i % 2) break;
+      const double far = size * (1 + 0.13 * n);  // So that opposite roads are not exact mirror images.
+      const std::string name = std::to_string(n++);
+      text += "node n" + name + " " + std::to_string(out.x * far) + " " + std::to_string(out.y * far) + "\n";
+    }
+    text += "node c 0 0\n";
+    for (int k = 0; k < n; k++) text += "road n" + std::to_string(k) + " c lanes 1 speed 50\n";
+    CHECK(Editor(parse(text)).planControl(n, Control::kRoundabout).problem.empty());
+  }
+}
+
+// A roundabout pushes the end of a bridge outwards, so its ramp must not come down on a road that it passed
+// over.
+void rampsAtRoundabouts() {
+  for (const int below : {40, 70}) {
+    std::string text = kCross;
+    text.insert(text.find("demand"), "node p -150 " + std::to_string(below) + "\nnode q 150 " +
+                                         std::to_string(below) + "\nroad p q lanes 1 speed 50\n");
+    const std::string south = "road s c lanes 1 speed 50";
+    text.replace(text.find(south), south.size(), south + " bridge");
+    Editor editor(parse(text));
+    CHECK(editor.planControl(4, Control::kGiveWay).problem.empty());
+    CHECK(editor.planControl(4, Control::kRoundabout).problem.empty() == (below == 70));
+  }
 }
 
 // Forbidding left turns while cars are turning left.
@@ -339,6 +380,8 @@ std::vector<Test> kindsTests() {
           {"roundabouts keep moving", roundaboutsKeepMoving},
           {"signs at junctions", signsAtJunctions},
           {"saved designs", savedDesigns},
+          {"roundabouts at all angles", roundaboutsAtAllAngles},
+          {"ramps at roundabouts", rampsAtRoundabouts},
           {"no left turns in traffic", noLeftInTraffic},
           {"no left turns at the second of two close junctions", noLeftBehindJunction},
           {"stubs have no priority", stubsHaveNoPriority},

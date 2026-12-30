@@ -33,7 +33,7 @@ Levels, tools, budgets, rules and progress. Any purchase or publication.
 The road kinds in the core (one way, bridge, tunnel, roundabout).
 
 ## Files
-In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
+In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `landmarks.gd`, `chapter()` in `levels.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
 
 ## Tools and skills
 `ponytail`, `rtk`, `godot-gdscript`, `performance-optimization`.
@@ -56,8 +56,9 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 - **Drawing calls** at the crossroads: 305 before, 147 after, close by; 210 before, 52 after, zoomed out. Boats and birds add up to about 50.
-- **Reviews:** three, by agents that did not write it. The first found 10 faults and the second 13, among them a tunnel drawn as a shadow, a back button that closed the app, and paused snow that kept drawing. The third looked at those fixes and at the flying time, and found 8, among them praise for a change that cuts off roads. All are fixed. The last fixes were tested, not reviewed again.
+- **Reviews:** four, by agents that did not write it. The first found 10 faults and the second 13, among them a tunnel drawn as a shadow, a back button that closed the app, and paused snow that kept drawing. The third looked at those fixes and at the flying time, and found 8, among them praise for a change that cuts off roads. All are fixed. A fourth review of the landmarks and celebrations found 6, such as trees on roofs and a cathedral larger than its block. The last fixes were tested, not reviewed again.
 - **Rush-hour test:** the shown test gives exactly the result of the core on all six levels that existed then.
+- **Levels side by side:** all 58 were opened and looked at. Many maps looked alike, so 56 of them now have a landmark that fits their story, in place of the houses on one block. The frozen lake is ice with skaters. The new houses stood in the way of the road that the guide shows in the first level; two blocks were taken away, and a test builds that road.
 - **Effect of a change:** the found solutions of nine levels were applied to their running jam. In 17 of 20 cases the congestion needed five minutes or more to fall to the goal, or never did, so at normal speed a right answer looked like a wrong one. Now twelve minutes fly by in about seven seconds after a change, and the game says what it did. It never says that a change made things worse: the jam of an untouched level still grows after its first ten minutes, by 11 to 18 points on the first six levels.
 - **Pause:** nothing is drawn while the game is paused, except when a road is being planned, or while the list of levels is open, measured on Linux.
 - **Music:** four tunes of 70 to 101 seconds, measured for level and clean loops, not heard by anyone yet.

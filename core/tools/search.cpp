@@ -25,6 +25,8 @@ struct Design {
   std::vector<Change> changes;
   double cost = 0, score = 1e9;  // Below zero: it wins with every seed.
   double worst = 100;            // Congestion.
+  double least = 100;            // The same for the kindest seed.
+  int wins = 0;                  // How many seeds it wins, if all were tried.
 };
 
 struct Search {
@@ -77,10 +79,15 @@ struct Search {
     if (d.score > toBeat || (d.score > 25 && !thorough)) return;
     double sum = 0;
     d.worst = 0;
+    d.least = 100;
+    d.wins = 0;
     for (uint64_t seed : seeds) {
       double worst = 100;
-      sum += test(editor.network(), seed, worst);
+      const double missing = test(editor.network(), seed, worst);
+      sum += missing;
+      d.wins += missing == 0;
       d.worst = std::max(d.worst, worst);
+      d.least = std::min(d.least, worst);
       if (sum > 0 && !thorough) return;
     }
     d.score = sum > 0 ? std::max(sum, 5.0) : -1 + d.cost / 1e10;
@@ -177,6 +184,26 @@ bool readDesign(const char* name, std::vector<Change>& changes) {
   return true;
 }
 
+// What the player sees on the dial, smoothed: how jammed the roads are after ten minutes, and with a design
+// twelve minutes after it was built.
+double seenJam(const Scenario& level, const Network* design) {
+  Traffic traffic(level, 0.2);
+  double seen = 0;
+  auto watch = [&](const Network& network, int minutes) {
+    seen = 0;
+    for (int i = 0; i < minutes * 6; i++) {
+      traffic.run(50);
+      if (i >= minutes * 6 - 12) seen += congestionNow(traffic, network) / 12;
+    }
+  };
+  watch(level.network, 10);
+  if (design) {
+    traffic.changeRoads(*design);
+    watch(*design, 12);
+  }
+  return seen;
+}
+
 bool readLevel(const std::string& name, Scenario& level) {
   std::ifstream file(name, std::ios::binary);
   std::stringstream text;
@@ -200,11 +227,33 @@ bool sound(const std::string& name) {
   if (level.budgets.empty()) return wrong("has no budgets");
   search.budget = level.budgets[0];
   Design nothing;
+  search.thorough = true;
   search.evaluate(nothing, 1e9);
-  if (nothing.score < 0) return wrong("is won by doing nothing");
+  search.thorough = false;
+  if (nothing.wins > 0) return wrong("can be won by doing nothing");
   const size_t slash = name.find_last_of("/\\");
   const std::string folder = name.substr(0, slash + 1) + "solutions/";
   const std::string key = name.substr(slash + 1, name.size() - slash - 5);
+  if (!allowed(level, "lights") && (allowed(level, "signs") || allowed(level, "roundabout")))
+    return wrong("has a tool that needs lights, too");
+  // Taking lights away costs nothing, so everybody tries it. One early level is meant to be won with it.
+  std::vector<int> lights;
+  for (int n = 0; n < static_cast<int>(level.network.nodes.size()); n++)
+    if (level.network.nodes[n].control == Control::kSignal) lights.push_back(n);
+  const bool intended = key == "redlights" || !allowed(level, "lights");
+  for (int choice = 1; !intended && choice < 1 << lights.size(); choice++) {
+    Editor dark(level);
+    std::string which;
+    for (size_t i = 0; i < lights.size(); i++) {
+      if (!(choice >> i & 1)) continue;
+      dark.commit(dark.planControl(lights[i], Control::kGiveWay));
+      which += " " + level.network.nodes[lights[i]].name;
+    }
+    double unused = 100;
+    if (search.test(dark.network(), level.seed, unused) == 0)
+      return wrong("can be won for free, without the lights at" + which);
+  }
+  if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
   double cheapest = 1e18;
   int found = 0;
   for (;; found++) {
@@ -261,12 +310,17 @@ int main(int argc, char** argv) {
     tools.emplace_back("none");  // An empty list would allow everything.
     level.tools = tools;
   }
-  const size_t given = best.changes.size();
+  Editor trial(level);
+  for (const Change& c : best.changes) {
+    const std::string tool = missingTool(level, c);
+    const Editor::Plan made = plan(trial, c);
+    if (!tool.empty() || !trial.commit(made))
+      std::printf("not possible: %s: %s\n", design::text(c).c_str(),
+                  tool.empty() ? made.problem.c_str() : ("no " + tool).c_str());
+  }
   search.thorough = true;
   search.evaluate(best, 1e9);
   search.thorough = false;
-  if (given != best.changes.size())
-    std::printf("%d changes were not possible\n", static_cast<int>(given - best.changes.size()));
   const auto start = std::chrono::steady_clock::now();
   auto elapsed = [&] {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -285,8 +339,13 @@ int main(int argc, char** argv) {
     now = next;
     if (now.score < best.score) best = now;
   }
-  std::printf("%s $%.0fk, congestion %.0f, score %.2f, %d tests\n", best.score < 0 ? "WON" : "lost",
-              best.cost / 1000, best.worst, best.score, search.tests);
+  std::printf("%s $%.0fk, congestion %.0f, score %.2f, %d tests, least %.0f\n",
+              best.score < 0 ? "WON" : "lost", best.cost / 1000, best.worst, best.score, search.tests,
+              best.least);
   for (const Change& c : best.changes) std::printf("%s\n", design::text(c).c_str());
+  Editor editor(level);
+  for (const Change& c : best.changes) editor.commit(plan(editor, c));
+  std::printf("# the dial shows %.0f before and %.0f after\n", seenJam(level, nullptr),
+              seenJam(level, &editor.network()));
   return best.score < 0 ? 0 : 1;
 }

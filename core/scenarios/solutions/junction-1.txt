@@ -1,0 +1,4 @@
+# $552k
+build two-way 1 -190 0 0 -190
+build two-way 1 200 0 0 200
+junction 0 0 give-way

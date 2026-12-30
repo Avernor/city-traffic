@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 750000 450000 270000
+budget 1000000 600000 400000
 
 node r0 -260 -150
 node g0 -455 -262
@@ -59,3 +59,55 @@ block 219 246 275 307
 block 335 -155 403 -98
 block 86 371 154 458
 block 178 378 260 453
+
+# More houses, which only fill the town.
+block -128 -412 -65 -360
+block -148 -335 -98 -272
+block 305 224 341 293
+block -473 102 -419 138
+block 277 -87 331 -49
+block 166 33 212 81
+block -38 -177 7 -140
+block 22 394 75 458
+block 120 -377 187 -334
+block 129 -154 167 -117
+block -162 193 -84 249
+block -288 -328 -216 -273
+block 17 -470 70 -418
+block 283 31 322 82
+block 112 -42 168 -6
+block -138 113 -104 171
+block 455 -167 509 -108
+block 243 -300 299 -263
+block -138 -542 -96 -492
+block -146 298 -93 353
+block 371 -313 443 -276
+block -509 -171 -466 -128
+block 351 41 413 97
+block -367 -355 -299 -316
+block 351 -54 424 -14
+block 17 -202 94 -163
+block 60 -408 104 -362
+block -166 -483 -91 -430
+block -224 -46 -164 -11
+block 18 -143 59 -88
+block -461 -320 -404 -282
+block 281 -249 340 -215
+block 175 -275 226 -227
+block -401 -106 -348 -46
+block -324 -62 -276 -16
+block 92 98 136 140
+block -61 95 -21 142
+block -210 221 -173 285
+block 17 101 64 166
+block 166 303 206 350
+block 188 -77 243 -23
+block 410 175 487 217
+block -56 -494 -18 -457
+block 91 481 164 545
+block -74 384 -17 424
+block 351 118 429 164
+block 31 -549 68 -482
+block -336 94 -262 130
+block 72 -315 141 -279
+block -215 11 -154 58

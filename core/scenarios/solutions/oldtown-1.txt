@@ -1,0 +1,5 @@
+# $80k, 35%
+lanes -100 -110 one-way 2 west
+lanes 100 -110 one-way 2 west
+lanes -100 110 one-way 2 east
+lanes 100 110 one-way 2 east

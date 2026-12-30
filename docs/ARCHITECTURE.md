@@ -1,7 +1,7 @@
 # Architecture
 
 ## Game
-Built so far: Network, Editing, Scenario, Traffic, and Measurement (without per-road statistics), in [core/](../core/README.md). Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
+Built so far: Network, Editing, Scenario, Traffic, and Measurement (without per-road statistics), in [core/](../core/README.md). Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md), [levels and road tools](decisions/0005-levels-and-road-tools.md).
 
 Two layers. The core is plain C++ and must not include, link or mention Godot. The app calls the core and never the other way round.
 
@@ -9,7 +9,7 @@ Two layers. The core is plain C++ and must not include, link or mention Godot. T
 | :- | :- | :- | :- |
 | Network | core | Nodes, roads as point paths, lanes, junction control, and the lane connections and conflicts derived from them | Know about vehicles |
 | Editing | core | Commands, validity, cost, undo history | Change the network except through a command |
-| Scenario | core | The versioned data file: network, demand, budgets, target, buildings, required routes | Contain code |
+| Scenario | core | The versioned data file: network, demand, allowed tools, water, budgets, target, buildings, required routes | Contain code |
 | Traffic | core | Vehicles, routes, signals, entry queues, the clock | Read real time, or use unseeded randomness |
 | Measurement | core | Congestion, win rules, per-road statistics | Change the simulation |
 | App | Godot | Touch input, camera, drawing, screens, saving | Hold simulation state of its own |

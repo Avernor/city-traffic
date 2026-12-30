@@ -1,0 +1,4 @@
+# $180k, 40%
+lanes 244 -70 two-way 2
+junction 0 70 lights longer -1 0 no-left
+lanes 0 285 two-way 1

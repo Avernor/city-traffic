@@ -1,0 +1,66 @@
+traffic-scenario 1
+# The border. Four lanes arrive at a border post with one. Everybody waits, and the side roads wait longest.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes one-way
+budget 2600000 1600000 1050000
+
+node west -520 0
+node a -160 0
+node post 0 0
+node b 160 0
+node east 520 0
+node n -160 -300
+node s 160 300
+node cafe -160 300
+node shop 160 -300
+
+road west a lanes 2 speed 80
+road a post lanes 1 speed 20
+road post b lanes 1 speed 20
+road b east lanes 2 speed 80
+road n a lanes 1 speed 50
+road cafe a lanes 1 speed 50
+road shop b lanes 1 speed 50
+road s b lanes 1 speed 50
+
+demand west east 620
+demand east west 560
+demand n s 103
+demand s n 103
+demand cafe shop 103
+demand shop cafe 103
+
+block -60 12 60 60
+block -60 -60 60 -12
+block 377 140 435 226
+block 317 -163 408 -89
+block -461 187 -405 268
+block 212 -160 262 -86
+block -137 -152 -52 -88
+block -64 158 4 209
+block -388 -175 -303 -84
+block 271 138 351 203
+
+# More houses, which only fill the town.
+block -288 273 -254 310
+block 99 -234 143 -192
+block 252 -237 302 -194
+block 94 -300 143 -266
+block 84 -98 143 -63
+block 177 -311 235 -272
+block 19 -180 64 -126
+block -68 -231 -9 -197
+block 251 -293 324 -257
+block 103 -151 142 -113
+block -230 -306 -192 -237
+block -328 -255 -251 -218
+block -302 -326 -259 -268
+block -142 182 -104 217
+block 251 261 314 321
+block 177 -230 219 -195
+block 253 21 308 78
+block 103 274 142 310
+block -294 216 -253 258
+block 22 -233 68 -198

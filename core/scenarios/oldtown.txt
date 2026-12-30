@@ -5,17 +5,17 @@ seed 11
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way
-budget 500000 300000 180000
+budget 280000 170000 110000
 node west -620 0
 node east 620 0
 node wf -420 0
 node ef 420 0
-node a -200 -110 signal
-node b 0 -110 signal
-node c 200 -110 signal
-node d -200 110 signal
-node e 0 110 signal
-node f 200 110 signal
+node a -200 -110
+node b 0 -110
+node c 200 -110
+node d -200 110
+node e 0 110
+node f 200 110
 node mill -200 -430
 node castle 0 -430
 node abbey 200 -430
@@ -43,20 +43,20 @@ road d market lanes 1 speed 50
 road e bridge lanes 1 speed 50
 road f school lanes 1 speed 50
 
-demand west east 420
-demand east west 420
-demand west abbey 90
-demand east market 90
-demand mill school 90
-demand castle bridge 110
-demand bridge castle 110
-demand abbey market 80
-demand market abbey 80
-demand school mill 80
-demand castle east 60
-demand bridge west 60
-demand mill east 60
-demand school west 60
+demand west east 567
+demand east west 567
+demand west abbey 122
+demand east market 122
+demand mill school 122
+demand castle bridge 148
+demand bridge castle 148
+demand abbey market 108
+demand market abbey 108
+demand school mill 108
+demand castle east 81
+demand bridge west 81
+demand mill east 81
+demand school west 81
 
 block -190 -170 -10 -117
 block -190 -103 -10 -50
@@ -76,3 +76,65 @@ block -260 160 -210 300
 block 210 -300 260 -160
 block 210 -60 260 60
 block 210 160 260 300
+
+# More houses, which only fill the town.
+block -374 72 -319 122
+block -599 -162 -544 -95
+block 315 -113 386 -71
+block -359 -223 -292 -153
+block -143 -388 -101 -327
+block -70 344 -17 381
+block -640 95 -594 160
+block 550 20 610 84
+block 310 147 365 212
+block 60 -378 108 -341
+block -354 -319 -291 -260
+block -425 113 -386 180
+block -261 -388 -226 -335
+block 554 -160 601 -95
+block 220 -379 257 -337
+block -577 30 -511 75
+block 133 -32 175 26
+block -183 -23 -137 22
+block 217 324 269 375
+block -483 -156 -426 -95
+block 40 -18 81 33
+block 137 -376 172 -318
+block 560 -80 634 -33
+block 425 -136 474 -95
+block 291 -251 366 -196
+block -108 -41 -53 -6
+block -163 -450 -91 -405
+block 132 373 170 438
+block 549 101 607 148
+block 292 231 341 270
+block -545 105 -474 155
+block 98 -451 148 -388
+block 34 332 109 371
+block -271 370 -217 419
+block 292 -450 349 -398
+block -66 -373 -17 -331
+block 293 -169 329 -133
+block -351 226 -295 290
+block 440 112 512 149
+block 500 -61 542 -23
+block -647 20 -592 82
+block 299 317 346 380
+block -629 -70 -576 -24
+block -175 394 -141 443
+block -365 312 -291 356
+block 291 -364 357 -314
+block -333 161 -285 213
+block -390 -123 -343 -83
+block -180 321 -127 381
+block -564 -76 -499 -28
+block 291 394 352 452
+block -367 -395 -291 -359
+block -362 390 -291 446
+block 482 21 524 64
+block 217 -447 266 -403
+block 224 401 261 453
+block 17 388 76 435
+block 128 322 183 361
+block 343 76 379 122
+block -334 -141 -292 -105

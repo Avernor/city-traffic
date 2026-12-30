@@ -1,0 +1,3 @@
+# $340k, 15%
+lanes 0 60 two-way 2
+lanes 560 180 two-way 2

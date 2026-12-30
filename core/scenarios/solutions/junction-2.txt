@@ -1,0 +1,6 @@
+# $584k
+build two-way 1 -193 -3 4 -299
+lanes 0 0 two-way 2
+demolish 0 -22
+junction 0 0 give-way
+lanes -450 0 two-way 2

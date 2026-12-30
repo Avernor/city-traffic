@@ -1,6 +1,0 @@
-# $95k, 40%
-junction 0 0 lights no-left
-lanes 137 -170 two-way 1
-lanes 170 0 two-way 2
-junction 0 -194 roundabout
-junction 10 -190 give-way

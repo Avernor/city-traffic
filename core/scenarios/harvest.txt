@@ -1,0 +1,76 @@
+traffic-scenario 1
+# Harvest home. Tractors, trailers and the wine festival. Three farms share one lane to the barns.
+seed 7
+target 38
+delay-limit 100
+tools build demolish lanes lights one-way signs
+budget 1600000 1000000 650000
+
+node barns 420 0
+node c 200 0
+node b 0 0
+node a -200 0
+node hill -430 0
+node f1 -200 -290
+node f2 0 290
+node f3 200 -290
+node road 200 300
+
+road hill a lanes 1 speed 40
+road a b lanes 1 speed 40
+road b c lanes 1 speed 40
+road c barns lanes 1 speed 40
+road f1 a lanes 1 speed 50
+road f2 b lanes 1 speed 50
+road f3 c lanes 1 speed 50
+road road c lanes 1 speed 50
+
+demand hill barns 256
+demand barns hill 256
+demand f1 barns 208
+demand barns f1 208
+demand f2 barns 208
+demand barns f2 208
+demand f3 road 176
+demand road f3 176
+demand hill road 96
+demand road hill 96
+demand f1 f2 64
+demand f2 f1 64
+
+block -336 -130 -278 -44
+block -398 96 -310 194
+block -166 42 -88 109
+block -369 -249 -313 -179
+block 244 110 300 171
+block 111 173 179 260
+block -152 120 -100 200
+block 280 -172 355 -96
+
+# More houses, which only fill the town.
+block -181 -161 -129 -104
+block -326 17 -278 66
+block -81 -136 -32 -98
+block -70 96 -17 132
+block 291 40 353 94
+block -149 248 -92 305
+block 17 149 70 185
+block -298 92 -261 151
+block -265 -227 -223 -172
+block 17 250 73 306
+block -177 -285 -132 -227
+block -75 141 -26 210
+block 131 279 183 319
+block 295 -253 330 -214
+block 224 258 270 320
+block -109 -234 -40 -181
+block 225 -278 259 -227
+block 35 -226 109 -173
+block 300 263 350 330
+block 232 -181 270 -111
+block 397 -74 439 -17
+block 135 -252 183 -206
+block -434 -73 -375 -19
+block 379 -143 438 -100
+block 147 -191 182 -157
+block -445 -145 -371 -111

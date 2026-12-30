@@ -4,7 +4,7 @@ seed 13
 target 45
 delay-limit 90
 tools build demolish lanes lights one-way roundabout
-budget 800000 450000 250000
+budget 400000 240000 160000
 node opera 0 -420
 node park 410 -140
 node station 260 360
@@ -18,26 +18,26 @@ road station star lanes 1 speed 50
 road zoo star lanes 1 speed 50
 road palace star lanes 1 speed 50
 
-demand opera station 100
-demand opera zoo 100
-demand opera park 45
-demand opera palace 45
-demand park zoo 100
-demand park palace 100
-demand park opera 45
-demand park station 45
-demand station palace 100
-demand station opera 100
-demand station zoo 45
-demand station park 45
-demand zoo opera 100
-demand zoo park 100
-demand zoo station 45
-demand zoo palace 45
-demand palace park 100
-demand palace station 100
-demand palace opera 45
-demand palace zoo 45
+demand opera station 92
+demand opera zoo 92
+demand opera park 42
+demand opera palace 42
+demand park zoo 92
+demand park palace 92
+demand park opera 42
+demand park station 42
+demand station palace 92
+demand station opera 92
+demand station zoo 42
+demand station park 42
+demand zoo opera 92
+demand zoo park 92
+demand zoo station 42
+demand zoo palace 42
+demand palace park 92
+demand palace station 92
+demand palace opera 42
+demand palace zoo 42
 
 block 45 -170 120 -75
 block -120 -170 -45 -75
@@ -48,3 +48,33 @@ block 170 -230 260 -150
 block -260 -230 -170 -150
 block 220 140 310 220
 block -310 140 -220 220
+
+# More houses, which only fill the town.
+block -75 -433 -20 -371
+block 119 370 161 404
+block 93 -339 158 -270
+block -364 -80 -293 -36
+block 19 260 87 313
+block 295 -77 366 -40
+block -133 327 -87 377
+block 27 -429 70 -365
+block -153 -280 -96 -214
+block 18 -249 55 -214
+block 310 235 355 285
+block -412 -208 -340 -158
+block 304 -266 341 -209
+block -277 37 -201 72
+block -316 -242 -277 -200
+block 101 -416 137 -362
+block -57 227 -20 271
+block 224 13 279 69
+block -63 -313 -28 -256
+block 3 203 42 242
+block 17 -353 73 -301
+block -145 -377 -103 -311
+block -182 393 -116 443
+block 102 -239 137 -184
+block -379 256 -326 312
+block -431 -16 -354 21
+block 350 -27 385 23
+block 178 -43 239 0

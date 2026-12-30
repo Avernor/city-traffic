@@ -10,6 +10,7 @@ const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
 const Levels := preload("res://levels.gd")
+const Landmarks := preload("res://landmarks.gd")
 const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
@@ -30,8 +31,10 @@ func _initialize() -> void:
 	await title()
 	await coach()
 	tunes()
+	landmarks()
 	await lapse()
 	await levels()
+	celebration()
 	print("failures: %d" % failures)
 	quit(mini(failures, 1))
 
@@ -52,6 +55,36 @@ func tunes() -> void:
 			if not ResourceLoader.exists(file):
 				missing.append(file)
 	check("every place has its music", missing.is_empty())
+
+
+# Every landmark is there, stays on its block, and has no trees on its roof.
+func landmarks() -> void:
+	var wrong := []
+	for key: String in Landmarks.ALL:
+		var core := TrafficCore.new()
+		var problem := core.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
+		var blocks: Array[Rect2] = []
+		blocks.assign(core.blocks())
+		var town := Scenery.new()
+		town.choose(Levels.find(key).get("place", ""), key)
+		var sites := Landmarks.sites(key, blocks)
+		if problem or sites.is_empty():
+			wrong.append(key)
+		for site in sites:
+			var first := [town.points.size(), town.ground_marks.size(), 0, town.places.size()]
+			var landmark := Landmarks.new(town)
+			landmark.build(key, site)
+			var all := landmark.outline(first)
+			if all.size() < 20 or not Array(all).all(func(p: Vector2) -> bool: return site.grow(0.1).has_point(p)):
+				wrong.append("%s does not fit" % key)
+			if Array(town.places.slice(first[3])).any(landmark.on_roof.bind(first[0])):
+				wrong.append("%s has trees on its roof" % key)
+			if site.get_center().distance_to(Landmarks.ALL[key][1]) > 160.0 and Landmarks.ALL[key][0] != "mountains":
+				wrong.append("%s is far away" % key)
+		for part: Node in [town.ground, town.fields, town.water, town.islands, town.yards, town.houses, town.tree_shadows, town.trees, town.haze]:
+			part.free()
+	print("     ", wrong)
+	check("every landmark fits its block", wrong.is_empty())
 
 
 func boats() -> void:
@@ -188,7 +221,7 @@ func lapse() -> void:
 	app.level.hide()
 	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
-	check("nothing changed: no praise and no blame", outcome(app) == "Still jammed")
+	check("nothing changed: no praise and no blame", outcome(app).begins_with("Old jams"))
 	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
 	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
 	core.commit()
@@ -208,6 +241,25 @@ func lapse() -> void:
 	check("the test ends it", app.lapse == 0)
 	app.queue_free()
 	await process_frame
+
+
+# The end of a chapter, and of the game.
+func celebration() -> void:
+	Progress.path = "user://test_look_wins.cfg"
+	DirAccess.remove_absolute(Progress.path)
+	var app := Main.new()
+	app.key = "village"
+	var chapter: Array = Levels.chapter("village").levels
+	check("a chapter knows its levels", chapter.size() > 2 and chapter[0] == "village" and Levels.chapter(Levels.ALL[-1].key).levels[-1] == Levels.ALL[-1].key)
+	check("one level is no chapter", app.first_win() == "")
+	for key: String in chapter.slice(1):
+		Progress.won(key, 1, 1.0)
+	check("the last level of a chapter is", app.first_win().begins_with("Chapter complete"))
+	for level in Levels.ALL.slice(1):
+		Progress.won(level.key, 1, 1.0)
+	check("and the very last one ends the game", app.first_win().contains("last jam"))
+	app.free()
+	DirAccess.remove_absolute(Progress.path)
 
 
 func levels() -> void:
@@ -248,5 +300,8 @@ func levels() -> void:
 	app.press_test()
 	app.back_to_work()
 	check("nobody is glad about a lost test", app.map.relief.is_empty())
+	app.key = Levels.ALL[-1].key
+	app.go_on()
+	check("after the last level come all levels", app.list.visible and app.test_steps < 0)
 	app.queue_free()
 	await process_frame

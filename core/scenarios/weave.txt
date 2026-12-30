@@ -1,0 +1,67 @@
+traffic-scenario 1
+# Left or right?. Two fast roads join and part again after two hundred metres. Everybody has to change sides.
+seed 7
+target 39
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge
+budget 1000000 600000 400000
+
+node nw -520 -200
+node sw -520 200
+node a -130 0
+node b 130 0
+node ne 520 -200
+node se 520 200
+
+road nw a lanes 2 speed 70
+road sw a lanes 2 speed 70
+road a b lanes 2 speed 70
+road b ne lanes 2 speed 70
+road b se lanes 2 speed 70
+
+demand nw se 432
+demand se nw 432
+demand sw ne 432
+demand ne sw 432
+demand nw ne 192
+demand ne nw 192
+demand sw se 192
+demand se sw 192
+
+block 317 -63 408 11
+block -58 -156 35 -93
+block -150 59 -93 156
+block 22 69 118 164
+block 113 -153 195 -78
+block -76 93 9 157
+block -466 -11 -386 46
+block -231 91 -165 147
+block -177 -134 -114 -81
+
+# More houses, which only fill the town.
+block 132 120 167 172
+block 292 -267 344 -207
+block -270 173 -235 242
+block -567 -83 -494 -34
+block -370 221 -322 279
+block -299 -249 -226 -181
+block 374 -322 447 -259
+block -444 260 -396 307
+block 540 58 581 110
+block -443 57 -367 96
+block -349 13 -275 47
+block 214 -19 292 15
+block -340 -50 -276 -16
+block 303 28 371 64
+block 356 246 427 314
+block 359 182 434 220
+block -59 25 10 84
+block -577 57 -526 103
+block -431 -313 -355 -254
+block 169 74 230 110
+block 200 165 265 226
+block 215 -141 284 -104
+block 470 -71 544 -20
+block -431 -216 -365 -178
+block -343 132 -284 168
+block 294 204 332 274

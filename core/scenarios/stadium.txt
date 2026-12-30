@@ -1,10 +1,10 @@
 traffic-scenario 1
-# Final whistle. The match is over. Everyone leaves at once, and nobody arrives.
+# Final whistle. The match is over. Everyone leaves at once, by the same narrow street.
 seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 400000 250000 160000
+budget 600000 350000 210000
 
 node stadium 0 0
 node a 0 -170
@@ -51,3 +51,35 @@ block 274 230 330 291
 block 54 200 151 275
 block 191 219 252 292
 block 221 40 303 112
+
+# More houses, which only fill the town.
+block -243 -229 -195 -193
+block -311 187 -264 235
+block 67 -320 121 -262
+block -389 198 -322 242
+block 311 -250 388 -198
+block 365 188 432 252
+block 259 -313 297 -262
+block 327 13 373 79
+block -132 -232 -77 -196
+block -270 -314 -202 -277
+block -243 262 -197 313
+block -207 31 -153 72
+block 367 261 423 331
+block -289 112 -244 148
+block -324 -327 -282 -261
+block -337 262 -279 320
+block -231 -145 -178 -109
+block -413 27 -372 78
+block 320 109 373 145
+block 156 -324 202 -261
+block -328 -230 -277 -195
+block -395 -79 -355 -14
+block 235 -148 280 -112
+block -225 115 -189 152
+block 235 -236 290 -192
+block -187 -309 -149 -262
+block 313 -319 373 -264
+block 371 -77 419 -30
+block -231 190 -167 247
+block -95 -318 -57 -262

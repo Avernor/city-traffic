@@ -4,7 +4,7 @@ seed 3
 target 40
 delay-limit 90
 tools build demolish lanes lights
-budget 700000 450000 300000
+budget 900000 550000 350000
 node hill -170 -330
 node church -170 330
 node station 170 -330
@@ -35,3 +35,27 @@ block -260 -150 -200 -60
 block 205 40 280 130
 block 30 25 90 80
 block -110 -80 -50 -25
+
+# More houses, which only fill the town.
+block -79 189 -4 232
+block 26 230 78 267
+block -322 265 -261 324
+block 264 144 301 184
+block 23 -324 74 -263
+block 103 74 153 110
+block -62 -147 14 -110
+block 105 -336 143 -278
+block 187 -145 230 -106
+block -138 220 -100 289
+block -142 -341 -108 -285
+block -234 -257 -200 -197
+block 193 271 241 333
+block -246 232 -191 297
+block -241 -361 -201 -291
+block -153 168 -106 209
+block 102 251 153 298
+block -153 -270 -101 -227
+block -319 -353 -262 -301
+block 273 -272 317 -204
+block -33 -56 5 -18
+block 105 176 151 227

@@ -1,0 +1,4 @@
+# $1147k, 34%
+junction -260 14 lights
+lanes 0 -51 two-way 2
+build two-way 2 0 -130 221 -176 381 -14

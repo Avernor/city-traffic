@@ -1,0 +1,130 @@
+traffic-scenario 1
+# The grand boulevard. Four lanes, five traffic lights, and red at every single one.
+seed 7
+target 44
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 90000 40000 25000
+
+node west -620 0
+node east 620 0
+node b0 -400 0 signal
+node t0 -400 -270
+node u0 -400 270
+node b1 -200 0 signal
+node t1 -200 -270
+node u1 -200 270
+node b2 0 0 signal
+node t2 0 -270
+node u2 0 270
+node b3 200 0 signal
+node t3 200 -270
+node u3 200 270
+node b4 400 0 signal
+node t4 400 -270
+node u4 400 270
+
+road t0 b0 lanes 1 speed 50
+road b0 u0 lanes 1 speed 50
+road t1 b1 lanes 1 speed 50
+road b1 u1 lanes 1 speed 50
+road t2 b2 lanes 1 speed 50
+road b2 u2 lanes 1 speed 50
+road t3 b3 lanes 1 speed 50
+road b3 u3 lanes 1 speed 50
+road t4 b4 lanes 1 speed 50
+road b4 u4 lanes 1 speed 50
+road west b0 lanes 2 speed 50
+road b0 b1 lanes 2 speed 50
+road b1 b2 lanes 2 speed 50
+road b2 b3 lanes 2 speed 50
+road b3 b4 lanes 2 speed 50
+road b4 east lanes 2 speed 50
+
+demand west east 719
+demand east west 719
+demand t0 u0 151
+demand u0 t0 151
+demand t1 u1 267
+demand u1 t1 267
+demand t2 u2 162
+demand u2 t2 162
+demand t3 u3 290
+demand u3 t3 290
+demand t4 u4 174
+demand u4 t4 174
+demand t0 east 58
+demand east t0 58
+demand u4 west 58
+demand west u4 58
+demand t2 west 58
+demand west t2 58
+demand u2 east 58
+demand east u2 58
+
+block -161 -192 -70 -118
+block -586 116 -498 214
+block -122 62 -44 129
+block -528 -229 -472 -159
+block 518 -236 569 -145
+block 490 -127 586 -76
+block 425 43 523 121
+block 238 23 323 87
+block -548 -125 -460 -48
+block -291 -222 -240 -147
+block 67 97 160 183
+block -377 100 -315 181
+
+# More houses, which only fill the town.
+block 52 -278 108 -236
+block 261 -121 306 -73
+block 217 -196 274 -148
+block -561 20 -514 71
+block 324 -293 374 -223
+block 557 95 593 148
+block 418 142 474 200
+block -355 193 -291 251
+block -360 -286 -291 -238
+block 260 100 303 134
+block -152 -88 -92 -51
+block -383 -191 -342 -153
+block 554 32 627 80
+block 66 37 135 71
+block 319 -181 382 -114
+block -183 95 -134 159
+block 116 -140 163 -98
+block 491 158 555 218
+block 251 227 307 286
+block -380 -138 -343 -95
+block 332 95 371 150
+block -312 21 -270 69
+block 22 -163 66 -95
+block -108 212 -51 248
+block 217 -268 275 -226
+block -467 154 -428 217
+block -458 62 -417 100
+block 334 164 383 211
+block -140 -286 -104 -224
+block 419 -141 472 -103
+block -307 -57 -271 -22
+block 417 -281 471 -230
+block -259 110 -217 151
+block 18 241 55 278
+block -463 -234 -417 -193
+block -276 166 -217 210
+block -602 -59 -560 -24
+block -308 -132 -264 -98
+block -627 21 -584 69
+block -58 -152 -21 -95
+block 132 232 175 292
+block 340 231 376 280
+block 92 -87 133 -48
+block 510 -63 561 -29
+block 126 -258 183 -206
+block 419 217 468 270
+block -183 181 -120 245
+block 417 -196 470 -159
+block 92 -190 133 -152
+block -70 -278 -23 -218
+block 18 92 57 129
+block -254 -104 -220 -66
