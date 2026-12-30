@@ -1,6 +1,6 @@
 ---
 id: TASK-003
-status: in-progress
+status: review
 owner: phone trials thread
 ---
 # TASK-003: Phone trials
@@ -35,8 +35,8 @@ Decision 0002 (approved). The reference phone in [ROADMAP.md](../ROADMAP.md), an
 ## Acceptance criteria
 - [x] The app installs and starts on the Product Owner's phone
 - [x] Step time, 95% and 99% frame time and memory are recorded there for each vehicle count, and compared with the budgets in [ROADMAP.md](../ROADMAP.md)
-- [ ] The Product Owner joins two roads first time in 8 of 10 tries
-- [ ] If a budget is missed, decisions 0002 and 0003 go back to the Product Owner with options
+- [x] The Product Owner joins two roads first time in 8 of 10 tries
+- [x] If a budget is missed, decisions 0002 and 0003 go back to the Product Owner with options
 
 ## Verification
 Readings from the phone. Results from a PC or emulator do not count as passed.
@@ -46,7 +46,7 @@ Pull request with the build setup, the test app file for the Product Owner, and 
 
 ## Results
 Review: two rounds, at a3b67e5 and 5598c71. The second found nothing that blocks a trial, and its three smaller points are fixed.
-Verification: PARTIAL. The headless tests pass on Linux, and the speed test ran on the Product Owner's phone. Joining roads is still to be tried there.
+Verification: PARTIAL. The headless tests pass on Linux, and the speed test ran on the Product Owner's phone. So did the joining test.
 
 ### Speed test, 2026-12-30, app version 1
 The phone reports itself as "moto g86 power 5G", with the screen at 60 Hz.
@@ -63,3 +63,8 @@ The phone reports itself as "moto g86 power 5G", with the screen at 60 Hz.
 - **95% frame time:** within budget. It was over the first limit of 16.7 ms in every run, but no refresh was skipped: that would take about 33 ms, and the worst frame took 21.5 ms. A 60 Hz screen shows a frame every 16.67 ms, so normal timing variation broke that limit. The Product Owner changed it to 25 ms on 2026-12-30, which counts skipped refreshes.
 - **Memory:** within budget, but graphics memory may not be included.
 - **Not shown:** spare capacity. The screen stayed at 60 Hz, so the uncapped runs could not go faster.
+
+### Road drawing, 2026-12-30
+The Product Owner joined the two roads in 10 of 10 tries. Drawing "felt ok", and is to become smoother and prettier later.
+
+No budget is missed for the simplified loop, so decisions 0002 and 0003 stand. The full traffic core still has to meet the step budget itself.
