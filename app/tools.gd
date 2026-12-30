@@ -22,6 +22,7 @@ const BAD := Color(0.95, 0.4, 0.35, 0.65)
 var map: MapView
 var core: TrafficCore
 var tool := ""
+var budget := INF
 var lanes := 1 # of the next road
 var start := Vector2.ZERO
 var target := -1 # the road or junction that was tapped
@@ -46,6 +47,7 @@ func _init(for_map: MapView) -> void:
 func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = MOUSE_FILTER_IGNORE
+	column.alignment = BoxContainer.ALIGNMENT_END # the bar stays down when nothing is above it
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	for part: Control in [message, width_button, yes, no]:
@@ -187,6 +189,8 @@ func show_answer() -> void:
 		message.text = "Not possible: %s." % plan.problem
 	else:
 		message.text = "Free" if plan.cost == 0 else "Gives back %s" % money(-plan.cost) if plan.cost < 0 else "Costs %s" % money(plan.cost)
+		if plan.cost > 0 and core.cost() + plan.cost > budget:
+			message.text += ", over your budget"
 		match tool:
 			"build":
 				yes.text = "Build it"

@@ -26,8 +26,8 @@ if (!arch) {
 }
 
 // The app compares its results with those of the command-line core, built here from the same source.
-const MAPS = ["crossing", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
-for (const map of ["crossing", "town"]) copyFileSync(join(app, `../core/scenarios/${map}.txt`), join(app, `scenarios/${map}.txt`));
+const MAPS = ["junction", "crossing", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
+for (const map of MAPS.slice(0, 3)) copyFileSync(join(app, `../core/scenarios/${map}.txt`), join(app, `scenarios/${map}.txt`));
 run("node", "../core/check.mjs", "build");
 const results = {};
 for (const map of MAPS) {

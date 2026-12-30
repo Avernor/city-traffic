@@ -7,5 +7,5 @@ env.Append(CCFLAGS=["-ffp-contract=off"], CPPPATH=["../core/src"])
 if env["platform"] == "android":
     env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384"])
 # Compiled files stay out of core/.
-core = [env.SharedObject("build/core/" + name + env["suffix"], "../core/src/" + name + ".cpp") for name in ["editing", "network", "scenario", "traffic"]]
+core = [env.SharedObject("build/core/" + name + env["suffix"], "../core/src/" + name + ".cpp") for name in ["editing", "network", "rushhour", "scenario", "traffic"]]
 Default(env.SharedLibrary("bin/libtraffic" + env["suffix"] + env["SHLIBSUFFIX"], ["native/binding.cpp"] + core))
