@@ -10,6 +10,7 @@ const Feel := preload("res://feel.gd")
 const MapView := preload("res://map_view.gd")
 const Effects := preload("res://effects.gd")
 const Progress := preload("res://progress.gd")
+const RIM := 12.0 # metres of land that stay free at the edge of the map
 const REACH := 40.0 # screen units a finger may miss, about 4 mm on the reference phone
 const RING := 62.0 # wider than a fingertip, so that it shows around it
 const HANDLE := 17.0 # screen units: what can be dragged once a road is drawn
@@ -50,6 +51,7 @@ var no := UI.button("", clear, "no")
 var options := HBoxContainer.new() # what the road or junction can become
 var choices: Array[Dictionary] = []
 var cover: Control # what the answer takes the place of
+var spare: Array[Control] = [] # buttons that make room while a road is drawn
 var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
 var redo_button := UI.tile("Redo", step_back.bind(false), "redo")
 var ghost := MeshInstance2D.new() # the planned road
@@ -137,6 +139,8 @@ func choose(key: String) -> void:
 	map.give_up()
 	map.drawing = tool != ""
 	UI.paint(build_button, UI.BLUE if tool else UI.PAPER)
+	for button in spare:
+		button.visible = tool == ""
 	if tool and map.world.scale.x > map.wide() * 1.3: # to see where the road could lead
 		map.fly(map.wide(), map.inside(map.to_map(map.size / 2), map.wide()), 0.6)
 	clear()
@@ -243,6 +247,11 @@ func touch(at: Vector2) -> void:
 		choice.houses = choice.plan.problem == "" and not sold().is_empty()
 		if choice.plan.problem != "nothing to change":
 			choices.append(choice)
+	# What cannot be done here comes last, and what never can be only if there is nothing else to say.
+	var sense := func(c: Dictionary) -> int: return 0 if c.plan.problem == "" else 2 if c.plan.problem.contains("off the map") else 1
+	if choices.any(func(c: Dictionary) -> bool: return sense.call(c) < 2):
+		choices = choices.filter(func(c: Dictionary) -> bool: return sense.call(c) < 2)
+	choices = choices.filter(func(c: Dictionary) -> bool: return sense.call(c) == 0) + choices.filter(func(c: Dictionary) -> bool: return sense.call(c) > 0)
 	Progress.learn("touch")
 	Feel.play("tick")
 	Feel.buzz(12, 0.4)
@@ -348,6 +357,7 @@ func make(choice: Dictionary) -> void:
 
 # Draws the stroke on, or pulls at one of its handles.
 func draw_to(at: Vector2) -> void:
+	at = at.clamp(map.land.position + Vector2(RIM, RIM), map.land.end - Vector2(RIM, RIM))
 	if held < 0:
 		var gap := SPACING / map.world.scale.x
 		stroke[-1] = at

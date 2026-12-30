@@ -551,7 +551,7 @@ func show_at(zoom: float, origin: Vector2, beyond := false) -> void:
 	world.scale = Vector2(zoom, zoom)
 	var middle := (size / 2 - origin) / zoom
 	if not beyond:
-		middle = middle.clamp(bounds.position, bounds.end)
+		middle = inside(middle, zoom)
 	world.position = size / 2 - middle * zoom
 	marks.queue_redraw() # some marks keep their size on the screen
 	bubbles.queue_redraw()

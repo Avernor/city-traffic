@@ -36,6 +36,7 @@ func _initialize() -> void:
 	landmarks()
 	await lapse()
 	await houses()
+	await edges()
 	await records()
 	await levels()
 	await hints()
@@ -278,6 +279,29 @@ func records() -> void:
 	app.show_difference()
 	app.open("morning")
 	check("another level ends it", app.compare == null and not app.frozen)
+	app.queue_free()
+	await process_frame
+
+
+# Nothing is seen or built beyond the land.
+func edges() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.open("toofar")
+	app.choose_budget(1)
+	var map: MapView = app.map
+	for zoom: float in [1.6, 4.0]:
+		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			map.place(zoom, way * 1e5)
+			check("a map that is thrown stops at its edge", map.land.grow(1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
+	app.tools.choose("build")
+	app.tools.press(map.land.end - Vector2(200, 60))
+	app.tools.aim(map.land.end + Vector2(900, -60))
+	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))
+	app.tools.release(map.land.end + Vector2(900, -60))
+	check("pause makes room while building", not app.pause_button.visible)
+	app.tools.choose("")
+	check("and comes back", app.pause_button.visible)
 	app.queue_free()
 	await process_frame
 

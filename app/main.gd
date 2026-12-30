@@ -61,6 +61,7 @@ var lost := 0 # tests on this map since the last win
 var hint: Hint
 var compare: Compare
 var next_hint := {} # for the card after the test
+var hinted := "" # the last hint that was given
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
@@ -113,6 +114,7 @@ func _ready() -> void:
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
 	tools.cover = bar
+	tools.spare = [pause_button, speed_button]
 	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
@@ -248,6 +250,7 @@ func open(which: String) -> void:
 	end_hint()
 	end_difference()
 	frozen = false
+	hinted = ""
 	map.scenery.choose(Levels.find(key).get("place", key), key)
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
@@ -527,7 +530,9 @@ func end_difference() -> void:
 func show_hint() -> void:
 	back_to_work()
 	end_hint()
-	hint = Hint.new(map, next_hint)
+	# The first time only where a road would help. The whole drawing for whoever comes back and asks again.
+	hint = Hint.new(map, next_hint if next_hint.text == hinted else Hint.first(next_hint))
+	hinted = next_hint.text
 	show_marks()
 
 
