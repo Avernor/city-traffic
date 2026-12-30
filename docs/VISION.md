@@ -8,7 +8,8 @@
 - Easy, Normal and Hard change only the budget. Demand, network and target stay the same.
 - Congestion comes from simulated vehicles, never from scripted animation.
 - Godot 4.8 with a C++ traffic core: [decision 0002](decisions/0002-engine-and-language.md).
-- The first milestone is a small playable prototype that proves the core loop is fun.
+- The first milestone is a small playable prototype that proves the core loop is fun: one congested junction and four tools (build a road, demolish, one or two lanes per direction, signal or give way).
+- Wins are judged by a repeatable rush-hour test, and the budget limits the finished design: [decision 0004](decisions/0004-congestion-and-victory.md).
 
 ## Preferred by the Product Owner, open to a better argument
 - Top-down 2D with a clean, readable style.

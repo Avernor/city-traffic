@@ -1,6 +1,6 @@
 # 0004: Congestion as lost travel time, judged by a rush-hour test
 
-- Status: proposed. The Product Owner approved the rush-hour test and the finished-design budget on 2026-12-30; the formula and the four win rules are still open
+- Status: approved by the Product Owner on 2026-12-30
 - Date: 2026-12-30
 
 ## Context

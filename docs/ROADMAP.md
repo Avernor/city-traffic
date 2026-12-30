@@ -1,10 +1,10 @@
 # Roadmap
 
-Proposed on 2026-12-30, waiting for the Product Owner. Current state: [STATUS.md](STATUS.md).
+Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-30. Current state: [STATUS.md](STATUS.md).
 
 | # | Milestone | Needs | Done when |
 | :- | :- | :- | :- |
-| 0 | Proposal agreed, development environment ready | Product Owner | Decisions 0002 to 0004 approved, reference phone named |
+| 0 | Proposal agreed, development environment ready | Product Owner | Decisions 0002 to 0004 approved (done). The reference phone is still to be named, and milestone 1 needs it |
 | 1 | Phone trials: vehicle benchmark, finger road drawing | 0 | Simulation step and frame budgets below met, otherwise 0002 and 0003 return to the Product Owner; two roads joined first time in 8 of 10 tries |
 | 2 | Traffic core without graphics, checks wired into `verify.config.json` | 0 | Behaviour checks pass; identical checksum on x86 and ARM in automated tests |
 | 3 | Congestion formula and rush-hour test | 2 | Using scripted designs and a provisional target: every cheat in 0004 fails, and at least two different honest designs win |

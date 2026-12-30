@@ -1,6 +1,6 @@
 # 0003: Simulate every vehicle with the Intelligent Driver Model
 
-- Status: proposed
+- Status: approved by the Product Owner on 2026-12-30
 - Date: 2026-12-30
 
 ## Context
