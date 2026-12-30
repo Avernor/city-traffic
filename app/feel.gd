@@ -8,6 +8,7 @@ const SOUNDS: Dictionary[String, AudioStream] = {
 	"build": preload("res://sounds/build.wav"), "demolish": preload("res://sounds/demolish.wav"),
 	"undo": preload("res://sounds/undo.wav"), "horn": preload("res://sounds/horn.wav"),
 	"win": preload("res://sounds/win.wav"), "lose": preload("res://sounds/lose.wav"),
+	"drum": preload("res://sounds/drum.wav"),
 	"relief": preload("res://sounds/relief.wav"),
 	"star": preload("res://sounds/star.wav"),
 	"bird1": preload("res://sounds/bird1.wav"), "bird2": preload("res://sounds/bird2.wav")}

@@ -2,6 +2,7 @@ extends SceneTree
 # Headless tests of the app: godot --headless --path app --script res://test.gd
 
 const Main := preload("res://main.gd")
+const Level := preload("res://level.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const LIGHTS: Array[Color] = [Color(0.30, 0.86, 0.52), Color(1.0, 0.76, 0.25), Color(0.95, 0.30, 0.30)]
 
@@ -439,7 +440,8 @@ func play() -> void:
 	tap(app.test_button)
 	check("the test starts on empty roads, without tools", core.time() < 1.0 and app.test_steps == 0 and not tools.visible)
 	check("and the roads cannot change", core.plan_demolition(0).is_empty())
-	app._process(0.0167)
+	for i in 15:
+		app._process(0.0167)
 	check("it runs fast", core.time() > 3.0 and app.status.text.contains("minute 0 of 25"))
 	await process_frame
 	tap(app.test_button)
@@ -511,8 +513,9 @@ func play() -> void:
 	await process_frame
 	# Printed by rushHourTest for the same roads. An intended change in how traffic behaves changes it.
 	check("with the verdict of the core's own test", absf(app.last_result - 28.356202218345462) < 1e-9)
-	check("a win on Easy offers Normal", answers.call().size() == 2)
-	tap(answers.call()[1])
+	var stars := level.lines.get_child(0) as Level.Stars
+	check("with a star for each budget it stays within", stars and stars.earned == 2 and core.cost() <= app.budgets[1] and core.cost() > app.budgets[2])
+	app.choose_budget(1)
 	await process_frame
 	check("with the same roads", not level.visible and app.difficulty == 1 and core.road_count() == 10 and app.status.text.contains("of $800k (Normal)"))
 	for at: Vector2 in [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0)]:

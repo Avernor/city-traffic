@@ -18,7 +18,8 @@ const MAPS: Dictionary[String, String] = {
 const HEAD_START := 1500 # steps: five minutes, so that a map does not open empty
 const JAM_START := 3000 # ten minutes for a level, so that its jam is there
 const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the queues
-const TEST_PACE := 20 # steps in a sixtieth of a second: the rush-hour test takes 6 to 10 s to watch
+const TEST_PACE := 20 # steps in a sixtieth of a second, once it is at full speed: the rush-hour test takes 8 to 12 s to watch
+const CLOSE := 0.75 # of the goal: from here on, drums
 const DAWN := Color(1.0, 0.80, 0.70) # the light in which the rush hour begins
 const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether it can end
 
@@ -33,6 +34,8 @@ var budgets := PackedFloat64Array() # empty in free play
 var difficulty := 1
 var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
+var worst := {} # congestion, and the place of the slowest road at that moment of the test
+var next_drum := 0.0 # seconds
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
@@ -112,6 +115,7 @@ func _ready() -> void:
 	level.hide()
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
+	level.jam.connect(show_jam)
 	panel.add_child(level)
 	panel.add_child(menu)
 	for card: Control in [menu, level]:
@@ -239,6 +243,8 @@ func press_test() -> void:
 		level.refuse(problem)
 		return
 	test_steps = 0
+	worst = {}
+	map.fly(map.farthest, map.bounds.get_center(), 1.2) # to see all of it
 	set_paused(false)
 	info.show()
 	bar.show()
@@ -249,18 +255,62 @@ func press_test() -> void:
 
 
 func run_test() -> void:
-	map.core.run(TEST_PACE)
-	test_steps += TEST_PACE
+	# It starts slowly, and stops at every full minute to look.
+	@warning_ignore("integer_division")
+	var steps := mini(mini(2 + test_steps / 60, TEST_PACE), TEST_CHECK - test_steps % TEST_CHECK)
+	map.core.run(steps)
+	test_steps += steps
+	if test_steps % TEST_CHECK == 0:
+		remember_worst()
 	map.world.modulate = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
 		show_controls(false)
-		level.report(result, map.core.target(), map.core.cost(), budgets[difficulty], difficulty, last_result)
+		level.report(result, map.core.target(), map.core.cost(), budgets, difficulty, last_result, stars(map.core.cost()) if result.won else 0, false)
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
+
+
+# One for each budget the roads stay within.
+func stars(cost: float) -> int:
+	return Array(budgets).filter(func(b: float) -> bool: return cost <= b).size()
+
+
+func remember_worst() -> void:
+	var now := map.core.congestion_now()
+	if now <= worst.get("congestion", 0.0):
+		return
+	var loads := map.core.road_loads()
+	var slowest := 0
+	for i in loads.size():
+		if loads[i] > loads[slowest]:
+			slowest = i
+	var line := map.core.road_line(slowest)
+	# Its queue stands at a junction, not where the road leaves the map.
+	var place := line[-1] if map.core.road_open(slowest, 0) else line[0] if map.core.road_open(slowest, 1) else Effects.along(line, Effects.length(line) / 2)
+	worst = {"congestion": now, "place": place}
+
+
+# After a test: where it was worst, in the colours of the traffic.
+func show_jam() -> void:
+	back_to_work()
+	map.show_loads = true
+	if worst:
+		map.fly(maxf(map.farthest, LEVEL_OPENING), worst.place, 1.0)
+
+
+# Faster and faster while the congestion gets close to the goal.
+func drum(delta: float) -> void:
+	var near := map.core.congestion_now() / map.core.target()
+	next_drum -= delta
+	if near > CLOSE and next_drum < 0.0:
+		next_drum = remap(clampf(near, CLOSE, 1.2), CLOSE, 1.2, 0.55, 0.24)
+		Feel.play("drum", remap(clampf(near, CLOSE, 1.2), CLOSE, 1.2, -14.0, -3.0))
+		if near > 1.0:
+			UI.pop(gauge)
 
 
 # The roads are different now.
@@ -280,6 +330,7 @@ func _process(delta: float) -> void:
 			map.show_step()
 			map.show_cars(1.0)
 			show_status()
+			drum(delta)
 		return
 	map.keep_up(delta)
 	clock += minf(delta, 0.1) * speed / STEP
