@@ -81,13 +81,14 @@ func loop() -> void:
 						if str(k) == rest or o.get_child(k).text.strip_edges().to_lower().begins_with(rest.to_lower()): b = o.get_child(k); break
 					if b == null or not b.is_visible_in_tree(): say("NO OPTION " + rest)
 					else: await tap(b.get_global_rect().get_center())
-				"tool": if app.tools.tool != rest: await tap(app.tools.buttons[rest].get_global_rect().get_center())
+				"tool": if app.tools.tool != rest: await tap(app.tools.build_button.get_global_rect().get_center())
+				"notool": if app.tools.tool: await tap(app.tools.build_button.get_global_rect().get_center())
 				"see": # x y zoom
 					app.map.fly(maxf(float(a[2]), app.map.farthest), Vector2(float(a[0]), float(a[1])), 0.4); await wait(0.6)
 				"plan":
 					var o := []
 					for b in app.tools.options.get_children(): o.append(b.text.strip_edges())
-					say("plan: %s %s %s %s" % [app.tools.message.text if app.tools.answer.visible else "-", app.tools.detail.text, app.tools.yes.text if app.tools.yes.is_visible_in_tree() else "", o if app.tools.options.is_visible_in_tree() else ""])
+					say("plan: %s %s %s %s [%s]" % [app.tools.message.text if app.tools.answer.visible else "-", app.tools.detail.text, "Build it" if app.tools.yes.is_visible_in_tree() else "", " ; ".join(o).replace("\n"," ") if app.tools.options.is_visible_in_tree() else "", app.tools.picked])
 				"float": # what the game said after a change
 					var o := []; texts(root, o)
 					say(" ".join(o.filter(func(x): return "Ready" in x or "Looks" in x or "close" in x or "robably" in x or "orse" in x or "less cong" in x or "Old jams" in x or "cut off" in x or "Over your" in x)))
