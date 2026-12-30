@@ -1,5 +1,5 @@
 {
-  "help": "Each check is null (undecided), a command, or {\"skip\": \"reason\"}. Once game code is committed, null is a failure.",
+  "help": "Each check is null (undecided), a command, or {\"skip\": \"reason\"}. A command that cannot run here prints why and exits with 77, which reports UNVERIFIED. Once game code is committed, null is a failure.",
   "fast": ["format", "lint", "architecture"],
   "checks": {
     "format": null,

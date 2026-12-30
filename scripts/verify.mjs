@@ -17,6 +17,7 @@ function report(state, name, detail = "") {
 
 function command(name, cmd, args = [], shell = false) {
   const r = spawnSync(cmd, args, { cwd: root, encoding: "utf8", shell, maxBuffer: 1 << 28 });
+  if (r.status === 77) return report("UNVERIFIED", name, `${r.stdout ?? ""}`.trim().split(/\r?\n/).at(-1) || "could not run here");
   report(r.status === 0 ? "PASSED" : "FAILED", name);
   if (r.status !== 0) console.log(`${r.stdout ?? ""}${r.stderr ?? ""}${r.error ?? ""}`.trimEnd());
 }

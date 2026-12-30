@@ -95,6 +95,16 @@ test("empty project checks fail as soon as game code exists", (t) => {
   assert.match(after.stdout, /FAILED {5}lint/);
 });
 
+test("a command that exits with 77 is UNVERIFIED, not a pass or a failure", (t) => {
+  const [root] = folder(t, { "cannot.mjs": 'console.log("no Godot here"); process.exit(77);' });
+  cpSync(join(repo, "scripts"), join(root, "scripts"), { recursive: true });
+  writeFileSync(join(root, "verify.config.json"), JSON.stringify({ fast: ["unit"], checks: { unit: "node cannot.mjs" } }));
+  git(root, "init", "-q");
+  const r = spawnSync(process.execPath, ["scripts/verify.mjs", "--fast"], { cwd: root, env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /UNVERIFIED unit: no Godot here/);
+});
+
 test("pre-push refuses rewrites and deletions, and allows normal pushes", (t) => {
   const [root] = folder(t, {});
   const work = join(root, "work");
