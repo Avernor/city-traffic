@@ -1,6 +1,8 @@
 traffic-scenario 1
 # One busy crossing with traffic lights. The straight east-west flow is the heaviest.
 seed 42
+target 45      # Provisional, from scripted designs. Milestone 6 sets the real one.
+delay-limit 90
 node west -400 0
 node east 400 0
 node north 0 -400

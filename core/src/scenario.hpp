@@ -24,11 +24,15 @@ struct Scenario {
   std::vector<Demand> demand;
   std::vector<Route> required;
   uint64_t seed = 1;
+  // To win: the most congestion, in percent, and the most average delay on any route, in seconds. Without
+  // them in the file nobody can win.
+  double target = -1, delayLimit = -1;
 
   // Returns what is wrong with the text, or an empty string. After an error the scenario is unusable.
   std::string load(std::string_view text);
 
-  // Required routes that the current network does not connect.
+  // Routes that are required or have demand, and that the current network does not connect, or whose ends do
+  // not both have exactly one road: traffic uses only one.
   std::vector<Route> missingRoutes() const;
 };
 

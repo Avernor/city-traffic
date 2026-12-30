@@ -104,6 +104,15 @@ Editor::Spot Editor::spotAt(const Network& network, Vec2 at, double reach) const
     }
   }
   if (best.road < 0) return best;
+  // Nothing can join a road right at the edge of the map, so the place moves inwards.
+  Path road;
+  road.points = centreLine(network, best.road);
+  road.length = measure(road.points);
+  const double inwards = kJunctionPull / road.length;
+  if (isGate(network.roads[best.road].a) && norm(road.points[0] - best.position) < kJunctionPull)
+    best.position = road.at(inwards);
+  else if (isGate(network.roads[best.road].b) && norm(road.points.back() - best.position) < kJunctionPull)
+    best.position = road.at(1 - inwards);
   double pull = kJunctionPull;
   const Vec2 place = best.position;
   for (int n : {network.roads[best.road].a, network.roads[best.road].b}) {

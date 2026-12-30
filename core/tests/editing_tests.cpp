@@ -1,0 +1,414 @@
+// Tests of the player's changes to the roads, alone and with traffic on them.
+#include <chrono>
+#include <cstdint>
+
+#include "../tools/grid.hpp"
+#include "editing.hpp"
+#include "rushhour.hpp"
+#include "watched.hpp"
+
+namespace {
+
+// A main road from west to east with a side road, and a farm away from both.
+const std::string kVillage =
+    "node w -500 0\nnode e 500 0\nnode s 0 400\nnode c 0 0\nnode f 300 400\nnode g 300 700\n"
+    "road w c lanes 1 speed 50\nroad c e lanes 1 speed 50\nroad s c lanes 1 speed 50\nroad f g lanes 1 speed "
+    "50\n"
+    "demand w e 300\ndemand e w 300\ndemand s e 100\n";
+
+const std::string kTown =
+    "node west -500 0\nnode east 620 0\nnode north 0 -450\nnode south 0 450\nnode n 0 -220\n"
+    "node a 0 0 signal\nnode b 250 0\nnode c 0 250\nnode d 250 250\nnode e 250 -220\nnode mill 620 220\n"
+    "road west a lanes 2 speed 50\nroad a b lanes 2 speed 50\nroad b east lanes 2 speed 50\n"
+    "road north n lanes 1 speed 50\nroad n a lanes 1 speed 50\nroad a c lanes 1 speed 50\n"
+    "road c south lanes 1 speed 50\nroad c d lanes 1 speed 30\nroad b d lanes 1 speed 40\n"
+    "road b e lanes 1 speed 40\nroad n e lanes 1 speed 40 via 150 -220\nroad d mill lanes 1 speed 40 via 430 "
+    "280\n"
+    "demand west east 500\ndemand east west 450\ndemand north south 150\ndemand south north 150\n"
+    "demand mill west 120\ndemand west mill 120\ndemand east south 120\n";
+
+bool same(Vec2 a, Vec2 b) { return a.x == b.x && a.y == b.y; }
+
+bool same(const std::vector<Vec2>& a, const std::vector<Vec2>& b) {
+  return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](Vec2 p, Vec2 q) { return same(p, q); });
+}
+
+bool same(const Network& a, const Network& b) {
+  auto nodes = [](const Node& p, const Node& q) {
+    return p.name == q.name && same(p.position, q.position) && p.control == q.control;
+  };
+  auto roads = [](const Road& p, const Road& q) {
+    return p.a == q.a && p.b == q.b && p.lanes == q.lanes && p.speed == q.speed && same(p.via, q.via);
+  };
+  auto turns = [](const Turn& p, const Turn& q) {
+    return p.fromLane == q.fromLane && p.toLane == q.toLane && p.rank == q.rank &&
+           same(p.path.points, q.path.points);
+  };
+  return std::equal(a.nodes.begin(), a.nodes.end(), b.nodes.begin(), b.nodes.end(), nodes) &&
+         std::equal(a.roads.begin(), a.roads.end(), b.roads.begin(), b.roads.end(), roads) &&
+         std::equal(a.turns.begin(), a.turns.end(), b.turns.begin(), b.turns.end(), turns);
+}
+
+int roadAt(const Network& n, Vec2 p) {
+  for (int r = 0; r < static_cast<int>(n.roads.size()); r++) {
+    const auto line = centreLine(n, r);
+    for (size_t i = 1; i < line.size(); i++) {
+      const double left = gapBetween(line[i - 1], p), right = gapBetween(line[i], p);
+      if (left + right < gapBetween(line[i - 1], line[i]) + 0.01) return r;
+    }
+  }
+  check(false, "no road there");
+  return 0;
+}
+
+void make(Editor& editor, const Editor::Plan& plan) {
+  check(plan.problem.empty(), "refused: " + plan.problem);
+  CHECK(editor.commit(plan));
+  check(editor.cost() == plan.cost, "the cost differs from the one shown before");
+}
+
+void costsByHand() {
+  Editor editor(parse(kVillage));
+  CHECK(editor.cost() == 0);
+  // 300 m from the farm's road end to the side road's own end is refused: that leads off the map.
+  CHECK(editor.planDemolition(0).problem.find("off the map") != std::string::npos);
+  // From the farm to the main road: 400 m.
+  make(editor, editor.planRoad({300, 405}, {300, 4}, 1, 10));
+  CHECK(editor.network().roads.size() == 6);
+  CHECK(editor.cost() == 400 * 1000);
+  // Two lanes instead: 400 * 1,600.
+  make(editor, editor.planLanes(roadAt(editor.network(), {300, 200}), 2));
+  CHECK(editor.cost() == 400 * 1600);
+  // The piece of the main road between the junctions, 300 m: + 300 * 700.
+  make(editor, editor.planLanes(roadAt(editor.network(), {150, 0}), 2));
+  CHECK(editor.cost() == 640000 + 210000);
+  // Lights at the new junction.
+  const int node = static_cast<int>(editor.network().nodes.size()) - 1;
+  make(editor, editor.planControl(node, Control::kSignal));
+  CHECK(editor.cost() == 850000 + 50000);
+  // Without the new road, its junction, its lights and its price are gone. The widened piece stays separate.
+  make(editor, editor.planDemolition(roadAt(editor.network(), {300, 200})));
+  CHECK(editor.cost() == 210000);
+  CHECK(editor.network().nodes[node].control == Control::kGiveWay);
+  // Back to one lane, the main road is whole again.
+  make(editor, editor.planLanes(roadAt(editor.network(), {150, 0}), 1));
+  CHECK(editor.cost() == 0);
+  CHECK(same(editor.network(), parse(kVillage).network) || editor.network().roads.size() == 5);
+  make(editor, editor.planRoad({300, 400}, {300, 0}, 1, 10));
+  make(editor, editor.planDemolition(roadAt(editor.network(), {300, 200})));
+  CHECK(editor.cost() == 0);
+  CHECK(editor.network().roads.size() == 4);
+
+  // Original roads: 250 m demolished, and 250 m narrowed.
+  Editor town(parse(kTown));
+  make(town, town.planDemolition(roadAt(town.network(), {100, 250})));
+  CHECK(town.cost() == 250 * 100);
+  make(town, town.planLanes(roadAt(town.network(), {100, 0}), 1));
+  CHECK(town.cost() == 25000 + 25000);
+  // Taking lights away is free, and so is putting them back.
+  make(town, town.planControl(5, Control::kGiveWay));
+  CHECK(town.cost() == 50000);
+  make(town, town.planControl(5, Control::kSignal));
+  CHECK(town.cost() == 50000);
+}
+
+void refusals() {
+  Editor editor(parse(kTown));
+  const Network before = editor.network();
+  auto refused = [&](const Editor::Plan& plan, const char* what) {
+    std::printf("    %s: %s\n", what, plan.problem.c_str());
+    check(!plan.problem.empty(), std::string("allowed: ") + what);
+    CHECK(!editor.commit(plan));
+    CHECK(same(editor.network(), before) && !editor.canUndo() && editor.cost() == 0);
+  };
+  refused(editor.planRoad({100, 100}, {105, 100}, 1, 1), "5 m");
+  refused(editor.planRoad({20, 20}, {30, -20}, 1, 60), "both ends at the same junction");
+  refused(editor.planRoad({20, 5}, {230, 5}, 1, 1), "on top of a road");
+  refused(editor.planRoad({0, 0}, {250, 0}, 1, 1), "a road that is there already");
+  refused(editor.planRoad({100, 0}, {150, -10}, 1, 1), "a very sharp angle");
+  refused(editor.planDemolition(0), "a road that leads off the map");
+  refused(editor.planControl(10, Control::kSignal), "lights where nothing crosses");
+  CHECK(!editor.undo() && !editor.redo());
+}
+
+void crossingsBecomeJunctions() {
+  Editor editor(parse(kTown));
+  // Down through three streets.
+  Editor::Plan plan = editor.planRoad({125, -300}, {125, 350}, 1, 5);
+  make(editor, plan);
+  CHECK(plan.line.size() == 5);
+  CHECK(editor.network().nodes.size() == 11 + 5);
+  CHECK(editor.network().roads.size() == 12 + 3 + 4);
+  // Close to a junction, the new road goes through it. A diagonal through a and d touches both.
+  Editor other(parse(kTown));
+  plan = other.planRoad({-150, -140}, {400, 420}, 1, 5);
+  make(other, plan);
+  int at = 0;
+  for (Vec2 p : plan.line) at += same(p, {0, 0}) || same(p, {250, 250});
+  CHECK(at == 2);
+  // The first road is found where it is drawn, not only at its ends.
+  CHECK(same(other.snap({-250, 12}, 20), {-250, 0}));
+  CHECK(same(other.snap({12, 12}, 20), {0, 0}));
+  CHECK(same(other.snap({-250, 32}, 20), {-250, 32}));
+  // Never right at the edge of the map.
+  CHECK(gapBetween(other.snap({-498, 3}, 20), {-470, 0}) < 0.001);
+}
+
+// ---------------------------------------------------------------- With traffic
+
+void farAwayNothingChanges() {
+  Scenario s = parse(kTown);
+  Editor editor(s);
+  Watched edited(s), other(s);
+  edited.run(600);
+  other.run(600);
+  // A cul-de-sac on the road to the south.
+  make(editor, editor.planRoad({0, 350}, {-200, 350}, 1, 5));
+  edited.changeRoads(editor.network());
+  const Network& old = s.network;
+  int followed = 0;
+  for (size_t i = 0; i < other.traffic.vehicles().size(); i++) {
+    const Vehicle &a = other.traffic.vehicles()[i], &b = edited.traffic.vehicles()[i];
+    if (a.trip < 0) continue;
+    CHECK(a.trip == b.trip);
+    const Vec2 p = other.traffic.position(a, 0), q = edited.traffic.position(b, 0);
+    if (p.y > 200) continue;
+    followed++;
+    CHECK(same(p, q) && a.v == b.v && a.route.size() + 1 >= b.route.size());
+    CHECK((a.turn < 0) == (b.turn < 0) && (a.leaving < 0) == (b.leaving < 0) && (a.lane < 0) == (b.lane < 0));
+    if (a.route.size() == b.route.size())
+      for (size_t k = 0; k < a.route.size(); k++)
+        CHECK(same(old.nodes[old.links[a.route[k]].to].position,
+                   editor.network().nodes[editor.network().links[b.route[k]].to].position));
+  }
+  std::printf("    %d cars followed\n", followed);
+  CHECK(followed > 25);
+  CHECK(edited.traffic.counts().stranded == 0);
+  edited.run(300);
+  CHECK(edited.traffic.counts().stranded == 0);
+}
+
+void demolishedRoad() {
+  Scenario s = parse(kTown);
+  Editor editor(s);
+  Watched w(s);
+  w.run(900);
+  // The main street between the two big junctions.
+  const int road = roadAt(editor.network(), {100, 0});
+  int on = 0, planned = 0;
+  for (const Vehicle& v : w.traffic.vehicles()) {
+    if (v.trip < 0) continue;
+    const bool there = v.route[0] / 2 == road;
+    on += there;
+    planned += !there && std::any_of(v.route.begin(), v.route.end(), [&](int l) { return l / 2 == road; });
+  }
+  const Counts before = w.traffic.counts();
+  make(editor, editor.planDemolition(road));
+  w.changeRoads(editor.network());
+  const Counts& after = w.traffic.counts();
+  std::printf("    %d cars on it, %d more planned to use it, %d stranded\n", on, planned, after.stranded);
+  CHECK(on > 0 && planned > 5);
+  CHECK(after.stranded == on);
+  CHECK(w.traffic.inNetwork() == before.entered - before.arrived - on);
+  w.run(900);
+  CHECK(after.stranded == on);
+  CHECK(after.arrived > before.arrived + 100);
+  // Cut off: those who need the way south, and only those, cannot leave any more.
+  make(editor, editor.planDemolition(roadAt(editor.network(), {0, 100})));
+  make(editor, editor.planDemolition(roadAt(editor.network(), {100, 250})));
+  s.network = editor.network();
+  CHECK(s.missingRoutes().size() == 3);
+  w.changeRoads(editor.network());
+  const int stranded = after.stranded;
+  w.run(600);
+  CHECK(after.stranded > stranded + 50);
+  // Undone, everyone can leave again.
+  editor.undo();
+  w.changeRoads(editor.network());
+  const int final = after.stranded;
+  w.run(600);
+  CHECK(after.stranded == final);
+}
+
+void queueOnNarrowedRoad() {
+  Scenario s = parse(
+      "node a -300 0\nnode m 0 0 signal\nnode b 300 0\nnode n 0 -300\nroad a m lanes 2 speed 50\n"
+      "road m b lanes 1 speed 50\nroad m n lanes 1 speed 50\ndemand a b 1500\ndemand a n 300\ndemand b a "
+      "400\n");
+  Editor editor(s);
+  Watched w(s);
+  w.run(900);
+  const int before = w.traffic.inNetwork();
+  make(editor, editor.planLanes(0, 1));
+  w.changeRoads(editor.network());
+  std::printf("    %d of %d cars had no room\n", w.traffic.counts().stranded, before);
+  CHECK(w.traffic.counts().stranded > 0 && w.traffic.counts().stranded < before / 2);
+  w.run(300);
+  editor.undo();
+  w.changeRoads(editor.network());
+  w.run(300);
+  CHECK(!w.traffic.gridlocked());
+}
+
+// ---------------------------------------------------------------- Random edits
+
+struct Random {
+  uint64_t state;
+  double next() {
+    state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+    return static_cast<double>(state >> 40) / 16777216.0;
+  }
+  int below(int n) { return static_cast<int>(next() * n); }
+};
+
+Editor::Plan anyPlan(const Editor& editor, Random& random, double size) {
+  const Network& n = editor.network();
+  auto place = [&] {
+    if (random.next() < 0.3) return n.nodes[random.below(static_cast<int>(n.nodes.size()))].position;
+    return Vec2{(random.next() * 1.2 - 0.6) * size, (random.next() * 1.2 - 0.6) * size};
+  };
+  const double what = random.next();
+  const int road = random.below(static_cast<int>(n.roads.size())),
+            node = random.below(static_cast<int>(n.nodes.size()));
+  if (what < 0.5) return editor.planRoad(place(), place(), 1 + random.below(2), random.next() * 40);
+  if (what < 0.75) return editor.planDemolition(road);
+  if (what < 0.9) return editor.planLanes(road, 1 + random.below(2));
+  return editor.planControl(node, random.next() < 0.5 ? Control::kSignal : Control::kGiveWay);
+}
+
+void randomEditsCanBeUndone() {
+  int made = 0, refused = 0;
+  std::map<std::string, int> reasons;
+  for (uint64_t seed = 1; seed <= 15; seed++) {
+    Random random{seed};
+    const Scenario s = parse(kTown);
+    Editor editor(s);
+    struct State {
+      Network network;
+      double cost;
+    };
+    std::vector<State> states = {{editor.network(), 0}};
+    for (int i = 0; i < 150; i++) {
+      const Editor::Plan plan = anyPlan(editor, random, 1000);
+      if (!plan.problem.empty()) {
+        refused++;
+        reasons[plan.problem]++;
+        CHECK(!editor.commit(plan) && same(editor.network(), states.back().network));
+        continue;
+      }
+      make(editor, plan);
+      made++;
+      Network again = editor.network();
+      check(again.build().empty() && same(again, editor.network()), "the network does not build");
+      for (size_t n = 0; n < s.network.nodes.size(); n++)
+        CHECK(same(again.nodes[n].position, s.network.nodes[n].position) &&
+              again.nodes[n].name == s.network.nodes[n].name);
+      for (const Demand& d : s.demand) CHECK(again.roadCount(d.from) == 1 && again.roadCount(d.to) == 1);
+      CHECK(editor.cost() >= 0);
+      states.push_back({editor.network(), editor.cost()});
+      if (random.next() < 0.3) {
+        const int back = 1 + random.below(std::min(8, static_cast<int>(states.size()) - 1));
+        for (int k = 1; k <= back; k++) {
+          CHECK(editor.undo());
+          const State& expected = states[states.size() - 1 - static_cast<size_t>(k)];
+          CHECK(same(editor.network(), expected.network) && editor.cost() == expected.cost);
+        }
+        const int forward = random.below(back + 1);
+        for (int k = 1; k <= forward; k++) {
+          CHECK(editor.redo());
+          const State& expected = states[states.size() - 1 - static_cast<size_t>(back - k)];
+          CHECK(same(editor.network(), expected.network) && editor.cost() == expected.cost);
+        }
+        states.resize(states.size() - static_cast<size_t>(back - forward));
+      }
+    }
+    while (editor.undo()) {
+    }
+    CHECK(same(editor.network(), s.network) && editor.cost() == 0);
+  }
+  std::printf("    %d changes made, %d refused\n", made, refused);
+  for (const auto& [reason, count] : reasons) std::printf("    %5d %s\n", count, reason.c_str());
+  CHECK(made > 1000);
+}
+
+void randomEditsInTraffic() {
+  int made = 0, stranded = 0, arrived = 0;
+  for (uint64_t seed = 1; seed <= 12; seed++) {
+    Random random{seed * 77};
+    const Scenario s =
+        parse(seed % 2 ? kTown : grid(4, 60, seed % 4 ? "" : " signal", 1 + (seed % 3 == 0), 180));
+    Editor editor(s);
+    Watched w(s);
+    w.run(300);
+    for (int i = 0; i < 40; i++) {
+      const double what = random.next();
+      const Editor::Plan plan = anyPlan(editor, random, 900);
+      if (what < 0.2 ? !editor.undo() : what < 0.3 ? !editor.redo() : !editor.commit(plan)) continue;
+      made++;
+      w.changeRoads(editor.network());
+      w.run(random.next() < 0.3 ? 0.2 : random.next() * 60);
+    }
+    stranded += w.traffic.counts().stranded;
+    arrived += w.traffic.counts().arrived;
+  }
+  std::printf("    %d changes, %d cars arrived, %d stranded\n", made, arrived, stranded);
+  CHECK(made > 200 && arrived > 3000);
+}
+
+void designsCanBeJudged() {
+  Scenario s = parse(kTown);
+  s.target = 99;
+  s.delayLimit = 3600;
+  Editor editor(s);
+  const RushHourResult before = rushHourTest(s, editor.network());
+  make(editor, editor.planRoad({-250, 0}, {0, 250}, 1, 10));
+  make(editor, editor.planLanes(roadAt(editor.network(), {0, 350}), 1));
+  const RushHourResult after = rushHourTest(s, editor.network());
+  std::printf("    congestion %.1f, then %.1f with a new road\n", before.congestion, after.congestion);
+  CHECK(before.connected && after.connected && after.trips == before.trips);
+  CHECK(after.congestion != before.congestion);
+}
+
+// The budgets are for the phone, which takes about twice as long.
+void editingIsQuick() {
+  const Scenario s = parse(grid(8, 130, " signal", 2, 150));
+  Editor editor(s);
+  Traffic traffic(s);
+  traffic.run(3000);
+  auto milliseconds = [](auto work) {
+    double best = 1e9;
+    for (int i = 0; i < 5; i++) {
+      const auto start = std::chrono::steady_clock::now();
+      work();
+      best = std::min(
+          best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    return best;
+  };
+  Editor::Plan plan;
+  checkBetween("plan, ms", milliseconds([&] { plan = editor.planRoad({-100, 70}, {1100, 80}, 1, 5); }), 0,
+               25);
+  make(editor, plan);
+  checkBetween("undo, redo and change the traffic twice, ms", milliseconds([&] {
+                 editor.undo();
+                 traffic.changeRoads(editor.network());
+                 editor.redo();
+                 traffic.changeRoads(editor.network());
+               }),
+               0, 100);
+}
+
+}  // namespace
+
+std::vector<Test> editingTests() {
+  return {{"costs of changes", costsByHand},
+          {"impossible changes are refused", refusals},
+          {"new roads join the roads they cross", crossingsBecomeJunctions},
+          {"a change far away is not noticed", farAwayNothingChanges},
+          {"cars on a demolished road", demolishedRoad},
+          {"a queue on a narrowed road", queueOnNarrowedRoad},
+          {"random changes can be undone", randomEditsCanBeUndone},
+          {"random changes in traffic", randomEditsInTraffic},
+          {"edited roads take the rush-hour test", designsCanBeJudged},
+          {"changes are quick", editingIsQuick}};
+}

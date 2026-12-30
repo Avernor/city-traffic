@@ -310,6 +310,9 @@ void Network::findConflicts(int node) {
         continue;
       for (size_t k = 0; k < b.points.size(); k++) {
         const Vec2 q = b.points[k];
+        if (q.x < a.low.x - kConflictDistance || q.x > a.high.x + kConflictDistance ||
+            q.y < a.low.y - kConflictDistance || q.y > a.high.y + kConflictDistance)
+          continue;
         const bool near = std::any_of(a.points.begin(), a.points.end(), [&](Vec2 p) {
           return dot(p - q, p - q) < kConflictDistance * kConflictDistance;
         });

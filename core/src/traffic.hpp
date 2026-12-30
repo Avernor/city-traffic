@@ -31,7 +31,7 @@ enum class Light { kGreen, kAmber, kRed };
 
 struct Counts {
   int due = 0, entered = 0, arrived = 0;
-  int stranded = 0;  // Had no route to their destination when they wanted to leave.
+  int stranded = 0;  // Had no route when they wanted to leave, or lost it to changed roads. Not in `entered`.
 };
 
 class Traffic {
@@ -43,6 +43,11 @@ class Traffic {
 
   // Stops vehicles from leaving the end of a link, as after a breakdown there.
   void setBlocked(int link, bool blocked) { blocked_[link] = blocked; }
+
+  // Goes on with other roads, such as those of an Editor for the same scenario. Its first nodes must be the
+  // same ones, and nodes with demand must have exactly one road. Vehicles that lose their road, their way or
+  // the space they stood on are taken away and count as stranded.
+  void changeRoads(const Network& next);
 
   double time() const { return steps_ * dt_; }
   const Counts& counts() const { return counts_; }
@@ -80,6 +85,7 @@ class Traffic {
   void createTrips();
   void enterVehicles();
   void changeLanes();
+  bool leadsOn(int lane, const std::vector<int>& route) const;
   void changeLane(int id);
   void clearVehicles();
   void clearJunction(int node);
@@ -96,12 +102,17 @@ class Traffic {
   void move();
   void enterJunction(int id);
   void enterLane(int id);
+  static double expectedTime(const Link& link, const LinkState& state);
   void measureLinks();
+  void planRoutes();
   void updateRoutes(int destination);
   void reconsiderRoutes();
   void findGridlock();
 
+  bool hasSpace(int lane, int more) const;
   bool hasSpace(int lane) const;
+  int waitingBeside(int lane) const;
+  double roomToLeave(const Vehicle& vehicle, int lane, double x) const;
   double toLine(const Vehicle& vehicle) const { return network_.lanes[vehicle.lane].path.length - vehicle.x; }
   int destinationOf(const Vehicle& vehicle) const { return demandDestination_[trips_[vehicle.trip].demand]; }
   std::vector<int> bestRoute(int link, int destination) const;
