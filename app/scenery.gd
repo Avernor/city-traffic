@@ -9,6 +9,7 @@ const BRICK: Array[Color] = [Color("e3674f"), Color("d98548"), Color("c9544a"), 
 const SLATE: Array[Color] = [Color("7d8794"), Color("949ba3"), Color("8a7f78"), Color("a8a39a")]
 const WALLS: Array[Color] = [Color("fbf0d8"), Color("f3dcc0"), Color("e9ecec")]
 const PATH := Color("ece2c8")
+const SAND := Color("f1e0ae")
 # How a kind of place looks. buildings: how build_block fills a block. grass: from low to high patches.
 const TOWN := {
 	"buildings": "houses", "plot": 19.0, "flat": 0.2, "roofs": BRICK, "yard": Color("cfe3a0"),
@@ -39,6 +40,7 @@ var look_of := TOWN # the place that is shown
 var ground := MeshInstance2D.new()
 var fields := MeshInstance2D.new()
 var water := MeshInstance2D.new() # with its beaches
+var islands := MeshInstance2D.new() # in roundabouts
 var yards := MeshInstance2D.new() # and their shadows
 var houses := MeshInstance2D.new()
 var tree_shadows := MultiMeshInstance2D.new()
@@ -49,6 +51,7 @@ var tall: Array[ShaderMaterial] = [] # what leans
 var blocks: Array[Rect2] = []
 var shadows: Array[PackedVector2Array] = []
 var woodless: Array[Rect2] = [] # fields
+var shores: Array[PackedVector2Array] = [] # of the water, with a beach
 var ground_marks := [] # [shape, colour]: what lies flat on a block
 var places := PackedVector2Array() # of trees
 var sizes := PackedFloat32Array()
@@ -75,6 +78,8 @@ func _init() -> void:
 	haze.material = material(preload("res://haze.gdshader"))
 	for part: MeshInstance2D in [ground, haze]:
 		(part.material as ShaderMaterial).set_shader_parameter("noise", noise)
+	water.material = material(preload("res://water.gdshader"))
+	(water.material as ShaderMaterial).set_shader_parameter("noise", noise)
 	houses.material = material(preload("res://raised.gdshader"))
 	var tree := preload("res://tree.gdshader")
 	trees.material = material(tree)
@@ -116,9 +121,55 @@ func build(core: TrafficCore, bounds: Rect2) -> void:
 	for i in 4:
 		(trees.material as ShaderMaterial).set_shader_parameter(["dark_a", "light_a", "dark_b", "light_b"][i], look_of.green[i])
 	build_blocks()
+	flood(core.call("waters") if core.has_method("waters") else [])
 	plough(bounds)
 	plant(bounds)
 	build_yards()
+
+
+# Beaches, foam and water that gets deeper.
+func flood(waters: Array) -> void:
+	points.clear()
+	heights.clear()
+	colors.clear()
+	shores.clear()
+	var bands := [[7.0, SAND], [2.5, SAND.darkened(0.10)], [0.8, Color(1, 1, 1, 0.9)], [-0.8, Color("8fdcdc")], [-7.0, Color("6cc9d6")], [-18.0, Color("54b4cf")], [-38.0, Color("469fc4")]]
+	for i in bands.size():
+		for area: PackedVector2Array in waters:
+			for shape in Geometry2D.offset_polygon(area, bands[i][0], Geometry2D.JOIN_ROUND):
+				if i == 0:
+					shores.append(shape)
+				for k in Geometry2D.triangulate_polygon(shape):
+					points.append(shape[k])
+					heights.append(Vector2(1.0 if i > 2 else 0.0, 1.0 if i == 2 else 0.0))
+					colors.append(bands[i][1])
+	water.mesh = mesh_of(points, heights, colors)
+
+
+func in_water(at: Vector2) -> bool:
+	return shores.any(func(s: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, s))
+
+
+# Call when the roads have changed. Each: {centre, radius} of the middle of the ring road.
+func plant_islands(rounds: Array) -> void:
+	points.clear()
+	colors.clear()
+	for ring: Dictionary in rounds:
+		var r: float = ring.radius - 4.2
+		for band: Array in [[r, Color("b9b5a7")], [r - 0.7, PATH], [r - 2.0, look_of.grass[0]], [r * 0.55, look_of.grass[2]]]:
+			if band[0] > 0.5:
+				fan(disc(ring.centre, band[0]), band[1])
+		for i in 12: # flowers
+			var at: Vector2 = ring.centre + Vector2.from_angle(i * TAU / 12.0) * r * 0.62
+			fan(disc(at, 0.55), [Color("ed6a5a"), Color("ffc531"), Color("fbf7ee")][i % 3])
+	islands.mesh = mesh_of(points, PackedVector2Array(), colors)
+
+
+static func disc(centre: Vector2, radius: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 28:
+		out.append(centre + Vector2.from_angle(i * TAU / 28.0) * radius)
+	return out
 
 
 static func plain(rects: Array) -> ArrayMesh:
@@ -438,7 +489,7 @@ func plough(bounds: Rect2) -> void:
 		var size := Vector2(random.randf_range(60, 120), random.randf_range(45, 85))
 		var at := bounds.position + (bounds.size - size) * Vector2(random.randf(), random.randf())
 		var field := Rect2(at, size)
-		if blocks.any(func(b: Rect2) -> bool: return b.grow(8).intersects(field)) or woodless.any(func(f: Rect2) -> bool: return f.intersects(field)) or field.grow(20).has_point(bounds.get_center()):
+		if blocks.any(func(b: Rect2) -> bool: return b.grow(8).intersects(field)) or woodless.any(func(f: Rect2) -> bool: return f.intersects(field)) or field.grow(20).has_point(bounds.get_center()) or corners(field).any(in_water) or in_water(field.get_center()):
 			continue
 		var crop := crops[random.randi() % crops.size()]
 		fan(rounded(field, 6.0), crop)
@@ -463,7 +514,7 @@ func plant(bounds: Rect2) -> void:
 		while x < area.end.x:
 			var at := Vector2(x, y) + Vector2(random.randf(), random.randf()) * step
 			var chance := smoothstep(0.12, 0.42, woods.get_noise_2dv(at)) * 0.85 * float(look_of.woods) + 0.03
-			if random.randf() < chance and not blocks.any(func(b: Rect2) -> bool: return b.grow(6).has_point(at)) and not woodless.any(func(f: Rect2) -> bool: return f.has_point(at)):
+			if random.randf() < chance and not blocks.any(func(b: Rect2) -> bool: return b.grow(6).has_point(at)) and not woodless.any(func(f: Rect2) -> bool: return f.has_point(at)) and not in_water(at):
 				tree(at, random.randf_range(3.0, 5.6))
 			x += step
 		y += step
@@ -502,6 +553,7 @@ func simplify(level: int) -> void:
 func breathe(now: float) -> void:
 	(haze.material as ShaderMaterial).set_shader_parameter("now", now)
 	(trees.material as ShaderMaterial).set_shader_parameter("now", now)
+	(water.material as ShaderMaterial).set_shader_parameter("now", now)
 
 
 # The camera has moved.

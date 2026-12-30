@@ -30,6 +30,10 @@ var effects := Effects.new()
 var roads := MeshInstance2D.new()
 var bars := MultiMeshInstance2D.new()
 var cars := MultiMeshInstance2D.new()
+var tunnels := MeshInstance2D.new()
+var tunnel_cars := MultiMeshInstance2D.new()
+var decks := MeshInstance2D.new() # bridges
+var deck_cars := MultiMeshInstance2D.new()
 var bounds := Rect2()
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
@@ -54,8 +58,8 @@ var shields: Array[Control] = [] # touches that start on these are not for the m
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
-	roads.material = shader_material(preload("res://road.gdshader"))
-	cars.material = shader_material(preload("res://car.gdshader"))
+	for part: MeshInstance2D in [roads, decks, tunnels]:
+		part.material = shader_material(preload("res://road.gdshader"))
 	bars.material = shader_material(preload("res://bar.gdshader"))
 	for shapes: MultiMeshInstance2D in [bars, cars, scenery.trees, scenery.tree_shadows]:
 		var square := QuadMesh.new()
@@ -64,8 +68,14 @@ func _ready() -> void:
 		shapes.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
+	# The same cars three times, and each time only those of one height are drawn.
+	for i in 3:
+		var some: MultiMeshInstance2D = [cars, deck_cars, tunnel_cars][i]
+		some.multimesh = cars.multimesh
+		some.material = shader_material(preload("res://car.gdshader"))
+		(some.material as ShaderMaterial).set_shader_parameter("height", i)
 	effects.noise = scenery.noise
-	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, scenery.yards, roads, scenery.tree_shadows, bars, cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
+	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, scenery.tree_shadows, bars, cars, decks, deck_cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
 		world.add_child(layer)
 	bubbles.draw.connect(draw_bubbles)
 	add_child(world)
@@ -91,14 +101,15 @@ func open(text: String) -> String:
 
 # Call when the roads have changed.
 func show_roads() -> void:
-	roads.mesh = road_mesh()
+	draw_roads()
 	if standing.is_empty(): # another map
 		scenery.build(core, bounds)
+	scenery.plant_islands(core.call("roundabouts") if core.has_method("roundabouts") else [])
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
 	effects.leaves(cleared.gone)
 	# Godot does not notice that the shapes moved, and would hide them where there were none at first.
-	for shapes: MultiMeshInstance2D in [bars, cars, scenery.trees, scenery.tree_shadows]:
+	for shapes: MultiMeshInstance2D in [bars, cars, deck_cars, tunnel_cars, scenery.trees, scenery.tree_shadows]:
 		RenderingServer.canvas_item_set_custom_rect(shapes.get_canvas_item(), true, bounds.grow(20))
 	farthest = whole_map()
 	show_step()
@@ -131,8 +142,14 @@ func draw_bubbles() -> void:
 		return
 	var r := 12.0 / zoom
 	var angry := core.fed_up()
-	for i in mini(angry.size(), MOST_BUBBLES):
-		var at := angry[i] - Vector2(0, 2.4 * r)
+	var shown := PackedVector2Array()
+	for car in angry:
+		var at := car - Vector2(0, 2.4 * r)
+		if Array(shown).any(func(o: Vector2) -> bool: return o.distance_to(at) < 2.6 * r): # not over each other
+			continue
+		shown.append(at)
+		if shown.size() > MOST_BUBBLES:
+			break
 		bubbles.draw_colored_polygon([at + Vector2(-0.45, 0.7) * r, at + Vector2(0.45, 0.7) * r, at + Vector2(0, 1.6) * r], Color.WHITE)
 		bubbles.draw_circle(at, r, Color.WHITE)
 		bubbles.draw_circle(at, r * 0.8, Color("dc4b3e"))
@@ -142,24 +159,51 @@ func draw_bubbles() -> void:
 
 # ---------------------------------------------------------------- Roads
 
-func road_mesh() -> ArrayMesh:
-	var strips := Strips.new()
+# What there is to know about a road to draw it.
+static func road_of(traffic: TrafficCore, i: int) -> Dictionary:
+	var lanes := traffic.road_lanes(i)
+	var road := {"line": traffic.road_line(i), "lanes": 2 * lanes, "half": lanes * Strips.LANE, "flow": 0, "height": 0}
+	if traffic.has_method("road_flow"):
+		road.flow = traffic.call("road_flow", i)
+		road.height = traffic.call("road_height", i)
+		road.half = float(traffic.call("road_width", i)) / 2.0
+		if road.flow:
+			road.lanes = lanes
+	return road
+
+
+func draw_roads() -> void:
+	var on_ground := Strips.new()
+	var above := Strips.new()
+	var below := Strips.new()
 	bounds = Rect2(core.road_line(0)[0], Vector2.ZERO)
+	var all: Array[Dictionary] = []
+	for i in core.road_count():
+		var road := road_of(core, i)
+		for p: Vector2 in road.line:
+			bounds = bounds.expand(p)
+		road.line = Strips.fading(road.line, core.road_open(i, 0), core.road_open(i, 1))
+		road.clear = [0 if core.road_open(i, 0) else -1, road.line.size() - 1 if core.road_open(i, 1) else -1]
+		all.append(road)
+	for road in all:
+		if road.height > 0:
+			above.shadow(road)
 	for under: bool in [true, false]:
 		for junction in core.junctions():
-			strips.junction(junction, under)
-		for i in core.road_count():
-			var line := core.road_line(i)
-			strips.road(line, core.road_lanes(i), core.road_open(i, 0), core.road_open(i, 1), under)
-			for p in line:
-				bounds = bounds.expand(p)
-	return strips.mesh()
+			on_ground.junction(junction, under)
+		for road in all:
+			(on_ground if road.height == 0 else above if road.height > 0 else below).road(road, under)
+	roads.mesh = on_ground.mesh()
+	decks.mesh = above.mesh()
+	tunnels.mesh = below.mesh()
+	deck_cars.visible = not above.points.is_empty()
+	tunnel_cars.visible = not below.points.is_empty()
 
 
-# One road alone, without its pavement.
-static func strip(line: PackedVector2Array, lanes: int) -> ArrayMesh:
+# One road alone, without its pavement. lanes: each way, so a one-way road counts half of its own.
+static func strip(line: PackedVector2Array, lanes: float) -> ArrayMesh:
 	var strips := Strips.new()
-	strips.strip(line, lanes, false, [], -1)
+	strips.road({"line": line, "lanes": 0, "half": lanes * Strips.LANE, "flow": 0, "height": 0}, false)
 	return strips.mesh()
 
 
@@ -168,18 +212,33 @@ class Strips:
 	const LANE := 3.5
 	const MARGIN := 2.6 # beyond the asphalt: the pavement and a soft edge
 	const FADE := 25.0 # as long as the cars take to appear
+	const DECK := 6.0 # metres: height of a bridge
+	const RAMP := 28.0
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
+	var rooms := PackedFloat32Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 
-	func road(line: PackedVector2Array, lanes: int, open_start: bool, open_end: bool, under: bool) -> void:
+	# With a corner where a road that leaves the map starts to fade.
+	static func fading(line: PackedVector2Array, open_start: bool, open_end: bool) -> PackedVector2Array:
 		# shortcut: a first piece shorter than FADE fades over its own length, upgrade if edited maps look wrong there.
 		if open_start and line[0].distance_to(line[1]) > FADE + 1.0:
 			line.insert(1, line[0] + (line[1] - line[0]).limit_length(FADE))
 		if open_end and line[-1].distance_to(line[-2]) > FADE + 1.0:
 			line.insert(line.size() - 1, line[-1] + (line[-2] - line[-1]).limit_length(FADE))
-		strip(line, lanes, under, [0] if open_start else [], line.size() - 1 if open_end else -1)
+		return line
+
+	static func length(line: PackedVector2Array) -> float:
+		var sum := 0.0
+		for i in range(1, line.size()):
+			sum += line[i - 1].distance_to(line[i])
+		return sum
+
+	func road(r: Dictionary, under: bool) -> void:
+		var place := 1 if r.height > 0 else 2 if r.height < 0 else 0
+		var flow := 1 if r.flow > 0 else 2 if r.flow < 0 else 0
+		strip(r.line, r.half, Color(r.lanes / 8.0, 1.0 if under else 0.0, (flow + 3 * place) / 8.0), r.get("clear", []))
 
 	func junction(j: Dictionary, under: bool) -> void:
 		var corners: PackedVector2Array = j.corners
@@ -190,11 +249,30 @@ class Strips:
 			if not under:
 				for i in range(1, path.size()):
 					triangle(j.centre, path[i - 1], path[i])
-			strip(path, 0, under, [], -1)
+			strip(path, LANE / 2.0, Color(0.0, 1.0 if under else 0.0, 0.0), [])
 
-	func strip(line: PackedVector2Array, lanes: int, under: bool, clear: Array, clear_end: int) -> void:
-		var half := maxf(lanes, 0.5) * LANE + MARGIN
+	# Of a bridge, on what is below it.
+	func shadow(r: Dictionary) -> void:
+		var line := PackedVector2Array()
+		var points_in: PackedVector2Array = r.line
+		for i in range(1, points_in.size()):
+			var n := maxi(1, int(points_in[i - 1].distance_to(points_in[i]) / 7.0))
+			for k in n:
+				line.append(points_in[i - 1].lerp(points_in[i], float(k) / n))
+		line.append(points_in[-1])
+		var total := length(line)
 		var along := 0.0
+		var fallen := PackedVector2Array()
+		for i in line.size():
+			if i:
+				along += line[i].distance_to(line[i - 1])
+			fallen.append(line[i] + Scenery.SUN * DECK * smoothstep(0.0, RAMP, minf(along, total - along)))
+		strip(fallen, r.half + 1.0, Color(0.0, 0.0, 1.0), [])
+
+	func strip(line: PackedVector2Array, edge: float, look: Color, clear: Array) -> void:
+		var half := edge + MARGIN
+		var along := 0.0
+		var total := length(line)
 		for i in line.size():
 			var before := (line[maxi(i, 1)] - line[maxi(i, 1) - 1]).normalized()
 			var after := (line[mini(i, line.size() - 2) + 1] - line[mini(i, line.size() - 2)]).normalized()
@@ -204,28 +282,33 @@ class Strips:
 				along += line[i].distance_to(line[i - 1])
 				var n := points.size()
 				indices.append_array([n - 2, n - 1, n, n - 1, n + 1, n])
-			var opacity := 0.0 if clear.has(i) or i == clear_end else 1.0
+			look.a = 0.0 if clear.has(i) else 1.0
 			for side: float in [1.0, -1.0]:
 				points.append(line[i] + right * side)
 				uvs.append(Vector2(along, half * side))
-				colors.append(Color(lanes / 2.0, 1.0 if under else 0.0, 0.0, opacity))
+				rooms.append_array([edge, total])
+				colors.append(look)
 
 	func triangle(a: Vector2, b: Vector2, c: Vector2) -> void:
 		for p: Vector2 in [a, b, c]:
 			indices.append(points.size())
 			points.append(p)
 			uvs.append(Vector2.ZERO)
+			rooms.append_array([LANE, 0.0])
 			colors.append(Color(0, 0, 0, 1))
 
 	func mesh() -> ArrayMesh:
+		var m := ArrayMesh.new()
+		if points.is_empty():
+			return m
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_CUSTOM0] = rooms
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = indices
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		return m
 
 
@@ -288,7 +371,8 @@ func show_at(zoom: float, origin: Vector2) -> void:
 	bubbles.queue_redraw()
 	scenery.look(global_position + size / 2, zoom)
 	looked.emit()
-	(cars.material as ShaderMaterial).set_shader_parameter("far", clampf(remap(zoom, 1.0, 4.0, 1.0, 0.0), 0.0, 1.0))
+	for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
+		(some.material as ShaderMaterial).set_shader_parameter("far", clampf(remap(zoom, 1.0, 4.0, 1.0, 0.0), 0.0, 1.0))
 
 
 func to_map(at: Vector2) -> Vector2:

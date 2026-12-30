@@ -3,6 +3,8 @@ shader_type canvas_item;
 
 // 0 close by, 1 when the whole city is on screen: cars get wider and their brake lights longer, to stay readable.
 uniform float far = 0.0;
+// 0: draws the cars on the ground, 1: on bridges, 2: in tunnels. The opacity of a car is higher by twice this.
+uniform int height = 0;
 
 const float ROOM = 1.5; // metres around the car, for its shadow and its glow
 const vec3 PAINTS[8] = vec3[](vec3(0.98, 0.98, 0.96), vec3(0.93, 0.33, 0.29), vec3(0.20, 0.51, 0.90), vec3(0.99, 0.77, 0.20),
@@ -14,11 +16,15 @@ varying vec2 light; // where its shadow falls
 
 void vertex() {
 	data = COLOR;
+	int level = int(data.a / 2.0);
+	data.a -= 2.0 * float(level);
+	if (level == 2) data.a *= 0.35;
 	p = sign(VERTEX) * (vec2(2.25, 1.0) + ROOM);
 	VERTEX = p / vec2(4.5, 2.0);
 	vec2 ahead = normalize(MODEL_MATRIX[0].xy);
 	light = vec2(dot(vec2(0.45, 0.6), ahead), dot(vec2(0.45, 0.6), vec2(-ahead.y, ahead.x)));
 	VERTEX.y *= 1.0 + 0.45 * far;
+	if (level != height) VERTEX = vec2(0.0);
 }
 
 // Distance to a rounded box around `centre`, in metres.
