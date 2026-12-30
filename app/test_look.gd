@@ -11,6 +11,8 @@ const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
 const Levels := preload("res://levels.gd")
 const Landmarks := preload("res://landmarks.gd")
+const Hint := preload("res://hint.gd")
+const Level := preload("res://level.gd")
 const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
@@ -33,7 +35,9 @@ func _initialize() -> void:
 	tunes()
 	landmarks()
 	await lapse()
+	await houses()
 	await levels()
+	await hints()
 	celebration()
 	print("failures: %d" % failures)
 	quit(mini(failures, 1))
@@ -161,7 +165,7 @@ func coach() -> void:
 	check("the guide waits for the budget", guide.step == "" and not guide.bubble.visible)
 	app.choose_budget(0)
 	guide._process(0.1)
-	check("first it points at the tool", guide.step == "tool" and guide.target() == app.tools.buttons["build"])
+	check("first it points at the tool", guide.step == "tool" and guide.target() == app.tools.build_button)
 	app.tools.choose("build")
 	guide._process(0.1)
 	check("then at the way", guide.step == "draw" and guide.target() == null)
@@ -221,24 +225,166 @@ func lapse() -> void:
 	app.level.hide()
 	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
-	check("nothing changed: no praise and no blame", outcome(app).begins_with("Old jams"))
+	check("nothing changed: no praise and no blame", outcome(app) == "Hardly any difference")
 	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
 	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
 	core.commit()
-	check("a good road is praised", outcome(app) == "Ready for the test!")
+	check("a good road is praised", outcome(app).begins_with("Looks good"))
 	app.budgets[0] = 1.0
 	check("not when it is too expensive", outcome(app) == "Over your budget")
 	app.open("estate")
 	app.choose_budget(0)
 	core.plan_demolition(2)
 	core.commit()
-	check("nor a road that is missing", outcome(app).contains("cut off"))
+	check("nor a road that is missing", outcome(app).contains("Cut off"))
 	app.tools.changed.emit()
 	app.press_test()
 	app.level.hide()
 	core.undo()
 	app.press_test()
 	check("the test ends it", app.lapse == 0)
+	app.queue_free()
+	await process_frame
+
+
+# Houses for sale come down for a road, and come back with undo.
+func houses() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.open("causeway")
+	app.choose_budget(1)
+	var core: TrafficCore = app.map.core
+	var mesh: Mesh = app.map.scenery.houses.mesh
+	var size: int = mesh.surface_get_array_len(0)
+	app.tools.choose("build")
+	app.tools.stroke = PackedVector2Array([Vector2(-330, -13), Vector2(-240, -13)])
+	app.tools.reached = 1.0
+	app.tools.propose(app.tools.plan_road())
+	check("the price names the houses", app.tools.sold().size() == 1 and app.tools.detail.text == "1 block of houses must go" and app.tools.plan.cost > 100e3)
+	app.tools.agree()
+	check("then they are gone", app.map.scenery.houses.mesh.surface_get_array_len(0) < size and core.cost() > 100e3)
+	app.tools.step_back(true)
+	check("and undo brings them back", app.map.scenery.houses.mesh.surface_get_array_len(0) == size and core.cost() == 0.0)
+	app.open("toofar")
+	app.choose_budget(1)
+	core.plan_junction(core.junction_at(Vector2(200, -160), 15.0), 2, Vector2.ZERO, false)
+	check("a roundabout names them too", app.tools.sold().size() == 1)
+	app.open("alleys")
+	app.choose_budget(1)
+	Hint.next(core, "alleys")
+	var at: Vector2 = Hint.steps[0].way[0]
+	core.plan_junction(core.junction_at(at, 15.0), 0, Vector2.ZERO, true)
+	core.commit()
+	app.tools.touch(at)
+	check("another control keeps the sign against left turns", app.tools.picked == "junction" and app.tools.choices.filter(func(c: Dictionary) -> bool: return c.control != 2 and c.text != "Left turns").all(func(c: Dictionary) -> bool: return c.no_left))
+	app.queue_free()
+	await process_frame
+
+
+func town(key: String) -> TrafficCore:
+	var core := TrafficCore.new()
+	core.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
+	return core
+
+
+func follow(core: TrafficCore, key: String) -> bool:
+	for i in 60:
+		if Hint.next(core, key).is_empty():
+			return true
+		core.commit()
+	return false
+
+
+func wins(core: TrafficCore) -> bool:
+	if core.start_test(core.budgets()[0]):
+		return false
+	while not core.test_over():
+		core.run(300)
+	return core.test_result().won
+
+
+# After two lost tests, a hint for every level. Whoever follows them all has nothing left to do.
+func hints() -> void:
+	var wrong := []
+	for level in Levels.ALL:
+		var core := town(level.key)
+		var land := Rect2(core.road_line(0)[0], Vector2.ZERO)
+		for i in core.road_count():
+			for p in core.road_line(i):
+				land = land.expand(p)
+		var said := []
+		for i in 60:
+			var found := Hint.next(core, level.key)
+			if found.is_empty():
+				break
+			if not Array(found.places).all(land.grow(60).has_point) or not core.commit():
+				wrong.append("%s: %s" % [level.key, found])
+				break
+			said.append(found.text)
+		if said.is_empty() or said.size() == 60:
+			wrong.append("%s: %d hints" % [level.key, said.size()])
+		if level.key in ["harvest", "canal", "wrongway"] and not wins(core): # they name places where roads meet
+			wrong.append(level.key + ": the hints do not win")
+	check("a place without a name is called by its side of the map", Level.place("n2", Vector2(230, -300)) == "the north east" \
+			and Level.place("mill", Vector2(9, 9)) == "mill")
+	print("     ", wrong)
+	check("every level has hints that can be followed to their end", wrong.is_empty())
+	var core := town("alleys")
+	check("a hint tells all there is to do at a junction", Hint.next(core, "alleys").text == "Traffic lights would help here. Forbid left turns here.")
+	core.plan_junction(core.junction_at(Hint.steps[0].way[0], 15.0), 1, Vector2.ZERO, false)
+	core.commit()
+	check("and only what is left to do", Hint.next(core, "alleys").text == "Forbid left turns here.")
+	core = town("ribbon")
+	var hint := Hint.next(core, "ribbon")
+	var line := core.road_line(core.road_at(hint.places[0], 1.0))
+	check("a hint for a road is at its middle", absf(hint.places[0].distance_to(line[0]) - hint.places[0].distance_to(line[-1])) < 1.0)
+	# A player who builds the new road first, one who builds it the wrong way, and one with an idea of their own.
+	Hint.plan_new(core, Hint.steps[1].words, Hint.steps[1].stroke)
+	core.commit()
+	check("hints see that a new road cut others in pieces", follow(core, "ribbon") and wins(core))
+	core = town("harvest")
+	core.plan_demolition(core.road_at(Vector2(-100, 0), 5.0))
+	core.commit()
+	check("hints come to an end when a road that they need is gone", follow(core, "harvest"))
+	core = town("alleys") # where nothing can be built
+	follow(core, "alleys")
+	core.plan_demolition(0)
+	core.commit()
+	check("and ask for the road again", Hint.next(core, "alleys").text == "The town needs the road that was here.")
+	core = town("weave")
+	core.plan_junction(core.junction_at(Vector2(130, 0), 15.0), 2, Vector2.ZERO, false)
+	core.commit()
+	check("but not for one that was never there", not Hint.next(core, "weave").get("text", "").contains("that was here"))
+	core = town("nightshift")
+	Hint.next(core, "nightshift")
+	var back: PackedVector2Array = Hint.steps[0].stroke.duplicate()
+	back.reverse()
+	Hint.plan_new(core, Hint.steps[0].words, back)
+	core.commit()
+	check("hints see that a one-way road leads the wrong way", follow(core, "nightshift") and wins(core))
+	core = town("canal")
+	core.plan_junction(core.junction_at(Vector2(0, 70), 15.0), 2, Vector2.ZERO, false)
+	core.commit()
+	check("hints see a roundabout that is in the way", follow(core, "canal") and wins(core))
+
+	var app: Main = await new_app()
+	app.open("hospital")
+	app.choose_budget(0)
+	var offered := []
+	for i in 2:
+		app.press_test()
+		app.press_test()
+		offered.append(app.level.buttons.get_children().any(func(b: Button) -> bool: return b.text.contains("hint")))
+		if i == 0:
+			app.back_to_work()
+			await process_frame
+	check("the hint is offered after the second lost test", offered == [false, true])
+	app.show_hint()
+	await process_frame
+	check("it is shown on the map", is_instance_valid(app.hint) and not app.level.visible)
+	app.tools.changed.emit()
+	await process_frame
+	check("until the player changes something", not is_instance_valid(app.hint))
 	app.queue_free()
 	await process_frame
 
@@ -265,6 +411,7 @@ func celebration() -> void:
 func levels() -> void:
 	var app: Main = await new_app()
 	var place := app.map.world.position
+	var zoom := app.map.world.scale.x
 	var event := InputEventScreenTouch.new()
 	event.position = Vector2(900, 300)
 	event.pressed = true
@@ -285,10 +432,21 @@ func levels() -> void:
 	app.show_list()
 	app.close_list()
 	check("a pause outlasts the list", app.paused)
-	check("the map is beside its card again", app.map.world.scale.x < 2.0)
+	check("the map is beside its card again", is_equal_approx(app.map.world.scale.x, zoom))
 	app.map.look()
-	check("also in a window of another size", app.map.world.scale.x < 2.0)
+	check("also in a window of another size", is_equal_approx(app.map.world.scale.x, zoom))
 	app.set_paused(false)
+	var hidden := []
+	for key: String in ["airport", "toofar", "slip", "ferry"]:
+		app.open(key)
+		app.choose_budget(0)
+		app.map.flight.custom_step(9.0)
+		var seen := Rect2(app.map.to_map(Vector2.ZERO), app.map.size / app.map.world.scale.x)
+		if not Array(app.map.core.fed_up()).any(seen.has_point):
+			hidden.append(key)
+	print("     ", hidden)
+	check("the first look at a level shows its jam", hidden.is_empty())
+	app.open("village")
 	app.map.weather.fall("snow")
 	app.set_paused(true)
 	check("paused snow is not drawn", not app.map.weather.visible)

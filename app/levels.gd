@@ -128,9 +128,9 @@ const FREE: Array[Dictionary] = [
 ]
 # What the player reads in the first level that has a tool.
 const TOOLS := {
-	"one-way": "one-way roads. All lanes go the same way, and nobody has to wait for cars from the front.",
-	"roundabout": "roundabouts. Nobody waits for a green light, but they need space.",
-	"signs": "signs. Give one road a longer green or let it go first, or forbid left turns.",
+	"one-way": "one-way roads. Touch a road and choose an arrow: then all its lanes lead that way.",
+	"roundabout": "roundabouts. Touch a junction to build one. Nobody waits for a green light, but it needs space.",
+	"signs": "signs. Touch a junction to give one road a longer green, let it go first, or forbid left turns.",
 	"bridge": "bridges. They cross water and roads, and cost three times as much.",
 	"tunnel": "tunnels. They pass under everything, and cost five times as much.",
 }

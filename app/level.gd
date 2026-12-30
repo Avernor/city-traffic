@@ -4,6 +4,7 @@ extends PanelContainer
 signal chosen(difficulty: int) # a budget
 signal closed
 signal next # level
+signal hint
 signal jam # to see where it was worst
 
 const UI := preload("res://ui.gd")
@@ -84,9 +85,9 @@ func refuse(problem: String) -> void:
 
 
 # before: the congestion in the last test, or a negative number. budgets: one star for each that the roads stay within.
-func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "") -> void:
+func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "", can_hint := false, untouched := 0.0) -> void:
 	var over: float = result.congestion - target
-	clear("You solved it!" if result.won else "So close!" if over > 0.0 and over < 8.0 or result.on_target else "Not solved yet")
+	clear("You solved it!" if result.won else "So close!" if result.on_target or over < 8.0 and result.delays_fair and result.everyone_arrived else "Not solved yet")
 	if result.won:
 		var row := Stars.new(stars)
 		row.landed.connect(func(i: int) -> void:
@@ -98,9 +99,14 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 	rule(result.on_target, "Congestion %d%% at its worst, goal %d%% or less" % [ceili(result.congestion), target])
 	if result.gridlocked:
 		rule(false, "Cars blocked each other and nobody could move")
-	rule(result.everyone_arrived, "%d of %d cars arrived" % [result.arrived, result.trips])
-	rule(result.delays_fair, "Slowest route, %s to %s: %d s lost for each car, limit %d s" % [
-		result.from, result.to, ceili(result.delay), result.delay_limit])
+	if result.on_target: # one thing at a time
+		if not result.everyone_arrived:
+			rule(false, "Only %d of %d cars arrived" % [result.arrived, result.trips])
+		if not result.delays_fair:
+			rule(false, "From %s to %s takes too long: %d s of waiting, limit %d s" % [
+				place(result.from, result.from_at), place(result.to, result.to_at), ceili(result.delay), result.delay_limit])
+	if result.won and untouched > result.congestion:
+		say("The jam: from %d%% down to %d%%" % [ceili(untouched), ceili(result.congestion)], UI.GOOD)
 	if result.won and stars < budgets.size():
 		say("Road works: %s. Save %s for the next star." % [Tools.money(cost), Tools.money(cost - budgets[stars])])
 	else:
@@ -111,6 +117,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 			say("Better than your last test: it was %d%%" % ceili(before), UI.GOOD)
 		else:
 			say("Your last test: %d%%" % ceili(before))
+	if can_hint:
+		buttons.add_child(UI.button("Give me a hint", hint.emit, "", UI.YELLOW))
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
 	buttons.add_child(UI.button("Change the roads", closed.emit, "build"))
@@ -179,6 +187,13 @@ class Stars:
 					draw_line(at + way * r * (0.9 + after * 0.6), at + way * r * (1.05 + after * 0.75), Color(1.0, 0.77, 0.2, 1.0 - after / 1.4), 5, true)
 			var swell := 1.0 + 2.4 * pow(1.0 - near, 2) + 0.16 * sin(minf(after * 2.0, 1.0) * PI)
 			star(at, r * swell, (1.0 - near) * -2.2, Color(Color("ffc531"), near), Color(Color("d99a17"), near))
+
+
+# Some places only have a code, such as e2. All maps lie around the point 0, 0.
+static func place(called: String, at: Vector2) -> String:
+	if RegEx.create_from_string("^([a-z]|[a-z]*[0-9]+|[nesw]{2})$").search(called) == null: # a name
+		return called
+	return "the " + ["east", "south east", "south", "south west", "west", "north west", "north", "north east"][posmod(roundi(at.angle() / (PI / 4.0)), 8)]
 
 
 func rule(met: bool, text: String) -> void:

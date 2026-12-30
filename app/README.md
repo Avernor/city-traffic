@@ -7,7 +7,8 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `native/binding.cpp` | `TrafficCore`: runs the core and hands over cars, stop lines and road shapes as flat arrays, and passes on changes to the roads. Smooths lane changes for drawing |
 | `map_view.gd`, `road.gdshader`, `car.gdshader` | The map, and moving and zooming it |
 | `levels.gd`, `progress.gd` | The levels in playing order, and what the player has reached |
-| `tools.gd` | The road tools that a level allows: plan a change, show it with its price, make it, undo and redo |
+| `tools.gd` | Touch a road or junction for its options, or draw with Build: each change with its price, undo and redo |
+| `rehearsal.gd` | The rush-hour test of some roads, run unseen on another thread |
 | `scenery.gd`, `ground`, `haze`, `raised` and `tree.gdshader` | Meadows, houses, trees and the clouds at the edge of the map |
 | `effects.gd`, `works.gdshader` | Short movements when roads change, floating prices, confetti |
 | `life.gd`, `weather.gd`, `water.gdshader` | Boats, birds, a balloon, snow and leaves, water |
@@ -19,7 +20,7 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `main.gd`, `ui.gd`, `dial.gd` | Buttons, the congestion dial, simulation clock, and showing the rush-hour test |
 | `level.gd` | The cards of a level: goal, budgets and the result of the test |
 | `phone_test.gd` | The test in the menu: same result as the PC, and the budgets of [ROADMAP.md](../docs/ROADMAP.md) |
-| `scenarios/city.txt` | A map that holds more than 1,000 cars. The build copies the other maps from `core/scenarios` |
+| `scenarios/city.txt` | A map that holds more than 1,000 cars. The build copies the other maps from `core/scenarios`, and the cheapest design of each level to `scenarios/hints` |
 
 - `node app/build.mjs linux`, then `node app/test.mjs`: build for this computer and run the headless tests.
 - `node app/build.mjs android`: build `app/build/city-traffic.apk` for 64-bit ARM phones.

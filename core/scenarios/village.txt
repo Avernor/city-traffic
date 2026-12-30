@@ -4,7 +4,7 @@ seed 3
 target 40
 delay-limit 90
 tools build demolish lanes lights
-budget 450000 270000 180000
+budget 600000 350000 230000
 node hill -170 -330
 node church -170 330
 node station 170 -330

@@ -46,6 +46,7 @@ class Editor {
     double speed = 0;            // Of the new road, m/s.
     double cost = 0;             // Of the whole design with this change.
     std::vector<int> bought;  // All houses that the design needs gone, as numbers of the scenario's blocks.
+    bool made() const { return problem.empty() && !built.nodes.empty(); }
 
    private:
     friend class Editor;
