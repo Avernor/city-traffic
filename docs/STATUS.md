@@ -7,7 +7,7 @@ Snapshot of 2026-12-30.
 - Architecture, simulation model and win rules are approved: decisions [0002](decisions/0002-engine-and-language.md), [0003](decisions/0003-traffic-simulation-model.md) and [0004](decisions/0004-congestion-and-victory.md).
 - Milestone 1, the phone trials, is done: [results](tasks/TASK-003-phone-trials.md). Its trial app is replaced.
 - The traffic core of milestone 2 is in [core/](../core/README.md). It is done: [results](tasks/TASK-002-traffic-core.md).
-- Milestone 4: [app/](../app/README.md) shows the real traffic. It waits for readings from the reference phone: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
+- Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. Open: the Product Owner's opinion of the traffic: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
 
 ## Verification
 `node scripts/verify.mjs` passes on Linux. CI runs it on Linux (x86 and ARM) and Windows. Format and lint cover the core only, on Linux. The app check runs the Godot tests of the app where Godot is installed.
@@ -22,4 +22,4 @@ Snapshot of 2026-12-30.
 
 ## Next
 1. Milestone 3: the congestion formula and the rush-hour test. First settle the wrong-lane wait under known limits in [core/README.md](../core/README.md).
-2. Milestone 4: run the test in the app's menu on the reference phone and record it. Order and dependencies: [ROADMAP.md](ROADMAP.md).
+2. Milestone 5: road editing with cost and undo. Order and dependencies: [ROADMAP.md](ROADMAP.md).

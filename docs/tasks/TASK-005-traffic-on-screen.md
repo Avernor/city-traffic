@@ -40,8 +40,8 @@ Milestones 1 and 2 (done). The Product Owner runs the test on the phone.
 - [x] No drawn vehicle jumps: between two steps, none moves sideways or forward more than its speed explains (headless test)
 - [x] The light drawn for every turn is the light the core reports (headless test)
 - [x] Moving, zooming, pause, speeds and map choice work by touch (headless test)
-- [ ] The app installs and starts on the reference phone
-- [ ] There, 1,000 real vehicles stay within the frame, step and memory budgets of [ROADMAP.md](../ROADMAP.md), and the checksum equals the PC's
+- [x] The app installs and starts on the reference phone
+- [x] There, 1,000 real vehicles stay within the frame, step and memory budgets of [ROADMAP.md](../ROADMAP.md), and the checksum equals the PC's
 - [ ] The Product Owner finds the traffic believable and readable, or says what is not
 
 ## Verification
@@ -52,4 +52,20 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 Review: PASSED on 6a786d1, by an agent that did not write it. A first review of 177ede0 asked for changes.
-Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. UNVERIFIED until the phone readings: the last three criteria.
+Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. The phone test passed. UNVERIFIED: the Product Owner's opinion of the traffic.
+
+### Phone test, 2026-12-30, app 0.1
+Run by the Product Owner on the reference phone, a moto g86 power 5G with its screen at 60 Hz. Everything is within budget.
+
+| Map, 12,000 steps | Cars on average | Time (budget 5 s) | Same checksum as the PC |
+| :- | -: | -: | :- |
+| crossing | 107 | 0.24 s | yes |
+| town | 65 | 0.32 s | yes |
+| city | 1,241 | 1.75 s | yes |
+
+| Cars in the city | Step (budget 0.4 ms) | Frame 95% / 99% / worst (budget 25 / 33 ms / none) | Process memory (budget 300 MB) |
+| -: | -: | :- | -: |
+| 1,050 | 0.172 ms | 17.1 / 17.4 / 18.1 ms | 163 MB |
+| 1,557 | 0.205 ms | 17.1 / 17.7 / 18.2 ms | 164 MB |
+
+Memory may not include graphics. The screen stayed at 60 Hz, so spare capacity is not shown.
