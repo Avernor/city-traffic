@@ -1,0 +1,6 @@
+.godot/
+bin/
+build/
+native/*.o
+native/*.os
+.sconsign.dblite

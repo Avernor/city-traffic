@@ -1,7 +1,7 @@
 ---
 id: TASK-003
-status: ready
-owner: unassigned
+status: in-progress
+owner: phone trials thread
 ---
 # TASK-003: Phone trials
 

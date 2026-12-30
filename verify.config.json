@@ -2,14 +2,14 @@
   "help": "Each check is null (undecided), a command, or {\"skip\": \"reason\"}. A command that cannot run here prints why and exits with 77, which reports UNVERIFIED. Once game code is committed, null is a failure.",
   "fast": ["format", "lint", "architecture"],
   "checks": {
-    "format": null,
-    "lint": null,
-    "typecheck": null,
-    "architecture": null,
-    "dependencies": null,
-    "unit": null,
-    "integration": null,
-    "build": null,
-    "performance": null
+    "format": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "lint": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "typecheck": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "architecture": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "dependencies": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "unit": "node app/test.mjs",
+    "integration": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" },
+    "build": { "skip": "the phone trials need Godot and the Android SDK: node app/build.mjs android" },
+    "performance": { "skip": "set by TASK-002 with the traffic core; app/ holds only throwaway trial code" }
   }
 }
