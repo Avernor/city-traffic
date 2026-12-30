@@ -84,7 +84,7 @@ func refuse(problem: String) -> void:
 
 
 # before: the congestion in the last test, or a negative number. budgets: one star for each that the roads stay within.
-func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool) -> void:
+func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "") -> void:
 	var over: float = result.congestion - target
 	clear("You solved it!" if result.won else "So close!" if over > 0.0 and over < 8.0 or result.on_target else "Not solved yet")
 	if result.won:
@@ -93,6 +93,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 			Feel.play("star", 0.0, [1.0, 1.122, 1.335][i])
 			Feel.buzz(35, 0.7))
 		lines.add_child(row)
+	if news:
+		say(news, UI.GOOD)
 	rule(result.on_target, "Congestion %d%% at its worst, goal %d%% or less" % [ceili(result.congestion), target])
 	if result.gridlocked:
 		rule(false, "Cars blocked each other and nobody could move")

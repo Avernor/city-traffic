@@ -34,6 +34,7 @@ func _initialize() -> void:
 	landmarks()
 	await lapse()
 	await levels()
+	celebration()
 	print("failures: %d" % failures)
 	quit(mini(failures, 1))
 
@@ -214,7 +215,7 @@ func lapse() -> void:
 	app.level.hide()
 	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
-	check("nothing changed: no praise and no blame", outcome(app) == "Still jammed")
+	check("nothing changed: no praise and no blame", outcome(app).begins_with("Old jams"))
 	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
 	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
 	core.commit()
@@ -234,6 +235,25 @@ func lapse() -> void:
 	check("the test ends it", app.lapse == 0)
 	app.queue_free()
 	await process_frame
+
+
+# The end of a chapter, and of the game.
+func celebration() -> void:
+	Progress.path = "user://test_look_wins.cfg"
+	DirAccess.remove_absolute(Progress.path)
+	var app := Main.new()
+	app.key = "village"
+	var chapter: Array = Levels.chapter("village").levels
+	check("a chapter knows its levels", chapter.size() > 2 and chapter[0] == "village" and Levels.chapter(Levels.ALL[-1].key).levels[-1] == Levels.ALL[-1].key)
+	check("one level is no chapter", app.first_win() == "")
+	for key: String in chapter.slice(1):
+		Progress.won(key, 1, 1.0)
+	check("the last level of a chapter is", app.first_win().begins_with("Chapter complete"))
+	for level in Levels.ALL.slice(1):
+		Progress.won(level.key, 1, 1.0)
+	check("and the very last one ends the game", app.first_win().contains("last jam"))
+	app.free()
+	DirAccess.remove_absolute(Progress.path)
 
 
 func levels() -> void:

@@ -340,12 +340,25 @@ func run_test() -> void:
 		show_controls(false)
 		var cost := map.core.cost()
 		var earned := stars(cost) if result.won else 0
+		var news := ""
 		if earned:
+			news = first_win() if Progress.stars(key) == 0 else ""
 			Progress.won(key, earned, cost)
-		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "")
+		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news)
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
+			if news: # more of it
+				create_tween().set_loops(3).tween_callback(Effects.confetti.bind(self)).set_delay(0.7)
+
+
+# What there is to celebrate besides the level itself.
+func first_win() -> String:
+	var unsolved := func(level: String) -> bool: return level != key and Progress.stars(level) == 0
+	if not Levels.ALL.any(func(level: Dictionary) -> bool: return unsolved.call(level.key)):
+		return "That was the last jam. The whole country drives home on time!"
+	var chapter := Levels.chapter(key)
+	return "" if chapter.levels.any(unsolved) else "Chapter complete: %s!" % chapter.name
 
 
 # One for each budget the roads stay within.
@@ -427,7 +440,7 @@ func tell_change() -> void:
 		Effects.price(self, at, "%d%% less congestion" % roundi(lapse_from - now), UI.GOOD, 1.5)
 		Feel.play("relief")
 	else: # not "more": the jam may have grown only because it was still growing, and the test starts with empty roads
-		Effects.price(self, at, "Still jammed", UI.INK, 1.5)
+		Effects.price(self, at, "Old jams clear slowly.\nThe test will tell.", UI.INK, 2.2)
 
 
 func _process(delta: float) -> void:
