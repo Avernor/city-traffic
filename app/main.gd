@@ -8,6 +8,8 @@ const Level := preload("res://level.gd")
 const Dial := preload("res://dial.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
+const Title := preload("res://title.gd")
+const Clouds := preload("res://clouds.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -123,6 +125,26 @@ func _ready() -> void:
 	add_child(timer)
 	timer.start(1.0)
 	clear_camera_hole()
+	if get_tree().current_scene == self:
+		show_title()
+	else: # in a test
+		open("junction")
+
+
+func show_title() -> void:
+	open("junction")
+	panel.hide()
+	map.bubbles.hide()
+	var title := Title.new(map)
+	add_child(title)
+	title.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	title.started.connect(Clouds.over.bind(self, leave_title.bind(title), map.scenery.noise))
+
+
+func leave_title(title: Control) -> void:
+	title.queue_free()
+	panel.show()
+	map.bubbles.show()
 	open("junction")
 
 
