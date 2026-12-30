@@ -1068,9 +1068,14 @@ void Traffic::changeRoads(const Network& next) {
     vehicle.route.insert(vehicle.route.end(), route.begin() + (cleared ? 0 : 1), route.end());
   }
 
+  // Where junctions are close, a vehicle can be leaving one while it is cleared for the next, and lose only
+  // one.
+  auto turnsAt = [&](int turn, int junction) { return turn >= 0 && network_.turns[turn].node == junction; };
   for (size_t n = 0; n < node.size(); n++)
     for (int id : oldInJunction[n])
-      if (node[n] >= 0 && vehicles_[id].trip >= 0 && (vehicles_[id].turn >= 0 || vehicles_[id].leaving >= 0))
+      if (const Vehicle& vehicle = vehicles_[id];
+          node[n] >= 0 && vehicle.trip >= 0 &&
+          (turnsAt(vehicle.turn, node[n]) || turnsAt(vehicle.leaving, node[n])))
         inJunction_[node[n]].push_back(id);
   for (const LaneState& lane : oldLanes)
     for (int id : lane.expected)

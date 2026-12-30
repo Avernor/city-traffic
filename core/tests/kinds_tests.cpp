@@ -232,6 +232,38 @@ void noLeftInTraffic() {
   checkBetween("cars turning left", turning, 5, 1000);
 }
 
+// The same while a car is still leaving the junction before.
+void noLeftBehindJunction() {
+  const Scenario s = parse(
+      "node w -400 0\nnode n1 0 -400\nnode s1 0 400\nnode n2 40 -400\nnode s2 40 400\nnode e 540 0\n"
+      "node a 0 0\nnode b 40 0\nnode m 40 -200\nnode f 240 0\nroad w a lanes 1 speed 50\n"
+      "road n1 a lanes 1 speed 50\nroad s1 a lanes 1 speed 50\nroad a b lanes 1 speed 50\n"
+      "road m b lanes 1 speed 50\nroad n2 m lanes 1 speed 50\nroad s2 b lanes 1 speed 50\n"
+      "road b f lanes 1 speed 50\nroad f e lanes 1 speed 50\nroad f m lanes 1 speed 50\n"
+      "demand w n2 300\ndemand e s1 100\ndemand n1 e 100\ndemand s2 w 100\n");
+  Editor editor(s);
+  Watched w(s);
+  auto between = [&] {  // Leaves a and is cleared to turn left at b.
+    for (const Vehicle& v : w.traffic.vehicles())
+      if (v.trip >= 0 && v.lane >= 0 && v.leaving >= 0 && v.turn >= 0 &&
+          editor.network().turns[v.turn].left && editor.network().turns[v.turn].node == 7)
+        return true;
+    return false;
+  };
+  int caught = 0;
+  for (int i = 0; i < 20; i++) {
+    w.run(100);
+    for (int step = 0; step < 300 && !between(); step++) w.run(1);
+    caught += between();
+    make(editor, editor.planControl(7, Control::kGiveWay, {}, true));
+    w.changeRoads(editor.network());
+    w.run(40);
+    CHECK(editor.undo());
+    w.changeRoads(editor.network());
+  }
+  checkBetween("cars between the junctions", caught, 5, 20);
+}
+
 // A chain of stubs must not turn a side road into the main road.
 void stubsHaveNoPriority() {
   const Scenario s = parse(
@@ -308,6 +340,7 @@ std::vector<Test> kindsTests() {
           {"signs at junctions", signsAtJunctions},
           {"saved designs", savedDesigns},
           {"no left turns in traffic", noLeftInTraffic},
+          {"no left turns at the second of two close junctions", noLeftBehindJunction},
           {"stubs have no priority", stubsHaveNoPriority},
           {"random kinds of roads in traffic", randomKindsInTraffic}};
 }
