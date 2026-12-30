@@ -107,7 +107,7 @@ func _ready() -> void:
 	panel.add_child(tools)
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
-	tools.avoid = info
+	tools.cover = bar
 	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
@@ -150,7 +150,7 @@ func _ready() -> void:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [list, top, bar, menu, level, tools.bar, tools.hint, tools.answer]
+	map.shields = [list, top, bar, menu, level, tools.bar, tools.answer]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -302,7 +302,6 @@ func choose_budget(which: int) -> void:
 	if map.world.scale.x < close_by * 0.9: # down from the view over the whole place
 		map.fly(close_by, map.busiest(map.size / close_by * 0.7), 1.4)
 	back_to_work()
-	tools.show_off(Levels.find(key).get("new", ""))
 	var lesson: Array = Levels.find(key).get("lesson", [])
 	if lesson and Progress.stars(key) == 0 and not map.core.can_undo() and not is_instance_valid(coach):
 		coach = Coach.new(self, PackedVector2Array(lesson))
@@ -486,7 +485,7 @@ func show_change() -> void:
 
 # Not while the player plans a road or reads a card.
 func time_flies() -> bool:
-	return lapse > 0 and not paused and not tools.working and not tools.plan and not level.visible
+	return lapse > 0 and not paused and not tools.working and not tools.plan and not tools.picked and not level.visible
 
 
 # Slow at first and at the end, so that the eye can follow.
@@ -691,6 +690,8 @@ func _notification(what: int) -> void:
 			toggle_menu()
 		elif test_steps >= 0 or level.visible and level.optional:
 			back_to_work()
+		elif (tools.picked or tools.plan) and not tools.working:
+			tools.clear()
 		elif tools.tool:
 			tools.choose("")
 		elif panel.visible:

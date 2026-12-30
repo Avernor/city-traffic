@@ -164,7 +164,7 @@ func coach() -> void:
 	check("the guide waits for the budget", guide.step == "" and not guide.bubble.visible)
 	app.choose_budget(0)
 	guide._process(0.1)
-	check("first it points at the tool", guide.step == "tool" and guide.target() == app.tools.buttons["build"])
+	check("first it points at the tool", guide.step == "tool" and guide.target() == app.tools.build_button)
 	app.tools.choose("build")
 	guide._process(0.1)
 	check("then at the way", guide.step == "draw" and guide.target() == null)

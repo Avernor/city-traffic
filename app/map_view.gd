@@ -3,6 +3,7 @@ extends Control
 # While `drawing`, one finger is for the tools instead, and two fingers move and zoom.
 
 # Places on the map, in metres. A second finger, or anything else that interrupts, ends in `gave_up`.
+signal tapped(at: Vector2) # while not `drawing`
 signal pressed(at: Vector2)
 signal dragged(at: Vector2)
 signal released(at: Vector2)
@@ -17,6 +18,8 @@ const Feel := preload("res://feel.gd")
 
 # Zoom: screen units for a metre.
 const CLOSEST := 14.0
+const RIM := 80.0 # screen units: a finger that draws this close to the edge pulls the map along
+const RIM_SPEED := 420.0 # screen units a second
 const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
@@ -66,6 +69,7 @@ var drawing := false
 var stroke := -1 # the finger that is drawing
 var stroke_start := Vector2.ZERO
 var stroke_begun := false
+var tap_start := Vector2.INF # where a finger went down that has not moved
 var marks := Node2D.new() # for the tools to draw on
 var faces := Node2D.new() # over drivers who can go on at last
 var changed_at := -INF # when the player last changed the roads
@@ -457,6 +461,11 @@ func filling() -> float:
 	return maxf(size.x / land.size.x, size.y / land.size.y)
 
 
+# All of it on a small map. On a large one so close that a finger finds its road.
+func wide() -> float:
+	return maxf(filling() * 1.1, 1.6)
+
+
 # The nearest middle of the screen that shows nothing beyond the land.
 func inside(middle: Vector2, zoom: float) -> Vector2:
 	var free := land.grow_individual(-size.x / 2 / zoom, -size.y / 2 / zoom, -size.x / 2 / zoom, -size.y / 2 / zoom).abs()
@@ -582,11 +591,28 @@ func _process(delta: float) -> void:
 			relief = relief.filter(func(f: Dictionary) -> bool: return f.age < RELIEF)
 			faces.queue_redraw()
 		birds.live(delta)
+	if stroke_begun:
+		pull_along(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)
 		if speed.length() < 8.0:
 			speed = Vector2.ZERO
+
+
+# A road may lead further than the screen.
+func pull_along(delta: float) -> void:
+	var at: Vector2 = fingers[stroke]
+	if at.distance_to(stroke_start) < 2 * RIM: # it may have begun at the edge
+		return
+	var pull := Vector2.ZERO
+	for axis in 2:
+		pull[axis] = clampf((RIM - at[axis]) / RIM, 0.0, 1.0) - clampf((at[axis] - size[axis] + RIM) / RIM, 0.0, 1.0)
+	if pull:
+		var before := world.position
+		show_at(world.scale.x, world.position + pull * RIM_SPEED * delta)
+		stroke_start += world.position - before # it stays where it is on the map
+		dragged.emit(to_map(at))
 
 
 func _input(event: InputEvent) -> void:
@@ -601,6 +627,7 @@ func _input(event: InputEvent) -> void:
 				stroke_start = at
 			elif stroke >= 0:
 				give_up()
+			tap_start = at if fingers.is_empty() and not drawing else Vector2.INF
 			fingers[event.index] = at
 	elif event is InputEventScreenDrag and fingers.has(event.index):
 		move(event.index, make_input_local(event).position)
@@ -625,6 +652,9 @@ func lift(index: int, canceled: bool) -> void:
 			stroke = -1
 			stroke_begun = false
 			released.emit(to_map(fingers[index]))
+	elif fingers.has(index) and tap_start.is_finite() and not canceled:
+		tapped.emit(to_map(tap_start))
+	tap_start = Vector2.INF
 	fingers.erase(index)
 	if canceled or drawing or not fingers.is_empty() or Time.get_ticks_msec() - moved_at > 60:
 		speed = Vector2.ZERO
@@ -650,6 +680,8 @@ func _notification(what: int) -> void:
 func move(index: int, at: Vector2) -> void:
 	var before: Vector2 = fingers[index]
 	fingers[index] = at
+	if tap_start.distance_to(at) > TAP:
+		tap_start = Vector2.INF
 	if index == stroke:
 		draw_to(at)
 	elif fingers.size() == 1 and not drawing:

@@ -246,6 +246,14 @@ func touch() -> void:
 
 
 # Draws or taps with one finger, in places on the map.
+# The button for a change of what was touched.
+func option(tools: Control, text: String) -> Button:
+	for button in tools.options.get_children():
+		if button.text.contains(text):
+			return button
+	return null
+
+
 func stroke(map: Control, from: Vector2, to: Vector2) -> void:
 	var a: Vector2 = map.world.position + from * map.world.scale
 	var b: Vector2 = map.world.position + to * map.world.scale
@@ -274,7 +282,7 @@ func editing() -> void:
 	var roads := core.road_count()
 	check("nothing to undo at first", tools.undo_button.disabled and tools.redo_button.disabled and not tools.answer.visible)
 
-	tap(tools.buttons.build)
+	tap(tools.build_button)
 	stroke(map, Vector2(-200, 6), Vector2(4, 240))
 	check("a stroke shows a road and its price", tools.plan.problem == "" and tools.plan.cost > 300e3 and tools.message.text.begins_with("$") and tools.yes.visible)
 	check("its ends snap to the roads", tools.plan.line[0].is_equal_approx(Vector2(-200, 0)) and tools.plan.line[-1].is_equal_approx(Vector2(0, 250)))
@@ -324,53 +332,63 @@ func editing() -> void:
 
 	await curves(app)
 	await directions(app)
-	tap(tools.buttons.demolish)
-	check("another tool starts afresh", not tools.plan)
+	tap(tools.build_button)
+	stroke(map, Vector2(-200, -100), Vector2(-150, -100))
+	await process_frame
+	tap(tools.build_button)
+	check("Build pressed again puts the plan and the pencil down", not tools.plan and not map.drawing)
 	stroke(map, Vector2(125, 5), Vector2(125, 5))
-	check("a tap picks a road", tools.plan.problem == "" and is_equal_approx(tools.plan.cost, 25e3))
 	await process_frame
-	tap(tools.yes)
-	check("it is gone", core.road_count() == roads + 1 and core.cost() == price + 25e3)
+	check("a touch offers what a road can become, with prices", tools.picked == "road" and option(tools, "1 each way").text.contains("$") and option(tools, "One-way") and option(tools, "Remove").text.contains("$25k"))
+	check("instead of the other buttons, and away from the road", not app.bar.is_visible_in_tree() and not tools.answer.get_global_rect().has_point(map.to_screen(Vector2(125, 0))))
+	tap(option(tools, "Remove"))
+	check("one more, and it is done", core.road_count() == roads + 1 and core.cost() == price + 25e3 and not tools.picked and app.bar.is_visible_in_tree())
 	stroke(map, Vector2(-400, 0), Vector2(-400, 0))
-	check("roads off the map stay", tools.plan.problem != "")
+	await process_frame
+	tap(option(tools, "Remove"))
+	check("roads off the map stay, and it says why", core.road_count() == roads + 1 and tools.detail.text.length() > 20)
 	stroke(map, Vector2(-150, -120), Vector2(-150, -120))
-	check("a tap beside the roads picks nothing", not tools.plan)
-
-	tap(tools.buttons.lanes)
+	check("a touch beside the roads picks nothing", not tools.picked)
 	stroke(map, Vector2(0, 120), Vector2(0, 120))
-	check("lanes", tools.yes.text == "Make it 2 lanes" and tools.choices.size() == 1)
 	await process_frame
-	tap(tools.yes)
-	tap(tools.buttons.lights)
+	tap(option(tools, "2 each way"))
+	check("a road gets wider", core.road_lanes(core.road_at(Vector2(0, 120), 5.0)) == 2)
+	var spent := core.cost()
 	stroke(map, Vector2(3, -217), Vector2(3, -217))
-	check("lights", tools.yes.text == "Add lights" and is_equal_approx(tools.plan.cost, 50e3))
 	await process_frame
-	tap(tools.yes)
+	check("a junction has other options", tools.picked == "junction" and not option(tools, "each way"))
+	tap(option(tools, "Lights"))
+	check("lights", core.cost() == spent + 50e3)
 	stroke(map, Vector2(3, -217), Vector2(3, -217))
-	check("and off again", tools.yes.text == "Remove lights" and is_equal_approx(tools.plan.cost, -50e3))
+	await process_frame
+	tap(option(tools, "No lights"))
+	check("and off again", core.cost() == spent)
 
 	var total := core.cost()
-	for i in 4:
+	for i in 5:
 		check("undo is possible", not tools.undo_button.disabled)
 		tap(tools.undo_button)
 		await process_frame
 	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled)
-	for i in 4:
+	for i in 5:
 		tap(tools.redo_button)
 		await process_frame
 	check("redo makes it again", core.cost() == total and tools.redo_button.disabled)
 	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("cut off"))
-	tap(tools.buttons.demolish)
 	map.place(1.0, Vector2(900, 150)) # clear of the buttons
 	for at: Vector2 in [Vector2(-40, 210), Vector2(0, 60), Vector2(100, 250)]:
 		stroke(map, at, at)
 		await process_frame
-		tap(tools.yes)
+		tap(option(tools, "Remove"))
 	map.place(1.5, Vector2(500, 260))
 	check("a route that is cut off is reported", core.routes_cut_off() > 0 and app.status.text.contains("cut off"))
+	stroke(map, Vector2(-200, 40), Vector2(-200, 40))
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	check("back puts the tool down", tools.tool == "" and not map.drawing)
-	tap(tools.buttons.lights)
+	check("back lets go of a road", not tools.picked)
+	tap(tools.build_button)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check("back puts the pencil down", tools.tool == "" and not map.drawing)
+	tap(tools.build_button)
 	finger(Vector2(300, 200), true)
 	drag(Vector2(400, 200))
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
@@ -398,30 +416,35 @@ func editing() -> void:
 	await process_frame
 
 
-# A bent stroke, and pulling at its dots. Leaves the roads as they were.
 # One-way roads: an old one, turned round and opened again, and a new one.
 func directions(app: Main) -> void:
 	var tools := app.tools
 	var core: TrafficCore = app.map.core
 	var wide := core.road_lanes(core.road_at(Vector2(125, 0), 5.0))
-	tap(tools.buttons["one-way"])
+	tools.choose("")
 	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
-	var first: int = tools.choices[tools.chosen].flow
-	check("a tap offers a direction", tools.yes.text == "Make it one-way" and first != 0 and tools.plan.problem == "")
-	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
-	check("another tap turns it round", tools.choices[tools.chosen].flow == -first)
 	await process_frame
-	tap(tools.yes)
+	var east: float = tools.choices.filter(func(c: Dictionary) -> bool: return c.text == "One-way")[0].way.x
+	tap(option(tools, "One-way"))
 	var road := core.road_at(Vector2(125, 0), 5.0)
-	check("the road is one-way, with all its lanes", core.road_flow(road) == -first and core.road_lanes(road) == 2 * wide)
+	var line := core.road_line(road)
+	check("the road is one-way, with all its lanes, as the arrow said", (line[-1].x - line[0].x) * core.road_flow(road) * east > 0.0 and core.road_lanes(road) == 2 * wide)
 	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
-	check("then it can be turned round", tools.yes.text == "Turn it round" and tools.choices[tools.chosen].flow == first)
+	await process_frame
+	var before := core.road_flow(road)
+	tap(option(tools, "Turn round"))
+	check("then it can be turned round", core.road_flow(core.road_at(Vector2(125, 0), 5.0)) == -before)
 	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
-	check("or opened again", tools.yes.text == "Open it both ways" and tools.choices[tools.chosen].lanes == wide)
+	await process_frame
+	tap(option(tools, "Both ways"))
+	check("or opened again", core.road_flow(core.road_at(Vector2(125, 0), 5.0)) == 0 and core.road_lanes(core.road_at(Vector2(125, 0), 5.0)) == wide)
+	for i in 2:
+		await process_frame
+		tap(tools.undo_button)
 	await process_frame
 	tap(tools.undo_button)
 	check("undo opens it, too", core.road_flow(core.road_at(Vector2(125, 0), 5.0)) == 0)
-	tap(tools.buttons.build)
+	tap(tools.build_button)
 	stroke(app.map, Vector2(-200, 6), Vector2(4, 240))
 	var from: Vector2 = tools.plan.line[0]
 	await process_frame
@@ -436,6 +459,7 @@ func directions(app: Main) -> void:
 	tools.choose("")
 
 
+# A bent stroke, and pulling at its dots. Leaves the roads as they were.
 func curves(app: Main) -> void:
 	var map := app.map
 	var tools := app.tools
@@ -528,7 +552,7 @@ func play() -> void:
 
 	map.place(1.2, Vector2(600, 300))
 	app.set_paused(true)
-	tap(tools.buttons.build)
+	tap(tools.build_button)
 	stroke(map, Vector2(-60, 0), Vector2(0, -60))
 	check("houses are in the way", tools.detail.text == "A building is in the way")
 	var build := func(from: Vector2, to: Vector2) -> void:
@@ -550,11 +574,10 @@ func play() -> void:
 	await process_frame
 	tap(tools.undo_button)
 	await process_frame
-	tap(tools.buttons.lights)
 	stroke(map, Vector2.ZERO, Vector2.ZERO)
 	await process_frame
-	check("lights can go for free", tools.message.text == "Free")
-	tap(tools.yes)
+	check("lights can go for free", option(tools, "No lights").text.contains("free"))
+	tap(option(tools, "No lights"))
 	await process_frame
 	tap(app.test_button)
 	check("nor by undo", core.can_undo() and not core.undo() and core.road_count() == 10)

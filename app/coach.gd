@@ -92,7 +92,7 @@ func text() -> String:
 func target() -> Control:
 	match step:
 		"tool":
-			return app.tools.buttons["build"]
+			return app.tools.build_button
 		"agree":
 			return app.tools.yes
 		"test":
