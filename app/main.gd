@@ -190,6 +190,8 @@ func show_list() -> void:
 func close_list() -> void:
 	list.hide()
 	set_paused(was_paused)
+	if map.locked: # the camera may have been elsewhere, behind the title
+		map.look()
 
 
 func toggle_jams() -> void:
@@ -219,6 +221,7 @@ func open(which: String) -> void:
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
 	map.opening = MapView.OPENING
+	map.locked = false
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
 		status.text = problem
@@ -239,8 +242,7 @@ func open(which: String) -> void:
 	if budgets:
 		show_controls(false)
 		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
-		var right := panel.position.x + level.position.x + level.size.x
-		map.look_beside(Rect2(right, 0, map.size.x - right, map.size.y))
+		map.look_beside(panel.position.x + level.position.x + level.size.x)
 
 
 # From empty roads.
@@ -397,6 +399,11 @@ func show_change() -> void:
 	show_status()
 
 
+# Not while the player plans a road or reads a card.
+func time_flies() -> bool:
+	return lapse > 0 and not paused and not tools.working and not tools.plan and not level.visible
+
+
 # Slow at first and at the end, so that the eye can follow.
 func fly_by() -> void:
 	@warning_ignore("integer_division")
@@ -409,16 +416,18 @@ func fly_by() -> void:
 func tell_change() -> void:
 	var now := map.core.congestion_now()
 	var at := gauge.get_global_rect().get_center() + Vector2(190, 130)
-	if now <= map.core.target():
+	if map.core.routes_cut_off(): # and so there is less traffic, but the test would be refused
+		Effects.price(self, at, cut_off_routes(), UI.BAD, 1.5)
+	elif map.core.cost() > budgets[difficulty]:
+		Effects.price(self, at, "Over your budget", UI.BAD, 1.5)
+	elif now <= map.core.target():
 		Effects.price(self, at, "Ready for the test!", UI.GOOD, 1.5)
 		UI.pop(test_button)
 	elif now < lapse_from - 3.0:
 		Effects.price(self, at, "%d%% less congestion" % roundi(lapse_from - now), UI.GOOD, 1.5)
 		Feel.play("relief")
-	elif now > lapse_from + 3.0:
-		Effects.price(self, at, "%d%% more congestion" % roundi(now - lapse_from), UI.BAD, 1.5)
-	else: # the test may still go well, because it starts with empty roads
-		Effects.price(self, at, "The old jam is still there", UI.INK, 1.5)
+	else: # not "more": the jam may have grown only because it was still growing, and the test starts with empty roads
+		Effects.price(self, at, "Still jammed", UI.INK, 1.5)
 
 
 func _process(delta: float) -> void:
@@ -434,7 +443,7 @@ func _process(delta: float) -> void:
 			show_status()
 			drum(delta)
 		return
-	if lapse and not tools.working and not tools.plan: # time does not fly while the player plans a road
+	if time_flies():
 		for i in clampi(roundi(delta * 60.0), 1, 3):
 			fly_by()
 		map.show_step()
@@ -500,7 +509,7 @@ func show_level_status() -> void:
 	status.text = "%s left of %s (%s)" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
 			else "%s over the budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
 	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if lapse:
+	if time_flies():
 		@warning_ignore("integer_division")
 		status.text += "\nTime flies: %d minutes later" % ((LAPSE - lapse) / 300)
 	if core.waiting():

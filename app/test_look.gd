@@ -9,6 +9,7 @@ const Life := preload("res://life.gd")
 const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
+const Levels := preload("res://levels.gd")
 const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
@@ -158,26 +159,51 @@ func coach() -> void:
 	await process_frame
 
 
+# Lets time fly to its end, and returns what the game says about it.
+func outcome(app: Main) -> String:
+	app.tools.changed.emit()
+	for i in 480: # eight seconds
+		if app.lapse:
+			app._process(0.0167)
+	return (app.get_child(-1) as Label).text if app.lapse == 0 else "still flying"
+
+
 # After a change, time flies until its effect can be seen.
 func lapse() -> void:
 	var app: Main = await new_app()
 	app.set_process(false)
+	app.open("village")
 	app.choose_budget(0)
 	var core: TrafficCore = app.map.core
 	app.tools.changed.emit()
 	var start: float = core.time()
 	app.tools.working = true
 	app._process(0.0167)
-	check("time does not fly under a drawing finger", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	app.tools.working = false
+	app.tools.plan = {"problem": "none"}
+	app._process(0.0167)
+	app.tools.plan = {}
+	app.level.show()
+	app._process(0.0167)
+	app.level.hide()
+	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
-	var frames := 0
-	while app.lapse and frames < 600:
-		app._process(0.0167)
-		frames += 1
-	check("twelve minutes fly by in less than eight seconds", absf(core.time() - start - 720.0) < 1.0 and frames < 480)
-	check("and the player hears what came of it", app.get_child(-1) is Label)
+	check("nothing changed: no praise and no blame", outcome(app) == "Still jammed")
+	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
+	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
+	core.commit()
+	check("a good road is praised", outcome(app) == "Ready for the test!")
+	app.budgets[0] = 1.0
+	check("not when it is too expensive", outcome(app) == "Over your budget")
+	app.open("estate")
+	app.choose_budget(0)
+	core.plan_demolition(2)
+	core.commit()
+	check("nor a road that is missing", outcome(app).contains("cut off"))
 	app.tools.changed.emit()
+	app.press_test()
+	app.level.hide()
+	core.undo()
 	app.press_test()
 	check("the test ends it", app.lapse == 0)
 	app.queue_free()
@@ -202,6 +228,20 @@ func levels() -> void:
 	check("back leads to the list, which is drawn in full", app.list.visible and stop.way.size == stop.size and stop.size.x > 100)
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check("and back again to the level", not app.list.visible and not app.paused)
+	app.map.fly(5.0, Vector2.ZERO, 0.0)
+	app.set_paused(true)
+	app.show_list()
+	app.close_list()
+	check("a pause outlasts the list", app.paused)
+	check("the map is beside its card again", app.map.world.scale.x < 2.0)
+	app.map.look()
+	check("also in a window of another size", app.map.world.scale.x < 2.0)
+	app.set_paused(false)
+	app.map.weather.fall("snow")
+	app.set_paused(true)
+	check("paused snow is not drawn", not app.map.weather.visible)
+	app.set_paused(false)
+	check("and falls again after it", app.map.weather.visible)
 	app.choose_budget(1)
 	app.map.changed_at = app.map.wind
 	app.press_test()
