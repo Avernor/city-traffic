@@ -1,0 +1,37 @@
+traffic-scenario 1
+# Two corners. Two side roads miss each other by a few metres, and the cars in between block both.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes lights
+budget 1450000 900000 400000
+
+node west -380 0
+node east 380 0
+node a -45 0
+node b 45 0
+node quarry -45 -320
+node lake 45 320
+
+road west a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b east lanes 1 speed 50
+road quarry a lanes 1 speed 50
+road lake b lanes 1 speed 50
+
+demand quarry lake 446
+demand lake quarry 446
+demand west east 351
+demand east west 351
+demand quarry east 81
+demand east quarry 54
+demand lake west 81
+demand west lake 54
+
+block -286 -160 -228 -74
+block -348 66 -260 164
+block -328 -264 -258 -213
+block -341 190 -250 274
+block -114 56 -50 128
+block 120 -142 184 -44
+block 219 182 270 258

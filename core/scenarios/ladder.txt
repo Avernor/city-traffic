@@ -1,0 +1,49 @@
+traffic-scenario 1
+# The missing rung. Two long roads run side by side. Only one street joins them, and it is at the far end.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes lights
+budget 2200000 1350000 900000
+
+node oak -400 -140
+node elm -400 140
+node a 230 -140
+node b 230 140
+node north 400 -140
+node south 400 140
+node p -120 -140
+node q -120 140
+node chapel -120 -330
+node dairy -120 330
+
+road oak p lanes 1 speed 50
+road p a lanes 1 speed 50
+road a north lanes 1 speed 50
+road elm q lanes 1 speed 50
+road q b lanes 1 speed 50
+road b south lanes 1 speed 50
+road a b lanes 1 speed 50
+road chapel p lanes 1 speed 50
+road dairy q lanes 1 speed 50
+
+demand oak south 272
+demand south oak 240
+demand elm north 272
+demand north elm 240
+demand chapel dairy 240
+demand dairy chapel 240
+demand oak north 144
+demand north oak 144
+demand elm south 144
+demand south elm 144
+
+block -306 -39 -248 47
+block 90 183 147 264
+block -348 -274 -278 -223
+block 62 -271 155 -208
+block -17 -64 68 0
+block 100 -4 193 60
+block -340 180 -267 261
+block -166 -63 -102 -13
+block 191 -295 270 -228
