@@ -1,6 +1,6 @@
 # Playtest round 1: app 0.6
 
-2026-12-30. Played by Claude through real touch events, looking at screenshots. All 58 levels were opened and tested untouched; about 55 were then played on Normal with the first idea that the map or the story suggests, some with retries. An automated player cannot feel fun, and speed, sound and vibration need a phone.
+2026-12-30. Played by Claude through real touch events, looking at screenshots. All 58 levels were opened and tested untouched; nearly all were then tried on Normal with the first idea that the map or the story suggests, some with retries. In about a dozen the change was refused, cut off a route or cost too much, so about 45 had a changed design go through the test. An automated player cannot feel fun, and speed, sound and vibration need a phone.
 
 ## Findings, worst first
 Look and feel (sent to the visuals thread):
@@ -17,7 +17,7 @@ Levels and tools (sent to the levels thread):
 2. square announces roundabouts, but none fits there; neon offers them too. In shortcut, removing the short cut makes it worse (80% against 77%).
 3. fiveways, doubles and school are each won by one obvious roundabout tool, in a row. container is one sign.
 4. Three stars at the first try with much budget left: border, hospital, stadium, toofar, oldnew, lanedrop.
-5. ribbon and the big cities need 13 to 42 single widenings in the stored wins.
+5. ribbon is won by three widenings for $240k, with a Hard budget of $1.6M. The stored wins of the big cities take 31 to 42 single edits; whether a player needs that many is not known.
 
 Good: the first-level guide, drawing roads, and the near misses of funnel, shift, river, riverside and promenade.
 

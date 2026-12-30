@@ -90,7 +90,7 @@ func loop() -> void:
 					say("plan: %s %s %s %s" % [app.tools.message.text if app.tools.answer.visible else "-", app.tools.detail.text, app.tools.yes.text if app.tools.yes.is_visible_in_tree() else "", o if app.tools.options.is_visible_in_tree() else ""])
 				"float": # what the game said after a change
 					var o := []; texts(root, o)
-					say(" ".join(o.filter(func(x): return "Ready" in x or "less cong" in x or "Old jams" in x or "cut off" in x or "Over your" in x)))
+					say(" ".join(o.filter(func(x): return "Ready" in x or "Looks" in x or "close" in x or "robably" in x or "orse" in x or "less cong" in x or "Old jams" in x or "cut off" in x or "Over your" in x)))
 				"result":
 					var o := []; texts(app.level, o); say("RESULT " + " | ".join(o.map(func(x): return x.split("] ")[1])))
 				"goto": app.open(rest); await wait(1.0) # shortcut, not a touch
