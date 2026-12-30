@@ -1,0 +1,7 @@
+# $2132k, 38%
+demolish 120 0
+build two-way 2 411 -181 120 0
+lanes -120 131 two-way 2
+build two-way 2 -358 0 -62 -393 357 -422
+demolish 120 89
+demolish -360 0

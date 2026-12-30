@@ -1,5 +1,0 @@
-# $240k, 24%
-junction 200 17 give-way
-lanes -200 280 two-way 1
-junction -200 41 roundabout
-lanes -200 -158 two-way 2

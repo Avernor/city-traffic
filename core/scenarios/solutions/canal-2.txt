@@ -1,4 +1,3 @@
-# $46k, 41%
-junction 0 103 give-way no-left
-demolish 0 -70
-lanes -160 70 one-way 2 north
+# $330k, 48%
+junction 0 70 roundabout
+lanes 0 -18 two-way 2

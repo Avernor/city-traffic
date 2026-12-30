@@ -649,18 +649,29 @@ bool Editor::swap(std::vector<Design>& from, std::vector<Design>& to) {
 
 // ---------------------------------------------------------------- Saving
 
-// Tells whether a saved design belongs to these original roads.
-static uint64_t fingerprint(const Network& network) {
+// Tells whether a saved design belongs to this scenario as it is now.
+uint64_t Editor::fingerprint() const {
   uint64_t sum = 14695981039346656037ull;
-  auto add = [&](int value) { sum = (sum ^ static_cast<uint32_t>(value)) * 1099511628211ull; };
-  for (const Road& road : network.roads) {
+  auto add = [&](double value) {
+    sum = (sum ^ static_cast<uint64_t>(static_cast<int64_t>(value * 100))) * 1099511628211ull;
+  };
+  auto point = [&](Vec2 p) {
+    add(p.x);
+    add(p.y);
+  };
+  for (const Node& node : original_.nodes) add(static_cast<int>(node.control));
+  for (const Road& road : original_.roads) {
     for (int value : {road.a, road.b, road.lanes, static_cast<int>(road.flow), static_cast<int>(road.height)})
       add(value);
-    for (Vec2 p : road.via) {
-      add(static_cast<int>(p.x));
-      add(static_cast<int>(p.y));
-    }
+    add(road.speed);
+    for (Vec2 p : road.via) point(p);
   }
+  for (const Block& b : blocks_) {
+    point({b.x1, b.y1});
+    point({b.x2, b.y2});
+  }
+  for (const auto& water : waters_)
+    for (Vec2 p : water) point(p);
   return sum;
 }
 
@@ -670,7 +681,7 @@ std::string Editor::save() const {
   out.precision(17);
   const Network& network = design_.network;
   out << kSavedAs << ' ' << network.nodes.size() << ' ' << network.roads.size() << ' ' << design_.strokes
-      << ' ' << fingerprint(original_) << '\n';
+      << ' ' << fingerprint() << '\n';
   for (const Node& n : network.nodes)
     out << n.position.x << ' ' << n.position.y << ' ' << static_cast<int>(n.control) << ' ' << n.favoured.x
         << ' ' << n.favoured.y << ' ' << n.noLeft << '\n';
@@ -695,7 +706,7 @@ bool Editor::restore(const std::string& text) {
   uint64_t scenario = 0;
   in >> mark >> nodes >> roads >> design.strokes >> scenario;
   if (!in || mark != kSavedAs || nodes < original_.nodes.size() || nodes > 5000 || roads < 1 ||
-      roads > 5000 || design.strokes < 0 || design.strokes > 1000000 || scenario != fingerprint(original_))
+      roads > 5000 || design.strokes < 0 || design.strokes > 1000000 || scenario != fingerprint())
     return false;
   auto point = [&](Vec2& p) { in >> p.x >> p.y; };
   for (size_t n = 0; n < nodes; n++) {

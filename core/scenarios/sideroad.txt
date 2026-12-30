@@ -29,3 +29,19 @@ block 219 194 270 270
 block 294 215 350 276
 block -10 214 58 271
 block -40 102 52 164
+
+# More houses, which only fill the town.
+block 323 -60 374 -24
+block 253 -71 301 -17
+block 143 -67 206 -29
+block -266 -54 -229 -19
+block 230 -148 291 -96
+block 49 -72 117 -28
+block -295 17 -246 67
+block 275 17 318 60
+block -214 63 -151 109
+block 121 27 177 62
+block 8 -163 85 -95
+block 341 92 383 138
+block 112 -132 152 -94
+block -173 -58 -139 -18

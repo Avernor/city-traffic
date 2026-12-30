@@ -1,0 +1,64 @@
+traffic-scenario 1
+# Inside the walls. Four gates in a wall that has stood for eight hundred years. All roads lead through the middle.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes one-way lights signs roundabout
+budget 1450000 900000 600000
+
+node i0 0 -150
+node i1 150 0
+node i2 0 150
+node i3 -150 0
+node o0 0 -290
+node o1 290 0
+node o2 0 290
+node o3 -290 0
+node g0 0 -456
+node g1 480 0
+node g2 0 456
+node g3 -480 0
+node c 0 0 signal
+
+road i0 c lanes 1 speed 30
+road o0 i0 lanes 1 speed 30
+road g0 o0 lanes 1 speed 50
+road i1 c lanes 1 speed 30
+road o1 i1 lanes 1 speed 30
+road g1 o1 lanes 1 speed 50
+road i2 c lanes 1 speed 30
+road o2 i2 lanes 1 speed 30
+road g2 o2 lanes 1 speed 50
+road i3 c lanes 1 speed 30
+road o3 i3 lanes 1 speed 30
+road g3 o3 lanes 1 speed 50
+road o0 o1 lanes 1 speed 50
+road o2 o3 lanes 1 speed 50
+road i1 i2 lanes 1 speed 30
+road i3 i0 lanes 1 speed 30
+
+demand g0 g2 390
+demand g2 g0 390
+demand g1 g3 390
+demand g3 g1 390
+demand g0 g1 136
+demand g1 g0 136
+demand g2 g3 136
+demand g3 g2 136
+demand g0 g3 136
+demand g3 g0 136
+demand g1 g2 136
+demand g2 g1 136
+
+block -130 -62 -40 -40
+block -130 40 -40 62
+block 40 -62 130 -40
+block 40 40 130 62
+block 371 -362 429 -276
+block 57 353 123 410
+block -354 73 -254 136
+block -448 286 -350 385
+block 288 -192 366 -125
+block -125 -395 -38 -339
+block 215 128 266 179
+block 329 44 422 108

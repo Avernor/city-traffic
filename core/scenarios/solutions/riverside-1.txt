@@ -1,0 +1,4 @@
+# $2441k, 37%
+junction -379 110 roundabout
+junction 120 89 roundabout no-left
+build one-way 1 tunnel 256 110 -221 -300

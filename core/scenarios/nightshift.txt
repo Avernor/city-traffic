@@ -63,3 +63,19 @@ block -238 -264 -178 -182
 block 93 29 183 90
 block -7 -263 48 -212
 water -600 160 600 160 600 420 -600 420
+
+# More houses, which only fill the town.
+block -509 17 -474 62
+block 439 19 479 56
+block 362 -64 415 -22
+block 433 -141 476 -92
+block -159 -312 -119 -269
+block 360 22 409 61
+block -510 -64 -470 -17
+block 192 -312 250 -267
+block 435 -60 478 -17
+block -499 -152 -454 -91
+block -227 18 -173 70
+block 18 64 60 99
+block 329 -133 371 -93
+block -83 -314 -36 -278

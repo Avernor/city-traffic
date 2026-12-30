@@ -1,0 +1,80 @@
+traffic-scenario 1
+# Who goes first?. A wide, sleepy road has right of way over the street that everybody uses.
+seed 7
+target 35
+delay-limit 100
+tools lanes lights signs one-way
+budget 210000 130000 85000
+
+node palace 0 -330
+node garden 0 330
+node c 0 0
+node d -190 0
+node market -400 0
+node bridge 400 0
+node e 190 0
+node tower -190 300
+node gate 190 -300
+
+road palace c lanes 2 speed 50
+road c garden lanes 2 speed 50
+road market d lanes 1 speed 50
+road d c lanes 1 speed 50
+road c e lanes 1 speed 50
+road e bridge lanes 1 speed 50
+road tower d lanes 2 speed 50
+road gate e lanes 2 speed 50
+
+demand market bridge 602
+demand bridge market 602
+demand palace garden 355
+demand garden palace 355
+demand tower market 43
+demand market tower 43
+demand gate bridge 43
+demand bridge gate 43
+demand tower gate 22
+demand gate tower 22
+
+block -370 -52 -220 -6
+block -370 6 -220 52
+block -168 -52 -22 -6
+block -168 6 -22 52
+block 22 -52 168 -6
+block 22 6 168 52
+block 220 -52 370 -6
+block 220 6 370 52
+block 90 183 147 264
+block -156 -204 -65 -130
+block -348 -274 -278 -223
+block -361 90 -270 174
+block 62 -271 155 -208
+
+# More houses, which only fill the town.
+block -85 223 -20 264
+block -284 -158 -245 -91
+block -170 121 -113 166
+block -140 208 -98 255
+block 30 89 75 154
+block -75 90 -26 151
+block 98 -123 140 -77
+block 94 76 172 121
+block -273 263 -210 303
+block -357 259 -284 321
+block 22 -351 72 -297
+block -155 277 -95 319
+block 260 92 316 150
+block 285 -137 343 -98
+block 20 -144 85 -100
+block -81 -270 -20 -231
+block 285 -215 346 -179
+block -389 -155 -323 -93
+block -255 161 -219 214
+block 23 266 72 320
+block 284 -323 362 -265
+block 100 -195 170 -152
+block 210 -303 265 -265
+block 210 -188 272 -147
+block 20 164 76 203
+block -255 73 -213 120
+block -326 187 -291 233

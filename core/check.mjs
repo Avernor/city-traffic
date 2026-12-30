@@ -115,7 +115,10 @@ const checks = {
     const waiting = [...keys].map((key) => join(core, "scenarios", key + ".txt"));
     let bad = 0;
     const work = async () => {
-      while (waiting.length) bad += await new Promise((done) => spawn(search, ["check", waiting.pop()], { stdio: "inherit" }).on("close", (code) => done(code ? 1 : 0)));
+      while (waiting.length) {
+        const wrong = await new Promise((done) => spawn(search, ["check", waiting.pop()], { stdio: "inherit" }).on("close", done));
+        if (wrong) bad++;
+      }
     };
     await Promise.all(Array.from({ length: availableParallelism() }, work));
     console.log(`${keys.size} levels, ${bad} with a problem`);
