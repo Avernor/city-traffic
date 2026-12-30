@@ -4,7 +4,7 @@ Snapshot of 2026-12-30.
 
 ## State
 - The development environment works. Trial task: [TASK-001](tasks/TASK-001-repository-hygiene.md).
-- Engine approved by the Product Owner: Godot 4.8 with a separate C++ traffic core. The architecture proposal is in pull request 1.
+- Architecture, simulation model and win rules are approved: decisions [0002](decisions/0002-engine-and-language.md), [0003](decisions/0003-traffic-simulation-model.md) and [0004](decisions/0004-congestion-and-victory.md).
 - No game code exists.
 
 ## Verification
@@ -18,5 +18,5 @@ Snapshot of 2026-12-30.
 - Project cloud threads do not run this repository's Claude Code hooks. The Git hooks and CI still apply there, after `node scripts/setup.mjs`.
 
 ## Next
-1. Agree the open decisions in pull request 1 and merge it.
+1. Start [TASK-002](tasks/TASK-002-traffic-core.md), the traffic core. Order and dependencies: [ROADMAP.md](ROADMAP.md).
 2. With the first game code, set the real commands in `verify.config.json`. The `architecture` check must prove that the C++ core does not reference Godot. `verify` fails until this is done.

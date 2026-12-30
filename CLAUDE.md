@@ -1,6 +1,6 @@
 # City Traffic
 
-A traffic management game. The Product Owner approved Godot 4.8 with a separate C++ traffic core that must not reference Godot. Rules, budgets and prototype scope are still being agreed: see `docs/VISION.md` and `docs/decisions/`.
+A traffic management game. The Product Owner approved Godot 4.8 with a separate C++ traffic core that must not reference Godot. Approved decisions are in `docs/decisions/`; what is still open is in `docs/VISION.md`.
 
 The repository is the source of truth, not past conversations. Never commit secrets or personal details.
 
