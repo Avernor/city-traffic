@@ -24,7 +24,7 @@ Real traffic, junction rules, costs, art. Trial code is thrown away or rewritten
 - Native code supports 16 KB memory pages. No secrets or signing keys in the repository.
 
 ## Dependencies
-Decision 0002 (approved). The Product Owner's phone, and the Product Owner to install and try the app. Independent of TASK-002.
+Decision 0002 (approved). The reference phone in [ROADMAP.md](../ROADMAP.md), and the Product Owner to install and try the app. Independent of TASK-002.
 
 ## Files
 `app/`.

@@ -4,7 +4,7 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 
 | # | Milestone | Needs | Done when |
 | :- | :- | :- | :- |
-| 0 | Proposal agreed, development environment ready | Product Owner | Decisions 0002 to 0004 approved (done). The reference phone is still to be named, and milestone 1 needs it |
+| 0 | Proposal agreed, development environment ready | Product Owner | Decisions 0002 to 0004 approved, reference phone named (both done) |
 | 1 | Phone trials: vehicle benchmark, finger road drawing | 0 | Simulation step and frame budgets below met, otherwise 0002 and 0003 return to the Product Owner; two roads joined first time in 8 of 10 tries |
 | 2 | Traffic core without graphics, checks wired into `verify.config.json` | 0 | Behaviour checks pass; identical checksum on x86 and ARM in automated tests |
 | 3 | Congestion formula and rush-hour test | 2 | Using scripted designs and a provisional target: every cheat in 0004 fails, and at least two different honest designs win |
@@ -19,6 +19,8 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 1 and 2 can run in parallel, and so can 4 and 5. If 6 is not fun, rework the loop before 7.
 
 ## Performance budgets (provisional, not yet measured on a phone)
+
+Reference phone: Motorola moto g86 5G, with a [Dimensity 7300, 8 or 12 GB of memory and a 1220 × 2712, 120 Hz screen](https://www.gsmarena.com/motorola_moto_g86_5g-13917.php). The budgets assume the game is capped at 60 frames a second to save battery.
 
 | Area | Budget |
 | :- | :- |

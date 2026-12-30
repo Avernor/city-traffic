@@ -25,5 +25,4 @@
 Scenario editor, challenges, replays, medals, sandbox, trucks, curved roads, bridges, tunnels, roundabout tool and custom signal timing. The order in which they may arrive is in [ROADMAP.md](ROADMAP.md).
 
 ## Open questions (Product Owner decides)
-1. Which Android phone is the reference device?
-2. Business model.
+1. Business model.
