@@ -323,6 +323,7 @@ func editing() -> void:
 	check("an impossible road says why", tools.plan.problem != "" and tools.message.text == "Not possible" and not tools.yes.visible)
 
 	await curves(app)
+	await directions(app)
 	tap(tools.buttons.demolish)
 	check("another tool starts afresh", not tools.plan)
 	stroke(map, Vector2(125, 5), Vector2(125, 5))
@@ -337,7 +338,7 @@ func editing() -> void:
 
 	tap(tools.buttons.lanes)
 	stroke(map, Vector2(0, 120), Vector2(0, 120))
-	check("lanes", tools.yes.text == "Make it 2 lanes" and tools.options.get_child_count() == 3)
+	check("lanes", tools.yes.text == "Make it 2 lanes" and tools.choices.size() == 1)
 	await process_frame
 	tap(tools.yes)
 	tap(tools.buttons.lights)
@@ -398,6 +399,43 @@ func editing() -> void:
 
 
 # A bent stroke, and pulling at its dots. Leaves the roads as they were.
+# One-way roads: an old one, turned round and opened again, and a new one.
+func directions(app: Main) -> void:
+	var tools := app.tools
+	var core: TrafficCore = app.map.core
+	var wide := core.road_lanes(core.road_at(Vector2(125, 0), 5.0))
+	tap(tools.buttons["one-way"])
+	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
+	var first: int = tools.choices[tools.chosen].flow
+	check("a tap offers a direction", tools.yes.text == "Make it one-way" and first != 0 and tools.plan.problem == "")
+	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
+	check("another tap turns it round", tools.choices[tools.chosen].flow == -first)
+	await process_frame
+	tap(tools.yes)
+	var road := core.road_at(Vector2(125, 0), 5.0)
+	check("the road is one-way, with all its lanes", core.road_flow(road) == -first and core.road_lanes(road) == 2 * wide)
+	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
+	check("then it can be turned round", tools.yes.text == "Turn it round" and tools.choices[tools.chosen].flow == first)
+	stroke(app.map, Vector2(125, 5), Vector2(125, 5))
+	check("or opened again", tools.yes.text == "Open it both ways" and tools.choices[tools.chosen].lanes == wide)
+	await process_frame
+	tap(tools.undo_button)
+	check("undo opens it, too", core.road_flow(core.road_at(Vector2(125, 0), 5.0)) == 0)
+	tap(tools.buttons.build)
+	stroke(app.map, Vector2(-200, 6), Vector2(4, 240))
+	var from: Vector2 = tools.plan.line[0]
+	await process_frame
+	tap(tools.way_button)
+	check("a new road leads where the finger went", tools.one_way and tools.plan.line[0].is_equal_approx(from))
+	await process_frame
+	tap(tools.way_button)
+	check("or the other way", tools.one_way and tools.plan.line[-1].is_equal_approx(from) and tools.way_button.text == "Other way")
+	await process_frame
+	tap(tools.way_button)
+	check("or both ways", not tools.one_way and tools.plan.line[0].is_equal_approx(from))
+	tools.choose("")
+
+
 func curves(app: Main) -> void:
 	var map := app.map
 	var tools := app.tools

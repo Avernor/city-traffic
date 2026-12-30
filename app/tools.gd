@@ -8,11 +8,12 @@ const UI := preload("res://ui.gd")
 const Feel := preload("res://feel.gd")
 const MapView := preload("res://map_view.gd")
 const Effects := preload("res://effects.gd")
-const TOOLS: Dictionary[String, String] = {"build": "Build", "demolish": "Demolish", "lanes": "Lanes", "lights": "Junction"}
+const TOOLS: Dictionary[String, String] = {"build": "Build", "demolish": "Demolish", "lanes": "Lanes", "one-way": "One-way", "lights": "Junction"}
 const HINTS: Dictionary[String, String] = {
 	"build": "Draw a road, straight or curved. Two fingers move the map.",
 	"demolish": "Tap the road to remove.",
-	"lanes": "Tap a road to change its lanes or direction.",
+	"lanes": "Tap a road to change its lanes.",
+	"one-way": "Tap a road. Tap it again to turn it round.",
 	"lights": "Tap a junction to change who may go.",
 }
 const REACH := 40.0 # screen units a finger may miss, about 4 mm on the reference phone
@@ -30,6 +31,8 @@ var tool := ""
 var budget := INF
 var lanes := 1 # of the next road, in each direction it has
 var one_way := false
+var turned := false # it leads against the stroke of the finger, which has been reversed
+var tapped := -1 # the road of the last tap
 var height := 0 # 1: bridge, -1: tunnel
 var stroke := PackedVector2Array() # what the finger drew, on the map
 var held := -1 # handle under the finger: 0 start, 1 middle, 2 end of the stroke
@@ -74,12 +77,12 @@ func _ready() -> void:
 	var help := HBoxContainer.new()
 	help.add_theme_constant_override("separation", 14)
 	for part: Control in [height_button, way_button, width_button, advice]:
-		part.custom_minimum_size.y = 76
+		part.custom_minimum_size.y = 40 if part == advice else 76
 		help.add_child(part)
 	hint.add_child(help)
 	column.add_child(hint)
 	for key in TOOLS:
-		var button := UI.tile(TOOLS[key], choose.bind(key), key)
+		var button := UI.tile(TOOLS[key], choose.bind(key), key.replace("-", ""))
 		buttons[key] = button
 		bar.add_child(button)
 	bar.add_theme_constant_override("separation", 8)
@@ -136,6 +139,7 @@ func start_over() -> void:
 		buttons[key].visible = has(key)
 	way_button.visible = has("one-way")
 	height_button.visible = has("bridge") or has("tunnel")
+	tapped = -1
 	choose("")
 	show_history()
 
@@ -159,6 +163,7 @@ func choose(key: String) -> void:
 func clear() -> void:
 	working = false
 	held = -1
+	turned = false
 	stroke.clear()
 	plan = {}
 	target = -1
@@ -184,7 +189,14 @@ func change_width() -> void:
 
 
 func change_way() -> void:
-	one_way = not one_way
+	if one_way and stroke.size() > 1 and not turned:
+		turned = true
+		stroke.reverse()
+	else:
+		if turned:
+			stroke.reverse()
+		one_way = not one_way
+		turned = false
 	plan_again()
 
 
@@ -240,42 +252,38 @@ func aim(at: Vector2) -> void:
 	elif tool == "demolish":
 		propose(core.plan_demolition(target))
 	else:
-		choices = road_choices(target) if tool == "lanes" else junction_choices(target)
+		choices = road_choices(target) if tool == "lanes" else way_choices(target) if tool == "one-way" else junction_choices(target)
 		show_choices()
-		if choices:
-			pick(0)
-		else: # a one-way street where nothing may be turned around
-			plan = {}
-			show_answer()
+		pick((chosen + 1) % choices.size() if tool == "one-way" and target == tapped else 0)
+		tapped = target
 
 
-# What a road can become. way: along the road on the map, for an arrow.
+# Other widths for a road.
 func road_choices(road: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var flow := core.road_flow(road)
 	var now := core.road_lanes(road)
-	if flow == 0:
-		out.append({"lanes": 3 - now, "flow": 0})
-	elif now > 1:
-		out.append({"lanes": now, "flow": -flow}) # the other way round
-	if has("one-way"):
-		if flow == 0:
-			for way: int in [1, -1]:
-				out.append({"lanes": now * 2, "flow": way})
-		else:
-			if now == 1:
-				out.append({"lanes": 1, "flow": -flow})
-			if now < 4:
-				out.append({"lanes": mini(now * 2, 4), "flow": flow})
-			for each: int in [1, 2]:
-				out.append({"lanes": each, "flow": 0})
-	for choice in out:
-		choice.text = "%d + %d" % [choice.lanes, choice.lanes] if choice.flow == 0 else "%d %s" % [choice.lanes, "lane" if choice.lanes == 1 else "lanes"]
-		choice.yes = "Make it %d %s" % [choice.lanes, "lane" if choice.lanes == 1 else "lanes"] if choice.flow == 0 else "Make it one-way"
-		if choice.flow:
-			var line := core.road_line(road)
-			choice.way = (line[-1] - line[0]) * choice.flow
-			choice.icon = "arrow"
+	for count: int in [1, 2, 4] if flow else [1, 2]:
+		if count != now:
+			var text := "%d lane%s" % [count, "" if count == 1 else "s"]
+			out.append({"lanes": count, "flow": flow, "text": text if flow else "%d + %d" % [count, count], "yes": "Make it " + text})
+	if flow and now == 1 or not flow and now == 2: # the wider one, or the only one, comes first
+		return out
+	out.reverse()
+	return out
+
+
+# Other directions for a road. way: along the road on the map, for an arrow.
+func way_choices(road: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var flow := core.road_flow(road)
+	var now := core.road_lanes(road)
+	var line := core.road_line(road)
+	for way: int in [-flow] if flow else [1, -1]:
+		out.append({"lanes": now if flow else now * 2, "flow": way, "text": "This way", "icon": "arrow", "way": (line[-1] - line[0]) * way,
+				"yes": "Turn it round" if flow else "Make it one-way"})
+	if flow:
+		out.append({"lanes": maxi(floori(now / 2.0), 1), "flow": 0, "text": "Both ways", "icon": "lanes", "yes": "Open it both ways"})
 	return out
 
 
@@ -332,7 +340,7 @@ func pick(index: int) -> void:
 	for i in options.get_child_count():
 		UI.paint(options.get_child(i), UI.YELLOW if i == index else UI.PAPER)
 	var choice := choices[index]
-	if tool == "lanes":
+	if tool != "lights":
 		propose(core.plan_lanes(target, choice.lanes, choice.flow))
 	else:
 		propose(core.plan_junction(target, choice.control, choice.get("favoured", Vector2.ZERO), choice.get("no_left", false)))
@@ -421,6 +429,7 @@ func agree() -> void:
 	var before := Effects.survey(core)
 	if not core.commit():
 		return
+	tapped = -1
 	spent = core.cost() - spent
 	var sound := "demolish" if tool == "demolish" else "build"
 	Feel.play(sound)
@@ -460,7 +469,7 @@ func show_answer() -> void:
 	width_button.visible = tool == "build"
 	width_button.text = ("1 lane" if lanes == 1 else "2 lanes") + ("" if one_way else " each way")
 	way_button.visible = width_button.visible and has("one-way")
-	way_button.text = "One-way" if one_way else "Two-way"
+	way_button.text = "Other way" if turned else "One-way" if one_way else "Two-way"
 	UI.paint(way_button, UI.YELLOW if one_way else UI.PAPER)
 	height_button.visible = width_button.visible and (has("bridge") or has("tunnel"))
 	height_button.text = HEIGHTS[height]
@@ -495,23 +504,39 @@ func show_answer() -> void:
 				yes.text = "Build it"
 			"demolish":
 				yes.text = "Remove it"
-			"lanes", "lights":
+			"lanes", "one-way", "lights":
 				yes.text = choices[chosen].yes
 	detail.visible = detail.text != ""
 	if ghost.visible:
 		var line: PackedVector2Array = plan.line if tool == "build" else core.road_line(target)
 		# In lanes each way, so a one-way road counts half.
 		var width := lanes * (0.5 if one_way else 1.0) if tool == "build" else core.road_width(target) / 2 / LANE
-		if tool == "lanes":
+		var arrows := one_way
+		if choices:
+			if choices[chosen].flow < 0:
+				line.reverse()
+			arrows = choices[chosen].flow != 0
 			width = choices[chosen].lanes * (0.5 if choices[chosen].flow else 1.0)
 		ghost.visible = line[0].distance_to(line[-1]) > 0.1
 		if ghost.visible:
 			ghost.mesh = MapView.strip(line, width)
 		var look := ghost.material as ShaderMaterial
+		look.set_shader_parameter("arrows", 1.0 if arrows and tool != "demolish" else 0.0)
 		look.set_shader_parameter("half_width", width * LANE + 0.6)
 		look.set_shader_parameter("paint", BAD if plan.problem or tool == "demolish" else GOOD)
 	answer.reset_size()
 	place_answer()
+
+
+# Where to find a tool that is new.
+func show_off(key: String) -> void:
+	if buttons.has(key):
+		var button := buttons[key]
+		button.pivot_offset = button.size / 2
+		var tween := button.create_tween()
+		for i in 4:
+			tween.tween_property(button, "scale", Vector2(1.18, 1.18), 0.3).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(button, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_SINE)
 
 
 # The middle of what is planned.
@@ -534,6 +559,10 @@ func place_answer() -> void:
 		at.y += room.y + (220.0 if working else 120.0)
 	var bottom := size.y - room.y - (112.0 if working else 200.0 if tool == "build" else 190.0)
 	answer.position = at.clamp(Vector2(12, top), Vector2(maxf(size.x - room.x - 12, 12), maxf(bottom, top)))
+	var spot := map.to_screen(centre()) - global_position
+	if tool != "build" and Rect2(answer.position, room).grow(30).has_point(spot): # it can be tapped again
+		answer.position.x = spot.x + 60 if spot.x < size.x / 2 else spot.x - room.x - 60
+		answer.position.x = clampf(answer.position.x, 12, maxf(size.x - room.x - 12, 12))
 	if avoid and avoid.get_rect().intersects(Rect2(answer.position, room)):
 		answer.position.y = avoid.get_rect().end.y + 8
 

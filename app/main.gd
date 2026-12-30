@@ -302,6 +302,7 @@ func choose_budget(which: int) -> void:
 	if map.world.scale.x < close_by * 0.9: # down from the view over the whole place
 		map.fly(close_by, map.busiest(map.size / close_by * 0.7), 1.4)
 	back_to_work()
+	tools.show_off(Levels.find(key).get("new", ""))
 	var lesson: Array = Levels.find(key).get("lesson", [])
 	if lesson and Progress.stars(key) == 0 and not map.core.can_undo() and not is_instance_valid(coach):
 		coach = Coach.new(self, PackedVector2Array(lesson))
