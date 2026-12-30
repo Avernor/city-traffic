@@ -440,7 +440,9 @@ double turnedBy(Vec2 from, Vec2 to) {
 Path arc(Vec2 from, Vec2 to) {
   Path path;
   path.points = {from};
-  while (turnedBy(path.points.back(), to) > 1) path.points.push_back(quarter(path.points.back()));
+  // Rounding can put an exact quarter turn just above 1, and one more quarter would then go round for ever.
+  for (int i = 0; i < 3 && turnedBy(path.points.back(), to) > 1 + 1e-9; i++)
+    path.points.push_back(quarter(path.points.back()));
   path.points.push_back(to);
   for (int i = 0; i < 5; i++) {
     std::vector<Vec2> finer = {from};

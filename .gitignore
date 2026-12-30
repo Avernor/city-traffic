@@ -10,3 +10,4 @@ Thumbs.db
 /build/
 *.keystore
 *.jks
+__pycache__/

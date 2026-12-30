@@ -1,2 +1,0 @@
-# $950k, 40%
-build two-way 1 tunnel 102 -89 18 -50 -67 7
