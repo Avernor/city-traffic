@@ -527,7 +527,7 @@ func play() -> void:
 	await process_frame
 	print("     the test took %d frames to watch, congestion %.1f" % [frames, app.last_result])
 	check("the win", level.title.text == "You solved it!" and frames < 610)
-	check("a win on Hard has no harder budget", answers.call().size() == 1)
+	check("a win leads to the next level", answers.call().size() == 2)
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
 	check("the roads stay after the test", core.road_count() == 10 and not level.visible)

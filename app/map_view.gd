@@ -20,6 +20,7 @@ const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
 const MOST_BUBBLES := 24
+const WIDE := 2.3 # of a phone: width for each height
 const HOPE := 45.0 # seconds after a change in which happy faces are its reward. Later they would praise a jam
 const RELIEF := 1.3 # seconds a happy face is seen
 const WATCHED := 180 # frames
@@ -128,9 +129,10 @@ func show_roads() -> void:
 	loads_age = INF
 	changed_at = wind
 	if standing.is_empty(): # another map
-		scenery.build(core, bounds)
+		var land := land_around()
+		scenery.build(core, land)
 		for some: Life in [boats, birds]:
-			some.settle(bounds, core.waters())
+			some.settle(land, core.waters())
 	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
@@ -141,6 +143,19 @@ func show_roads() -> void:
 	farthest = whole_map()
 	show_step()
 	show_cars(1.0)
+
+
+# The land that is seen. Where no road leaves the map it goes on, so that a narrow map fills a wide screen.
+func land_around() -> Rect2:
+	var spare := bounds.size.max(Vector2(bounds.size.y * WIDE, bounds.size.x / WIDE)) - bounds.size
+	var grow := [spare.x, spare.y, spare.x, spare.y] # left, top, right, bottom
+	for i in core.road_count():
+		var line := core.road_line(i)
+		for end in 2:
+			if core.road_open(i, end):
+				var out := line[0] - line[1] if end == 0 else line[-1] - line[-2]
+				grow[(0 if out.x < 0.0 else 2) if absf(out.x) > absf(out.y) else 1 if out.y < 0.0 else 3] = 0.0
+	return bounds.grow_individual(grow[0], grow[1], grow[2], grow[3])
 
 
 # Call after every step of the core.
