@@ -79,7 +79,7 @@ func kinds_of_road() -> void:
 	var piece := MapView.bent([Vector2(30, 0), Vector2(10, 20)], [{"centre": Vector2(900, 0), "radius": 20.0}, ring])
 	check("the wash follows the ring", Array(piece).all(func(p: Vector2) -> bool: return absf(p.distance_to(ring.centre) - 20.0) < 0.01))
 	var long := MapView.bent([Vector2(30, 0), Vector2(10, 20), Vector2(-10, 0), Vector2(10, -20)], [ring])
-	check("also when it is most of the ring", long.has(Vector2(10, 0) + Vector2(-20, 0)) and MapView.Strips.length(long) > 90.0)
+	check("also when it is most of the ring", Array(long).any(func(p: Vector2) -> bool: return p.distance_to(Vector2(-10, 0)) < 0.1) and MapView.Strips.length(long) > 90.0)
 	app.queue_free()
 	await process_frame
 

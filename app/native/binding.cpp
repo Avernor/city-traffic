@@ -598,7 +598,7 @@ public:
 			const auto &points = scenario.network.middles[link / 2].points;
 			const size_t last = points.size() - 1;
 			const Vector2 way = (link % 2 ? screen(points[1]) - screen(points[0]) : screen(points[last]) - screen(points[last - 1])).normalized();
-			if (std::none_of(out.begin(), out.end(), [&](const Vector2 &w) { return std::abs(w.dot(way)) > 0.8; })) out.push_back(way);
+			if (std::none_of(out.ptr(), out.ptr() + out.size(), [&](const Vector2 &w) { return std::abs(w.dot(way)) > 0.8; })) out.push_back(way);
 		}
 		return out;
 	}
