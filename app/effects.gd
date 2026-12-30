@@ -179,7 +179,7 @@ static func dot() -> Texture2D:
 
 
 # A price that floats up from the place where the money went.
-static func price(on: Control, at: Vector2, text: String, color: Color) -> void:
+static func price(on: Control, at: Vector2, text: String, color: Color, stay := 0.0) -> void:
 	var tag := UI.label(text, 38, color)
 	tag.add_theme_color_override("font_outline_color", Color.WHITE)
 	tag.add_theme_constant_override("outline_size", 12)
@@ -187,8 +187,8 @@ static func price(on: Control, at: Vector2, text: String, color: Color) -> void:
 	tag.position = at - tag.get_minimum_size() / 2
 	UI.pop(tag)
 	var tween := tag.create_tween()
-	tween.tween_property(tag, "position:y", tag.position.y - 90, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(tag, "modulate:a", 0.0, 0.5).set_delay(0.8)
+	tween.tween_property(tag, "position:y", tag.position.y - 90, 1.3 + stay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(tag, "modulate:a", 0.0, 0.5).set_delay(0.8 + stay)
 	tween.tween_callback(tag.queue_free)
 
 

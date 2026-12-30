@@ -9,6 +9,7 @@ const Life := preload("res://life.gd")
 const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
+const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
 var failures := 0
@@ -27,6 +28,8 @@ func _initialize() -> void:
 	await kinds_of_road()
 	await title()
 	await coach()
+	tunes()
+	await lapse()
 	await levels()
 	print("failures: %d" % failures)
 	quit(mini(failures, 1))
@@ -38,6 +41,16 @@ func new_app() -> Main:
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await process_frame
 	return app
+
+
+func tunes() -> void:
+	var missing := []
+	for place: Dictionary in Scenery.PLACES.values():
+		for layer in Feel.LAYERS:
+			var file := "res://sounds/%s_%s.ogg" % [place.get("tune", "morning"), layer]
+			if not ResourceLoader.exists(file):
+				missing.append(file)
+	check("every place has its music", missing.is_empty())
 
 
 func boats() -> void:
@@ -141,6 +154,32 @@ func coach() -> void:
 	app.press_test()
 	guide._process(0.1)
 	check("and leaves with the result", left[0] and not app.map.shields.has(guide.bubble))
+	app.queue_free()
+	await process_frame
+
+
+# After a change, time flies until its effect can be seen.
+func lapse() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.choose_budget(0)
+	var core: TrafficCore = app.map.core
+	app.tools.changed.emit()
+	var start: float = core.time()
+	app.tools.working = true
+	app._process(0.0167)
+	check("time does not fly under a drawing finger", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
+	app.tools.working = false
+	start = core.time()
+	var frames := 0
+	while app.lapse and frames < 600:
+		app._process(0.0167)
+		frames += 1
+	check("twelve minutes fly by in less than eight seconds", absf(core.time() - start - 720.0) < 1.0 and frames < 480)
+	check("and the player hears what came of it", app.get_child(-1) is Label)
+	app.tools.changed.emit()
+	app.press_test()
+	check("the test ends it", app.lapse == 0)
 	app.queue_free()
 	await process_frame
 
