@@ -53,3 +53,12 @@ Still weak, worst first:
 1. "Whole street" is never of use in `capital`: the ring bends about 45 degrees at each corner and the limit is 26, and the
    avenues are blocked. The ring takes eight separate widenings.
 2. The first full idea already earns three stars in both (Hard is $2.65M and $1.95M), so there is no reason to try again.
+
+## A street that follows bends (da7c222)
+
+- Solved: in `capital` the seven ring roads are one street, and all eight are once the gap is closed. Two moves then win: gap closed
+  and ring wide, 31%, $1.66M. In `estate`, `fiveways`, `island` and `shortcut` the offered streets make sense on the
+  map; the streets were offered there, not built or tested.
+- `capital` is now too generous. Gap closed, inner lights free, roundabouts on the ring at (400,0), (0,400), (-400,0)
+  and (0,-400) wins at 37% for $886k. Easy, Normal and Hard are $4.75M, $2.95M and $1.95M, so two moves earn three
+  stars. Seven smaller designs around the closed gap lost, mostly on one slow route.

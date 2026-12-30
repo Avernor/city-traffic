@@ -1,0 +1,80 @@
+= capital
+B -283,-283 0,-400
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+L -341 141
+L -341 -141
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L -341 141
+L -341 -141
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L 145 60
+L 60 145
+L -60 145
+L -145 60
+L -145 -60
+L -60 -145
+L 60 -145
+L 145 -60
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L -341 -141
+L 141 -341
+L 341 -141
+L -141 -341
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L 510 0
+L -510 0
+notool
+S
+T
