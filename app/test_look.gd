@@ -36,6 +36,8 @@ func _initialize() -> void:
 	landmarks()
 	await lapse()
 	await houses()
+	await edges()
+	await records()
 	await levels()
 	await hints()
 	celebration()
@@ -243,6 +245,65 @@ func lapse() -> void:
 	core.undo()
 	app.press_test()
 	check("the test ends it", app.lapse == 0)
+	app.queue_free()
+	await process_frame
+
+
+# A cheaper win than before is a record, a dearer one is not.
+func records() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	Progress.open().erase_section("village") # an earlier test won here and left its roads
+	app.open("village")
+	app.choose_budget(0)
+	Progress.won("village", 1, 200e3)
+	var core: TrafficCore = app.map.core
+	core.plan_lanes(core.road_at(Vector2(36, 0), 9.0), 2, 0)
+	core.commit()
+	for told: bool in [true, false]:
+		app.press_test()
+		app.press_test()
+		check("a cheaper win is a new record, once", app.report.won and told == app.level.lines.get_children().any(func(l: Node) -> bool: return l is Label and l.text.begins_with("New record! $30k")))
+		app.back_to_work()
+	app.press_test()
+	app.press_test()
+	app.show_difference()
+	app.compare._process(0.0167)
+	check("before and after run side by side", app.compare.old.core.congestion_now() > core.congestion_now() + 20.0 and is_equal_approx(app.compare.old.core.time(), core.time()) and app.compare.old.world.position == app.map.world.position)
+	app.press_test()
+	check("and lead back to the result", app.compare == null and app.level.visible and not app.frozen)
+	app.level.closed.emit()
+	check("and to work", app.test_steps < 0 and app.tools.visible and app.bar.visible and core.can_undo() and app.map.shields.all(is_instance_valid))
+	app.press_test()
+	app.press_test()
+	app.show_difference()
+	app.open("morning")
+	check("another level ends it", app.compare == null and not app.frozen)
+	app.queue_free()
+	await process_frame
+
+
+# Nothing is seen or built beyond the land.
+func edges() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.open("toofar")
+	app.choose_budget(1)
+	var map: MapView = app.map
+	for zoom: float in [1.6, 4.0]:
+		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			map.place(zoom, way * 1e5)
+			check("a map that is thrown stops at its edge", map.land.grow(MapView.CLOUDS + 1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
+	app.tools.choose("build")
+	app.tools.press(map.land.position - Vector2(90, -100))
+	check("nor starts there", map.land.has_point(app.tools.stroke[0]))
+	app.tools.press(map.land.end - Vector2(200, 60))
+	app.tools.aim(map.land.end + Vector2(900, -60))
+	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))
+	app.tools.release(map.land.end + Vector2(900, -60))
+	check("pause makes room while building", not app.pause_button.visible)
+	app.tools.choose("")
+	check("and comes back", app.pause_button.visible)
 	app.queue_free()
 	await process_frame
 

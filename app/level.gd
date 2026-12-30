@@ -5,6 +5,7 @@ signal chosen(difficulty: int) # a budget
 signal closed
 signal next # level
 signal hint
+signal compare # the town before and after
 signal jam # to see where it was worst
 
 const UI := preload("res://ui.gd")
@@ -57,8 +58,8 @@ func open(aside := false) -> void:
 		line.create_tween().tween_property(line, "modulate:a", 1.0, 0.2).set_delay(0.12 + 0.1 * i)
 
 
-# stars: reached before. going_on: the player's roads from last time are there.
-func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, stars: int, going_on: bool) -> void:
+# stars, record: reached before. going_on: the player's roads from last time are there.
+func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, stars: int, record: float, going_on: bool) -> void:
 	clear(what.get("title", ""), false)
 	for text: String in [what.get("story", ""), "New: " + Levels.TOOLS[what.new] if what.has("new") else ""]:
 		var line := UI.label(text, 24, UI.GOOD if text.begins_with("New: ") else UI.INK)
@@ -69,7 +70,10 @@ func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, sta
 	say("Goal: %d%% congestion or less at rush hour." % target)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
-	say("You have all three stars here." if stars == 3 else "Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")
+	if stars:
+		say("Your record: %s and %d of 3 stars. Can you do it for less?" % [Tools.money(record), stars])
+	else:
+		say("The less you spend, the more stars you get.")
 	for i in budgets.size():
 		var button := UI.button("%s\n%s" % [DIFFICULTIES[i], Tools.money(budgets[i])], chosen.emit.bind(i), "", PAINTS[i])
 		button.custom_minimum_size = Vector2(158, 96)
@@ -121,6 +125,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 		buttons.add_child(UI.button("Give me a hint", hint.emit, "", UI.YELLOW))
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
+	if result.won and untouched > result.congestion:
+		buttons.add_child(UI.button("Before and after", compare.emit, "jam"))
 	buttons.add_child(UI.button("Change the roads", closed.emit, "build"))
 	if result.won:
 		buttons.add_child(UI.button("Next level" if has_next else "All levels", next.emit, "play", UI.YELLOW))
