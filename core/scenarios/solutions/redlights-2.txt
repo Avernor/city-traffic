@@ -1,0 +1,5 @@
+# $0k, 5%
+junction 236 0 give-way
+junction 0 0 give-way
+lanes 0 0 two-way 1
+junction -200 0 give-way

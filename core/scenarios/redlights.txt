@@ -1,0 +1,43 @@
+traffic-scenario 1
+# Red, red, red. Someone sold this village three sets of traffic lights. Hardly anyone uses the side roads.
+seed 7
+target 30
+delay-limit 100
+tools build demolish lanes lights
+budget 90000 40000 25000
+
+node west -420 0
+node east 420 0
+node a -200 0 signal
+node b 0 0 signal
+node c 200 0 signal
+node mill -200 -260
+node pond 0 260
+node barn 200 -260
+
+road west a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b c lanes 1 speed 50
+road c east lanes 1 speed 50
+road mill a lanes 1 speed 50
+road pond b lanes 1 speed 50
+road barn c lanes 1 speed 50
+
+demand west east 301
+demand east west 301
+demand mill pond 18
+demand pond mill 18
+demand barn west 18
+demand west barn 18
+demand pond east 18
+demand east pond 18
+
+block -176 -182 -85 -108
+block -388 126 -300 224
+block -156 72 -78 139
+block -359 -219 -303 -149
+block 117 53 215 131
+block 254 140 310 201
+block -80 -85 12 -23
+block -7 -186 92 -93
+block 330 84 382 153
