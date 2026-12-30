@@ -252,6 +252,7 @@ func lapse() -> void:
 func records() -> void:
 	var app: Main = await new_app()
 	app.set_process(false)
+	Progress.open().erase_section("village") # an earlier test won here and left its roads
 	app.open("village")
 	app.choose_budget(0)
 	Progress.won("village", 1, 200e3)
