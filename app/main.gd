@@ -15,6 +15,7 @@ const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
 const LevelSelect := preload("res://level_select.gd")
 const Hint := preload("res://hint.gd")
+const Compare := preload("res://compare.gd")
 const Rehearsal := preload("res://rehearsal.gd")
 const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
@@ -58,6 +59,7 @@ var frozen := false # the worst moment of a lost test is on the screen
 var next_drum := 0.0 # seconds
 var lost := 0 # tests on this map since the last win
 var hint: Hint
+var compare: Compare
 var next_hint := {} # for the card after the test
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
@@ -140,6 +142,7 @@ func _ready() -> void:
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
 	level.jam.connect(show_jam)
+	level.compare.connect(show_difference)
 	level.hint.connect(show_hint)
 	level.next.connect(go_on)
 	panel.add_child(level)
@@ -243,6 +246,8 @@ func open(which: String) -> void:
 	last_result = -1.0
 	lost = 0
 	end_hint()
+	end_difference()
+	frozen = false
 	map.scenery.choose(Levels.find(key).get("place", key), key)
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
@@ -335,6 +340,7 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
+	end_difference()
 	if frozen:
 		frozen = false
 		end_hint()
@@ -350,6 +356,10 @@ func back_to_work() -> void:
 
 
 func press_test() -> void:
+	if compare:
+		end_difference()
+		level.open()
+		return
 	if frozen:
 		back_to_work()
 		return
@@ -483,6 +493,34 @@ func show_jam() -> void:
 	var spots: PackedVector2Array = [report.from_at, report.to_at] if too_slow else [worst.place]
 	hint = Hint.new(map, {"text": "%d s of waiting from %s to %s" % [ceili(report.delay), Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)] if too_slow else "The worst minute. It is stuck here.", "places": spots})
 	show_marks()
+
+
+# After a win: the town as it was beside the town as it is.
+func show_difference() -> void:
+	level.hide()
+	frozen = true
+	following = false
+	map.core.end_test()
+	map.light = map.scenery.look_of.light
+	compare = Compare.new(map, Levels.find(key).get("place", key), key, untouched.finish().congestion, report.congestion)
+	add_child(compare)
+	move_child(compare, panel.get_index())
+	compare.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	compare.start(level_text())
+	map.shields.append(compare.grip)
+	info.hide()
+	bar.show()
+	test_button.text = "Back"
+
+
+func end_difference() -> void:
+	if not compare:
+		return
+	map.shields.erase(compare.grip)
+	compare.queue_free()
+	compare = null
+	frozen = false
+	bar.hide()
 
 
 # The next change of a design that wins.

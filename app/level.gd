@@ -5,6 +5,7 @@ signal chosen(difficulty: int) # a budget
 signal closed
 signal next # level
 signal hint
+signal compare # the town before and after
 signal jam # to see where it was worst
 
 const UI := preload("res://ui.gd")
@@ -124,6 +125,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 		buttons.add_child(UI.button("Give me a hint", hint.emit, "", UI.YELLOW))
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
+	if result.won and untouched > result.congestion:
+		buttons.add_child(UI.button("Before and after", compare.emit, "jam"))
 	buttons.add_child(UI.button("Change the roads", closed.emit, "build"))
 	if result.won:
 		buttons.add_child(UI.button("Next level" if has_next else "All levels", next.emit, "play", UI.YELLOW))
