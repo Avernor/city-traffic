@@ -1,7 +1,7 @@
 # Architecture
 
 ## Game
-**Proposed, not approved. No game code exists.** Decisions: [engine](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
+**No game code exists.** Approved: [engine and language](decisions/0002-engine-and-language.md). Still proposed: [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
 
 Two layers. The core is plain C++ and must not include, link or mention Godot. The app calls the core and never the other way round.
 

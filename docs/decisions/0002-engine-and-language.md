@@ -1,6 +1,6 @@
 # 0002: Godot 4.8 app with a C++ traffic core
 
-- Status: proposed
+- Status: approved by the Product Owner on 2026-12-30
 - Date: 2026-12-30
 
 ## Context

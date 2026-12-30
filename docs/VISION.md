@@ -7,11 +7,11 @@
 - Android first. An iOS release stays possible.
 - Easy, Normal and Hard change only the budget. Demand, network and target stay the same.
 - Congestion comes from simulated vehicles, never from scripted animation.
+- Godot 4.8 with a C++ traffic core: [decision 0002](decisions/0002-engine-and-language.md).
 - The first milestone is a small playable prototype that proves the core loop is fun.
 
 ## Preferred by the Product Owner, open to a better argument
 - Top-down 2D with a clean, readable style.
-- Godot as the engine: see [decision 0002](decisions/0002-engine-and-language.md).
 
 ## Core principles
 - Reward creativity, observation and efficient engineering.
