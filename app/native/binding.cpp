@@ -146,17 +146,14 @@ public:
 		stop_bars.clear();
 		const CharString utf8 = text.utf8();
 		const std::string problem = scenario.load(std::string_view(utf8.get_data(), size_t(utf8.length())));
-		if (!problem.empty()) return problem.c_str();
+		if (!problem.empty()) {
+			scenario = {};  // It may hold roads without lanes.
+			return problem.c_str();
+		}
 		place_bars();
-		restart();
-		return "";
-	}
-
-	void restart() {
-		ERR_FAIL_COND(scenario.network.links.empty());
 		traffic = std::make_unique<traffic::Traffic>(scenario, kStep);
-		now.clear();
 		take_poses(false);
+		return "";
 	}
 
 	// Runs the steps and returns the time the core took in milliseconds. A single step is drawn smoothly.
@@ -306,7 +303,6 @@ public:
 protected:
 	static void _bind_methods() {
 		ClassDB::bind_method(D_METHOD("load", "text"), &TrafficCore::load);
-		ClassDB::bind_method(D_METHOD("restart"), &TrafficCore::restart);
 		ClassDB::bind_method(D_METHOD("run", "steps"), &TrafficCore::run);
 		ClassDB::bind_method(D_METHOD("vehicles", "t"), &TrafficCore::vehicles);
 		ClassDB::bind_method(D_METHOD("bars"), &TrafficCore::bars);

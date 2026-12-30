@@ -98,12 +98,10 @@ class Strips:
 	var indices := PackedInt32Array()
 
 	func road(line: PackedVector2Array, lanes: int, open_start: bool, open_end: bool, under: bool) -> void:
-		var length := 0.0
-		for i in range(1, line.size()):
-			length += line[i].distance_to(line[i - 1])
-		if open_start:
+		# shortcut: a first piece shorter than FADE fades over its own length, upgrade if edited maps look wrong there.
+		if open_start and line[0].distance_to(line[1]) > FADE + 1.0:
 			line.insert(1, line[0] + (line[1] - line[0]).limit_length(FADE))
-		if open_end:
+		if open_end and line[-1].distance_to(line[-2]) > FADE + 1.0:
 			line.insert(line.size() - 1, line[-1] + (line[-2] - line[-1]).limit_length(FADE))
 		strip(line, lanes, under, [0] if open_start else [], line.size() - 1 if open_end else -1)
 

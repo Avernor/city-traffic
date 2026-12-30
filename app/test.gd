@@ -50,8 +50,9 @@ func smooth(key: String) -> void:
 	var core := opened(key)
 	core.run(3000)
 	var before := core.vehicles(1.0)
-	var worst := {"forward": 0.0, "sideways": 0.0, "turned": 0.0}
+	var worst := {"change": 0.0, "sideways": 0.0, "turned": 0.0}
 	var followed := 0
+	var last := {} # slot to the metres moved forward in the step before
 	var gaps := 0
 	for s in 1500:
 		core.run(1)
@@ -60,19 +61,22 @@ func smooth(key: String) -> void:
 		for i in range(0, mini(before.size(), after.size()), 12):
 			# The paint number belongs to the trip: another one is another car.
 			if before[i + 8] != after[i + 8] or before[i + 11] == 0.0 or after[i + 11] == 0.0:
+				last.erase(i)
 				continue
 			followed += 1
 			var ahead := Vector2(before[i], before[i + 4]).normalized()
 			var moved := Vector2(after[i + 3] - before[i + 3], after[i + 7] - before[i + 7])
-			worst.forward = maxf(worst.forward, absf(moved.dot(ahead)))
+			var forward := moved.dot(ahead)
+			worst.change = maxf(worst.change, absf(forward - last.get(i, forward)))
+			last[i] = forward
 			worst.sideways = maxf(worst.sideways, absf(moved.cross(ahead)))
 			worst.turned = maxf(worst.turned, absf(ahead.angle_to(Vector2(after[i], after[i + 4]))))
 			gaps += int(Vector2(start[i + 3] - before[i + 3], start[i + 7] - before[i + 7]).length() > 0.01)
 		before = after
-	print("     %s: %d movements, at most %.2f m forward, %.2f m sideways, %.0f degrees" % [key, followed, worst.forward, worst.sideways, rad_to_deg(worst.turned)])
+	print("     %s: %d movements, at most %.2f m more or less than in the step before, %.2f m sideways, %.0f degrees" % [key, followed, worst.change, worst.sideways, rad_to_deg(worst.turned)])
 	check("%s: cars were followed" % key, followed > 10000)
-	# 60 km/h is 3.3 m a step.
-	check("%s: no car jumps" % key, worst.forward < 3.6 and worst.sideways < 1.0 and worst.turned < deg_to_rad(30))
+	# The hardest braking, 8 m/s², changes a step by 0.32 m.
+	check("%s: no car jumps" % key, worst.change < 0.45 and worst.sideways < 1.0 and worst.turned < deg_to_rad(30))
 	check("%s: each step is drawn from where the last one ended" % key, gaps == 0)
 
 
@@ -90,14 +94,17 @@ func lights() -> void:
 				seen[light] = true
 				wrong += int(not Color(bars[i * 12 + 8], bars[i * 12 + 9], bars[i * 12 + 10]).is_equal_approx(LIGHTS[light]))
 	check("every light is drawn as the core has it", wrong == 0 and seen.size() == 3)
+	# Signals: a lane has a bar for each way it leads.
+	check("every way at the crossing has its light", opened("crossing").bar_turns().size() == 4 * 3)
+	check("every way at the town's signal too", Array(turns).filter(func(t: int) -> bool: return t >= 0).size() == 2 * 3 + 2 * 4)
 	check("side roads get a give-way line", turns.has(-1))
 
 
 func mistakes() -> void:
 	var core := TrafficCore.new()
 	check("a broken map is explained", core.load("nonsense") != "")
-	core.run(1)
-	check("and leaves nothing running", core.vehicles(1.0).is_empty() and core.checksum() == "")
+	check("a map with an impossible road too", core.load("traffic-scenario 1\nnode a 0 0\nnode b 5 0\nroad a b lanes 1 speed 50") != "")
+	check("and leaves nothing running", core.vehicles(1.0).is_empty() and core.checksum() == "" and core.road_count() == 0)
 
 
 func numbers() -> void:
@@ -119,6 +126,16 @@ func drag(at: Vector2, index := 0) -> void:
 	event.position = at
 	event.index = index
 	root.push_input(event, true)
+
+
+func tap(button: Button) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventMouseButton.new() # what the engine makes of a touch
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = button.get_global_rect().get_center()
+		event.global_position = event.position
+		event.pressed = pressed
+		root.push_input(event, true)
 
 
 func touch() -> void:
@@ -159,21 +176,31 @@ func touch() -> void:
 	finger(Vector2(600, 300), false)
 	check("a touch on a button does not move the map", world.position == place)
 
-	app.pause_button.pressed.emit()
+	tap(app.pause_button)
 	var time := map.core.time()
 	app._process(0.1)
 	app._process(0.1)
 	check("pause stops the traffic", map.core.time() == time)
-	app.pause_button.pressed.emit()
+	tap(app.pause_button)
 	for expected: int in [1, 2, 4, 8]:
 		time = map.core.time()
 		for i in 20:
 			app._process(0.1)
 		check("speed %d" % expected, absf(map.core.time() - time - 2.0 * expected) < 0.21)
-		app.speed_button.pressed.emit()
+		tap(app.speed_button)
 	check("after the last speed comes the first", app.speed == 1)
-	app.toggle_menu()
-	app.open("city")
+	tap(app.menu_button)
+	await process_frame
+	tap(app.menu.find_children("*", "Button", true, false)[2])
 	check("another map opens", map.core.road_count() > 100 and not app.menu.visible)
+
+	app.start_test()
+	for i in 60: # where the test changes maps
+		await process_frame
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	for i in 3:
+		await process_frame
+	check("leaving the phone test early opens the town", app.test == null and map.core.road_count() < 20 and absf(map.core.time() - 300.0) < 2.0)
 	app.queue_free()
 	await process_frame

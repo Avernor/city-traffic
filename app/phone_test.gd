@@ -39,11 +39,6 @@ func _ready() -> void:
 	box.grow_horizontal = GROW_DIRECTION_BOTH
 	box.offset_top = 12
 	set_process(false)
-	DisplayServer.screen_set_keep_on(true)
-
-
-func _exit_tree() -> void:
-	DisplayServer.screen_set_keep_on(false)
 
 
 func _notification(what: int) -> void:

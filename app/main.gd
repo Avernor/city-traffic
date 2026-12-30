@@ -18,7 +18,6 @@ var menu_button := UI.button("Menu", toggle_menu)
 var pause_button := UI.button("Pause", toggle_pause)
 var speed_button := UI.button("1×", next_speed)
 var test: PhoneTest
-var map_name := ""
 var paused := false
 var speed := 1
 var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
@@ -70,7 +69,6 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 
 func open(key: String) -> void:
 	menu.hide()
-	map_name = key
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
 		status.text = problem
@@ -141,7 +139,10 @@ func start_test() -> void:
 
 
 func end_test() -> void:
+	if test.is_queued_for_deletion():
+		return
 	test.queue_free()
+	await test.tree_exited # it may still be working on its own map
 	test = null
 	panel.show()
 	open("town")
