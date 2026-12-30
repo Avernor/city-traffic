@@ -181,10 +181,10 @@ bool readDesign(const char* name, std::vector<Change>& changes) {
 
 int main(int argc, char** argv) {
   if (argc < 4) {
-    std::fprintf(
-        stderr,
-        "usage: traffic_search LEVEL_FILE BUDGET SECONDS [seed N] [only TOOL,TOOL] [without TOOL,TOOL] [from "
-        "DESIGN_FILE]\n  0 seconds: only judges the design of `from`\n");
+    std::fprintf(stderr,
+                 "usage: traffic_search LEVEL_FILE BUDGET SECONDS [seed N] [scale DEMAND] [only TOOL,TOOL] "
+                 "[without TOOL,TOOL] [scale DEMAND] [from "
+                 "DESIGN_FILE]\n  0 seconds: only judges the design of `from`\n");
     return 2;
   }
   std::ifstream file(argv[1], std::ios::binary);
@@ -203,6 +203,8 @@ int main(int argc, char** argv) {
   for (int i = 4; i + 1 < argc; i += 2) {
     const std::string option = argv[i], value = argv[i + 1];
     if (option == "seed") state = std::strtoull(argv[i + 1], nullptr, 10) * 7919 + 1;
+    if (option == "scale")
+      for (Demand& d : level.demand) d.perHour *= std::atof(argv[i + 1]);
     if (option == "from" && !readDesign(argv[i + 1], best.changes)) return 2;
     if (option != "only" && option != "without") continue;
     std::vector<std::string> tools;

@@ -5,6 +5,7 @@ traffic-scenario 1
 seed 42
 target 45
 delay-limit 90
+tools build demolish lanes lights
 budget 1250000 800000 600000
 node west -450 0
 node east 450 0

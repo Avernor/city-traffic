@@ -313,14 +313,21 @@ void Network::rankTurns(int node) {
   const auto& in = junction.approaches;
   if (in.size() < 3) return;
   int mainA = -1, mainB = -1;
-  std::tuple<bool, bool, int, double, double> best;
+  std::tuple<bool, bool, double, bool, int, double, double> best;
+  const Vec2 favoured = nodes[node].favoured;
+  auto useful = [&](int link) { return roadCount(links[link].from) > 1 || nodes[links[link].from].open; };
   for (size_t i = 0; i < in.size(); i++) {
     for (size_t j = i + 1; j < in.size(); j++) {
       const Vec2 a = heading(in[i]), b = heading(in[j]) * -1;
       const Road &first = roads[in[i] / 2], &second = roads[in[j] / 2];
-      const std::tuple<bool, bool, int, double, double> key = {
-          first.ring >= 0 && second.ring >= 0, isStraight(a, b), first.allLanes() + second.allLanes(),
-          first.speed + second.speed, dot(a, b)};
+      const std::tuple<bool, bool, double, bool, int, double, double> key = {
+          first.ring >= 0 && second.ring >= 0,
+          useful(in[i]) && useful(in[j]),
+          std::abs(dot(a, favoured)) + std::abs(dot(b, favoured)),
+          isStraight(a, b),
+          first.allLanes() + second.allLanes(),
+          first.speed + second.speed,
+          dot(a, b)};
       if (mainA < 0 || key > best) std::tie(mainA, mainB, best) = std::tie(in[i], in[j], key);
     }
   }

@@ -475,7 +475,7 @@ Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool 
   Design design = design_;
   Node& changed = design.network.nodes[node];
   changed.control = control;
-  changed.favoured = control == Control::kSignal ? favoured : Vec2{};
+  changed.favoured = control == Control::kRoundabout ? Vec2{} : favoured;
   changed.noLeft = noLeft && control != Control::kRoundabout;
   return finished(std::move(design), {});
 }
@@ -687,6 +687,7 @@ bool Editor::restore(const std::string& text) {
     if (n < original_.nodes.size()) {
       if (norm(node.position - original_.nodes[n].position) > 0) return false;
       node.name = original_.nodes[n].name;
+      node.open = original_.nodes[n].open;
     }
     design.network.nodes.push_back(node);
   }
