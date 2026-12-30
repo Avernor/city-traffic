@@ -60,6 +60,6 @@ The phone reports itself as "moto g86 power 5G", with the screen at 60 Hz.
 12,000 steps with 1,000 vehicles took 0.11 s in C++, with exactly the same result as on x86.
 
 - **Step, rush-hour test and 99% frame time:** within budget, for this simplified loop. With the factor of 4 that decision 0002 assumes for the full simulation, C++ would take about 0.04 ms a step and 0.4 s for 12,000 steps. GDScript would take about 19 s.
-- **95% frame time:** over the 16.7 ms budget in every run. No refresh was skipped: that would take about 33 ms, and the worst frame took 21.5 ms. A 60 Hz screen shows a frame every 16.67 ms, so normal timing variation breaks this limit. Whether to change the limit is with the Product Owner.
+- **95% frame time:** within budget. It was over the first limit of 16.7 ms in every run, but no refresh was skipped: that would take about 33 ms, and the worst frame took 21.5 ms. A 60 Hz screen shows a frame every 16.67 ms, so normal timing variation broke that limit. The Product Owner changed it to 25 ms on 2026-12-30, which counts skipped refreshes.
 - **Memory:** within budget, but graphics memory may not be included.
 - **Not shown:** spare capacity. The screen stayed at 60 Hz, so the uncapped runs could not go faster.

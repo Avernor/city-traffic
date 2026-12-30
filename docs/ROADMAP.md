@@ -26,7 +26,7 @@ Reference phone: Motorola moto g86 power 5G, with a [Dimensity 7300, 8 or 12 GB 
 | :- | :- |
 | Vehicles | 1,000 at once, 1,500 as a stretch |
 | Simulation step | 0.4 ms or less on average at 1,000 vehicles, which the rush-hour test needs |
-| Frame time | 95% within 16.7 ms, 99% within 33 ms, also in a jam |
+| Frame time | 95% within 25 ms (no skipped update on a 60 Hz screen), 99% within 33 ms, also in a jam |
 | Rush-hour test | 5 s or less for up to 12,000 steps |
 | Road editing | Preview within 50 ms, applied within 100 ms |
 | Memory | 300 MB or less |
