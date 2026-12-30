@@ -2,6 +2,7 @@ extends RefCounted
 # Everything around the roads that is only there to look at: meadows, houses, trees and the clouds at the edge.
 # Houses stand only where the core has a block, because the player learns from them where nothing can be built.
 
+const Landmarks := preload("res://landmarks.gd")
 const TALLEST := 12.0 # metres of shadow at most
 const BEYOND := 2600.0 # how far the land goes on
 const SUN := Vector2(0.5, 0.65) # length of a shadow for each metre of height
@@ -45,12 +46,14 @@ const PLACES := {
 	"crossing": {}}
 
 var look_of := TOWN # the place that is shown
+var level := "" # and its key, for the landmark
 var ground := MeshInstance2D.new()
 var fields := MeshInstance2D.new()
 var water := MeshInstance2D.new() # with its beaches
 var islands := MeshInstance2D.new() # in roundabouts
 var yards := MeshInstance2D.new() # and their shadows
 var houses := MeshInstance2D.new()
+var mill := MeshInstance2D.new() # the part of a landmark that turns
 var tree_shadows := MultiMeshInstance2D.new()
 var trees := MultiMeshInstance2D.new()
 var haze := MeshInstance2D.new()
@@ -89,6 +92,8 @@ func _init() -> void:
 	water.material = material(preload("res://water.gdshader"))
 	(water.material as ShaderMaterial).set_shader_parameter("noise", noise)
 	houses.material = material(preload("res://raised.gdshader"))
+	mill.material = houses.material
+	houses.add_child(mill)
 	var tree := preload("res://tree.gdshader")
 	trees.material = material(tree)
 	tree_shadows.material = material(tree)
@@ -103,7 +108,8 @@ static func material(shader: Shader) -> ShaderMaterial:
 
 
 # Before a map is opened: what kind of place it is.
-func choose(key: String) -> void:
+func choose(key: String, for_level := "") -> void:
+	level = for_level
 	look_of = TOWN.merged(PLACES.get(key, {}), true)
 
 
@@ -143,6 +149,9 @@ func flood(waters: Array) -> void:
 	colors.clear()
 	shores.clear()
 	var bands := [[7.0, SAND], [2.5, SAND.darkened(0.10)], [0.8, Color(1, 1, 1, 0.9)], [-0.8, Color("8fdcdc")], [-7.0, Color("6cc9d6")], [-18.0, Color("54b4cf")], [-38.0, Color("469fc4")]]
+	var ice: bool = look_of.falls == "snow"
+	if ice:
+		bands = [[7.0, Color("fbfdfe")], [2.5, Color("e4eef4")], [0.0, Color("b9d7e6")], [-1.5, Color("cfe7f2")], [-9.0, Color("dcf0f8")], [-30.0, Color("e7f6fb")]]
 	for i in bands.size():
 		for area: PackedVector2Array in waters:
 			for shape in Geometry2D.offset_polygon(area, bands[i][0], Geometry2D.JOIN_ROUND):
@@ -150,9 +159,30 @@ func flood(waters: Array) -> void:
 					shores.append(shape)
 				for k in Geometry2D.triangulate_polygon(shape):
 					points.append(shape[k])
-					heights.append(Vector2(1.0 if i > 2 else 0.0, 1.0 if i == 2 else 0.0))
+					heights.append(Vector2(1.0 if i > 2 else 0.0, 1.0 if i == 2 else 0.0) if not ice else Vector2.ZERO)
 					colors.append(bands[i][1])
+	if ice:
+		for area: PackedVector2Array in waters:
+			skaters(area)
 	water.mesh = mesh_of(points, heights, colors)
+
+
+# And the lines they leave.
+func skaters(area: PackedVector2Array) -> void:
+	var middle := Vector2.ZERO
+	for p in area:
+		middle += p / area.size()
+	for i in 34:
+		var at := middle.lerp(area[random.randi() % area.size()], sqrt(random.randf()) * 0.8)
+		var way := Vector2.from_angle(random.randf() * TAU)
+		if i % 2:
+			var line := way.orthogonal() * 0.35
+			var far := at + way * random.randf_range(8.0, 26.0)
+			fan(PackedVector2Array([at - line, far, at + line]), Color("ffffff"))
+		else:
+			fan(rounded(Rect2(at - Vector2(0.6, 0.4), Vector2(3.2, 3.2)), 1.6), Color(0.1, 0.2, 0.3, 0.25))
+			fan(rounded(Rect2(at - Vector2(1.5, 1.5), Vector2(3.0, 3.0)), 1.5), BRICK[random.randi() % BRICK.size()])
+	heights.resize(points.size())
 
 
 func in_water(at: Vector2) -> bool:
@@ -214,7 +244,12 @@ func build_blocks() -> void:
 	colors.clear()
 	shadows.clear()
 	ground_marks.clear()
+	var landmark := Landmarks.new(self)
+	var special := Landmarks.sites(level, blocks)
 	for block in blocks:
+		if block in special:
+			landmark.build(level, block)
+			continue
 		match look_of.buildings:
 			"sheds":
 				works(block)
@@ -231,6 +266,8 @@ func build_blocks() -> void:
 			var at := Vector2(along, float(side % 2)) if side < 2 else Vector2(float(side % 2), along)
 			tree(edge.position + edge.size * at, random.randf_range(1.1, 1.7))
 	houses.mesh = mesh_of(points, heights, colors)
+	mill.mesh = mesh_of(landmark.turning, landmark.turning_heights, landmark.turning_colors)
+	mill.position = landmark.axle
 
 
 func homes(block: Rect2) -> void:
@@ -563,6 +600,7 @@ func breathe(now: float) -> void:
 	(haze.material as ShaderMaterial).set_shader_parameter("now", now)
 	(trees.material as ShaderMaterial).set_shader_parameter("now", now)
 	(water.material as ShaderMaterial).set_shader_parameter("now", now)
+	mill.rotation = now * 0.7
 
 
 # The camera has moved.

@@ -142,6 +142,18 @@ static func find(key: String) -> Dictionary:
 	return {}
 
 
+# The name of its chapter, and the levels in that.
+static func chapter(key: String) -> Dictionary:
+	var out := {}
+	for level in ALL:
+		if level.has("chapter"):
+			if out.get("levels", []).has(key):
+				break
+			out = {"name": level.chapter, "levels": []}
+		out.levels.append(level.key)
+	return out
+
+
 # The level after this one, or an empty string.
 static func after(key: String) -> String:
 	for i in ALL.size() - 1:

@@ -150,7 +150,7 @@ func show_roads() -> void:
 			(some.material as ShaderMaterial).set_shader_parameter("night", 1.0 if scenery.look_of.dark else 0.0)
 		weather.fall(scenery.look_of.falls if detail < 1 else "")
 		for some: Life in [boats, birds]:
-			some.settle(land, core.waters())
+			some.settle(land, core.waters() if scenery.look_of.falls != "snow" else [])
 	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
