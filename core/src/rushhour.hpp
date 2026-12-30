@@ -28,6 +28,14 @@ struct RushHourResult {
 // to the roads can touch them. The original must connect every route itself.
 RushHourResult rushHourTest(const Scenario& original, const Network& design, double step = 0.2);
 
+// Whether a test that is run by hand, such as one that is being shown, can end: no measured trip is on the
+// way, or time is up. rushHourTest asks once a minute. Give Traffic kRushHourEnd as its demandEnd.
+bool rushHourOver(const Traffic& traffic);
+
+// How jammed the roads are at this moment: the percentage of full speed that all cars together are missing,
+// including those waiting outside the map. Averaged over time, it comes close to the congestion of a test.
+double congestionNow(const Traffic& traffic, const Network& network);
+
 // The verdict on a simulation as it stands. Trips that have not arrived count as if they arrived now.
 RushHourResult judge(const Scenario& original, const Traffic& traffic);
 

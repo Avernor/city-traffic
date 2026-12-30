@@ -7,9 +7,9 @@
 
 namespace traffic {
 
-// Money, for each metre. Provisional until the prototype scenario is balanced (milestone 6).
+// Money, for each metre. Balanced on scenarios/junction.txt (docs/tasks/TASK-007-first-playable-junction.md).
 constexpr double kRoadCost = 1000, kSecondLaneCost = 600;  // A new road, with one or two lanes each way.
-constexpr double kWidenCost = 700, kNarrowCost = 100, kDemolishCost = 100;
+constexpr double kWidenCost = 500, kNarrowCost = 100, kDemolishCost = 100;
 constexpr double kSignalCost = 50000;  // For each junction.
 
 constexpr double kNewRoadSpeed = 50 / 3.6;
@@ -73,6 +73,7 @@ class Editor {
   bool swap(std::vector<Design>& from, std::vector<Design>& to);
 
   Network original_;
+  std::vector<Block> blocks_;
   std::vector<bool> gates_;  // For each original node: its one road leads off the map.
   Design design_;
   std::vector<Design> undone_, redone_;  // Without the derived parts of the networks.

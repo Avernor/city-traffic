@@ -47,6 +47,14 @@ void rejectsBadScenarios() {
         "node d - 0",
         "node d 1234567890123456 0",
         "node d 0 0 lights",
+        "budget 3 2",
+        "budget 3 2 1 1",
+        "budget 2 3 1",
+        "budget 3 2 0",
+        "budget 3 x 2 1",
+        "block 0 0 10",
+        "block 10 0 0 10",
+        "block 0 10 10 10",
         "road a a lanes 1 speed 50",
         "road a z lanes 1 speed 50",
         "road a b lanes 3 speed 50",
@@ -586,6 +594,29 @@ void honestDesignsWinAndCheatsFail(const std::string& folder) {
   CHECK(unfair.onTarget && unfair.everyoneArrived && !unfair.delaysFair && !unfair.won());
 }
 
+// What the app shows between tests must agree with them, and a test run in small pieces with one in a whole.
+void congestionOfTheMoment() {
+  const std::string cross =
+      "node w -400 0\nnode e 400 0\nnode n 0 -400\nnode s 0 400\nnode c 0 0 signal\n"
+      "road w c lanes 1 speed 50\nroad c e lanes 1 speed 50\nroad n c lanes 1 speed 50\nroad c s lanes 1 "
+      "speed 50\n";
+  Scenario s = parse(cross + "demand w e 200\ndemand s n 200\ntarget 99\ndelay-limit 3600\n");
+  Traffic t(s, 0.2, kRushHourEnd);
+  CHECK(congestionNow(t, s.network) == 0 && !rushHourOver(t));
+  double sum = 0;
+  int count = 0;
+  for (int steps = 0; steps % 300 || !rushHourOver(t); steps += 20) {
+    t.run(20);
+    if (t.time() > kMeasureFrom && t.time() <= kMeasureUntil) sum += congestionNow(t, s.network), count++;
+  }
+  const RushHourResult pieces = judge(s, t), whole = rushHourTest(s, s.network);
+  CHECK(pieces.congestion == whole.congestion && pieces.arrived == whole.arrived && whole.won());
+  checkBetween("average of the moments, less the test", sum / count - whole.congestion, -5, 5);
+  for (int link = 0; link < 8; link++) t.setBlocked(link, true);
+  t.run(3000);
+  CHECK(congestionNow(t, s.network) > 90);
+}
+
 // Cutting off traffic that no "required" line mentions, and roads that lock up for good.
 void otherWaysToFail() {
   Scenario s = parse(kTee + "demand w e 60\ndemand s e 60\nrequired w e\ntarget 99\ndelay-limit 3600\n");
@@ -627,9 +658,8 @@ struct Expected {
   const char* checksum;
 };
 const Expected kExpected[] = {
-    {"crossing.txt", 0.2, "2097640bfd0c4d54"},
-    {"town.txt", 0.2, "7b692b723de910c1"},
-    {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
+    {"crossing.txt", 0.2, "2097640bfd0c4d54"}, {"town.txt", 0.2, "7b692b723de910c1"},
+    {"junction.txt", 0.2, "be06644b61c43610"}, {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
     {"town.txt", 0.5, "74dd8cc18162211e"},
 };
 
@@ -682,11 +712,13 @@ int main(int argc, char** argv) {
              {"gridlock is reported", ringGridlockIsReported},
              {"same input, same result", repeatable},
              {"congestion formula", congestionFormula},
+             {"congestion of the moment", congestionOfTheMoment},
              {"other ways to fail the rush-hour test", otherWaysToFail}};
     for (const Test& test : editingTests()) tests.push_back(test);
   } else if (mode == "integration" && argc == 3) {
     tests = {{"scenario files", [&] { scenarioFiles(argv[2]); }},
-             {"honest designs win, cheats fail", [&] { honestDesignsWinAndCheatsFail(argv[2]); }}};
+             {"honest designs win, cheats fail", [&] { honestDesignsWinAndCheatsFail(argv[2]); }},
+             {"the first level", [&] { firstLevel(argv[2]); }}};
   } else {
     std::printf("usage: traffic_tests unit [NAME] | integration SCENARIO_FOLDER\n");
     return 2;
