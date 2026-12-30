@@ -59,3 +59,9 @@ Pull requests, recorded results.
 ## Second look at the fixes
 
 An independent reviewer looked at the fixes above and found six problems. Two are fixed in the same pull request: forbidding left turns at a junction could still crash the game when a car was only just leaving the junction before it (a new test fails without the fix), and a level checker that crashed counted as a pass. Four are open and belong to the levels that follow: the level "canal" is won untouched with its own seed, which the check does not see; the check leaves out the first six levels; a saved design is accepted although speed limits, lights, buildings or water of its level have changed; and two fixes have no test that notices when they are gone.
+
+## Second round, after the playtest of 0.6
+- **Done:** one-way roads in level 4 ("morning", one tap: 83% to 18%), square, neon and wrongway rebuilt around them. Houses for sale (decision 0005, point 9). airport, school, stadium, container, border, pass, ribbon, games and riverside rebuilt. Stored designs without useless lines, cheaper wins, budgets set again. 59 levels.
+- **Checked:** the level check (59 levels, 0 problems), unit tests, both app tests. The roads that the playtest was refused in ladder, ferry, hospital, promenade and beltway can now be built.
+- **Open:** the search for cheaper wins has not run since houses are for sale, so Hard may be too generous again. Downtown and games need one bold project that wins; alternating one-way streets bring downtown from the jam to 52% (goal 45%) for $480,000, which is the best lead. In capital, closing the outer ring and widening it wins for $1,662,000. noleft, priority and alleys are all won by one no-left sign. Second goals, such as winning without a new road, are an idea and not decided.
+- **Unverified:** everything on a phone.
