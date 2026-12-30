@@ -42,10 +42,11 @@ func say(text: String, color := UI.INK) -> void:
 	lines.add_child(UI.label(text, 24, color))
 
 
-func open() -> void:
+# aside: at the left, so that the map can be seen.
+func open(aside := false) -> void:
 	show()
 	reset_size()
-	set_anchors_and_offsets_preset(PRESET_CENTER)
+	set_anchors_and_offsets_preset(PRESET_CENTER_LEFT if aside else PRESET_CENTER, PRESET_MODE_MINSIZE, 24)
 	UI.pop(self)
 	# One line after the other.
 	for i in lines.get_child_count():
@@ -59,17 +60,17 @@ func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, sta
 	clear(what.get("title", ""), false)
 	var story := UI.label(what.get("story", ""), 24)
 	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	story.custom_minimum_size.x = 660
+	story.custom_minimum_size.x = 500
 	lines.add_child(story)
-	say("Goal: congestion at %d%% or less in the rush-hour test." % target)
+	say("Goal: %d%% congestion or less at rush hour." % target)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
-	say("Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get. Choose your budget:")
+	say("Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")
 	for i in budgets.size():
 		var button := UI.button("%s\n%s" % [DIFFICULTIES[i], Tools.money(budgets[i])], chosen.emit.bind(i), "", PAINTS[i])
-		button.custom_minimum_size = Vector2(190, 96)
+		button.custom_minimum_size = Vector2(158, 96)
 		buttons.add_child(button)
-	open()
+	open(true)
 
 
 func refuse(problem: String) -> void:
