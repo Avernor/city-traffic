@@ -79,6 +79,7 @@ var still := false: # nothing moves by itself, so that a paused game need not be
 		still = on
 		weather.visible = not on and weather.emitting # even particles that stand still would be drawn again
 var locked := false # while a card stands beside the map
+var card := 0.0 # where the card ends that it is locked beside
 var wind := 0.0 # seconds
 var detail := 0 # what is left out to keep up, see Scenery.simplify
 var slow := 0 # frames that came late, of the last WATCHED
@@ -434,13 +435,18 @@ func look(all := false) -> void:
 		return
 	farthest = whole_map()
 	drop_fingers()
+	if locked:
+		look_beside(card)
+		return
 	var zoom := farthest if all else maxf(farthest, opening)
 	place(zoom, size / 2 - (bounds.get_center() if all else main_junction()) * zoom)
 
 
-# Shows all of it in a part of the screen, beside a card.
-func look_beside(free: Rect2) -> void:
+# Shows all of it to the right of a card that ends at `right`.
+func look_beside(right: float) -> void:
 	stop()
+	card = right
+	var free := Rect2(right, 0, size.x - right, size.y)
 	var zoom := minf(free.size.x / bounds.size.x, free.size.y / bounds.size.y) * 0.92
 	show_at(zoom, free.get_center() - bounds.get_center() * zoom, true)
 
