@@ -127,7 +127,7 @@ func _ready() -> void:
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
 	level.jam.connect(show_jam)
-	level.next.connect(func() -> void: Clouds.over(self, open.bind(Levels.after(key)), map.scenery.noise))
+	level.next.connect(go_on)
 	panel.add_child(level)
 	panel.add_child(menu)
 	list.hide()
@@ -185,6 +185,16 @@ func show_list() -> void:
 	was_paused = paused
 	set_paused(true)
 	show_status() # and so the sound of the traffic
+
+
+# After a win: to the next level, or to all of them after the last one.
+func go_on() -> void:
+	var following := Levels.after(key)
+	if following:
+		Clouds.over(self, open.bind(following), map.scenery.noise)
+	else:
+		back_to_work()
+		show_list()
 
 
 func close_list() -> void:
@@ -428,7 +438,7 @@ func fly_by() -> void:
 # What the change did, once its twelve minutes are over.
 func tell_change() -> void:
 	var now := map.core.congestion_now()
-	var at := gauge.get_global_rect().get_center() + Vector2(190, 130)
+	var at := gauge.get_global_rect().get_center() + Vector2(190, 175)
 	if map.core.routes_cut_off(): # and so there is less traffic, but the test would be refused
 		Effects.price(self, at, cut_off_routes(), UI.BAD, 1.5)
 	elif map.core.cost() > budgets[difficulty]:

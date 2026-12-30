@@ -114,8 +114,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
 	buttons.add_child(UI.button("Change the roads", closed.emit, "build"))
-	if result.won and has_next:
-		buttons.add_child(UI.button("Next level", next.emit, "play", UI.YELLOW))
+	if result.won:
+		buttons.add_child(UI.button("Next level" if has_next else "All levels", next.emit, "play", UI.YELLOW))
 	Feel.play("win" if result.won else "lose")
 	Feel.buzz(120 if result.won else 40, 0.7)
 	open()

@@ -294,5 +294,8 @@ func levels() -> void:
 	app.press_test()
 	app.back_to_work()
 	check("nobody is glad about a lost test", app.map.relief.is_empty())
+	app.key = Levels.ALL[-1].key
+	app.go_on()
+	check("after the last level come all levels", app.list.visible and app.test_steps < 0)
 	app.queue_free()
 	await process_frame
