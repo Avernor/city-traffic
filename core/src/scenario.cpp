@@ -218,6 +218,8 @@ std::string Scenario::load(std::string_view text) {
     if (!problem.empty()) return "line " + std::to_string(lineNumber) + ": " + problem;
   }
   if (!versioned) return "expected \"traffic-scenario 1\" first";
+  for (const Demand& d : demand) network.nodes[d.from].open = network.nodes[d.to].open = true;
+  for (const Route& r : required) network.nodes[r.from].open = network.nodes[r.to].open = true;
   if (std::string problem = network.build(); !problem.empty()) return problem;
   auto notGate = [&](int node) { return network.roadCount(node) != 1; };
   for (const Demand& d : demand)

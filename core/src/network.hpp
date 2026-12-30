@@ -25,8 +25,11 @@ struct Node {
   std::string name;
   Vec2 position;
   Control control = Control::kGiveWay;
-  Vec2 favoured;        // The roads that point this way, or the opposite way, get a longer green. Zero: none.
+  // The roads that point this way, or the opposite way, get a longer green, or priority without a signal.
+  // Zero: none.
+  Vec2 favoured;
   bool noLeft = false;  // Nobody may turn left here.
+  bool open = false;    // Leads off the map. Any other road that ends without a junction carries nobody.
 };
 
 enum class Flow { kTwoWay, kForward, kBackward };  // Forward: only from a to b.

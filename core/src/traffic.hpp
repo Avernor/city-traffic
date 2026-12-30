@@ -56,6 +56,10 @@ class Traffic {
   // Vehicles have blocked each other in a closed ring for at least a minute.
   bool gridlocked() const { return ringSince_ >= 0 && time() - ringSince_ >= 60; }
 
+  // How slow the cars on a link are, averaged over about a minute: 0 at full speed or empty, 1 at a
+  // standstill.
+  double slowness(int link) const;
+
   Light light(int turn) const;  // Green at a give-way junction.
   const std::vector<Vehicle>& vehicles() const { return vehicles_; }
   const std::vector<Trip>& trips() const { return trips_; }
