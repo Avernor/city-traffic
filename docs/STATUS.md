@@ -8,7 +8,7 @@ Snapshot of 2026-12-30.
 - Milestone 1, the phone trials, is done: [results](tasks/TASK-003-phone-trials.md). Its trial app is replaced.
 - The traffic core of milestone 2 is in [core/](../core/README.md). It is done: [results](tasks/TASK-002-traffic-core.md).
 - Milestone 3, the congestion formula and the rush-hour test, is in the core too: [results](tasks/TASK-004-rush-hour-test.md). The app does not show it yet.
-- Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. Open: the Product Owner's opinion of the traffic: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
+- Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. The Product Owner accepted it: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
 - Milestone 5: roads can be changed in the app with four tools, cost, undo and redo, while the traffic runs. Open: the trial on the reference phone: [TASK-006](tasks/TASK-006-road-editing.md).
 
 ## Verification

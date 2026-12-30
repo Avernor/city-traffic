@@ -1,6 +1,6 @@
 ---
 id: TASK-005
-status: blocked
+status: done
 owner: thread "Show real traffic on phone"
 ---
 # TASK-005: Traffic on screen
@@ -42,7 +42,7 @@ Milestones 1 and 2 (done). The Product Owner runs the test on the phone.
 - [x] Moving, zooming, pause, speeds and map choice work by touch (headless test)
 - [x] The app installs and starts on the reference phone
 - [x] There, 1,000 real vehicles stay within the frame, step and memory budgets of [ROADMAP.md](../ROADMAP.md), and the checksum equals the PC's
-- [ ] The Product Owner finds the traffic believable and readable, or says what is not
+- [x] The Product Owner finds the traffic believable and readable, or says what is not
 
 ## Verification
 `node scripts/verify.mjs`, an independent review of the diff, and readings from the phone. Results from a PC do not count for the phone criteria.
@@ -51,8 +51,8 @@ Milestones 1 and 2 (done). The Product Owner runs the test on the phone.
 Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
-Review: PASSED on 6a786d1, by an agent that did not write it. A first review of 177ede0 asked for changes.
-Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. The phone test passed. PARTIAL: the Product Owner's opinion. In 0.1 everything seemed to move smoothly, but it was too far away to see well. In 0.1.1 maps open closer, at a junction. That version also fixes cars and lights that stayed hidden after a change of map; seen in rendered pictures, because the headless tests cannot see it.
+Review: PASSED on 6a786d1, by an agent that did not write it. A first review of 177ede0 asked for changes. The small changes of 0.1.1 had no separate review.
+Verification: PASSED. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. The phone test passed. The Product Owner's opinion: in 0.1 everything seemed to move smoothly, but it was too far away to see well. In 0.1.1 maps open closer, at a junction, and that was fine. That version also fixes cars and lights that stayed hidden after a change of map; seen in rendered pictures, because the headless tests cannot see it.
 
 ### Phone test, 2026-12-30, app 0.1
 Run by the Product Owner on the reference phone, a moto g86 power 5G with its screen at 60 Hz. Everything is within budget.
