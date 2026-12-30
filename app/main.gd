@@ -21,6 +21,8 @@ const HEAD_START := 1500 # steps: five minutes, so that a map does not open empt
 const JAM_START := 3000 # ten minutes for a level, so that its jam is there
 const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the queues
 const TEST_PACE := 20 # steps in a sixtieth of a second, once it is at full speed: the rush-hour test takes 8 to 12 s to watch
+const LAPSE := 3600 # steps: twelve minutes that fly by after a change. A jam needs that long to dissolve, and at normal speed nobody would see it
+const LAPSE_PACE := 12 # steps in a sixtieth of a second, at most
 const CLOSE := 0.75 # of the goal: from here on, drums
 const DAWN := Color(1.0, 0.80, 0.70) # the light in which the rush hour begins
 const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether it can end
@@ -40,6 +42,8 @@ var budgets := PackedFloat64Array() # empty in free play
 var difficulty := 1
 var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
+var lapse := 0 # steps still to fly by
+var lapse_from := 0.0 # congestion before the change
 var worst := {} # congestion, and the place of the slowest road at that moment of the test
 var next_drum := 0.0 # seconds
 var last_result := -1.0 # congestion in the last test on this map
@@ -241,6 +245,7 @@ func open(which: String) -> void:
 
 # From empty roads.
 func start_traffic() -> void:
+	lapse = 0
 	pause_button.show()
 	speed_button.show()
 	test_button.text = "Rush-hour test"
@@ -305,6 +310,7 @@ func press_test() -> void:
 		level.refuse(problem)
 		return
 	test_steps = 0
+	lapse = 0
 	worst = {}
 	map.fly(map.farthest, map.bounds.get_center(), 1.2) # to see all of it
 	set_paused(false)
@@ -384,7 +390,35 @@ func drum(delta: float) -> void:
 func show_change() -> void:
 	Progress.keep_roads(key, map.core.save(), difficulty)
 	clock = 0.0
+	if budgets:
+		if lapse == 0:
+			lapse_from = map.core.congestion_now()
+		lapse = LAPSE
 	show_status()
+
+
+# Slow at first and at the end, so that the eye can follow.
+func fly_by() -> void:
+	@warning_ignore("integer_division")
+	var steps := mini(clampi(1 + mini(LAPSE - lapse, lapse) / 40, 1, LAPSE_PACE), lapse)
+	map.core.run(steps)
+	lapse -= steps
+
+
+# What the change did, once its twelve minutes are over.
+func tell_change() -> void:
+	var now := map.core.congestion_now()
+	var at := gauge.get_global_rect().get_center() + Vector2(190, 130)
+	if now <= map.core.target():
+		Effects.price(self, at, "Ready for the test!", UI.GOOD, 1.5)
+		UI.pop(test_button)
+	elif now < lapse_from - 3.0:
+		Effects.price(self, at, "%d%% less congestion" % roundi(lapse_from - now), UI.GOOD, 1.5)
+		Feel.play("relief")
+	elif now > lapse_from + 3.0:
+		Effects.price(self, at, "%d%% more congestion" % roundi(now - lapse_from), UI.BAD, 1.5)
+	else: # the test may still go well, because it starts with empty roads
+		Effects.price(self, at, "The old jam is still there", UI.INK, 1.5)
 
 
 func _process(delta: float) -> void:
@@ -399,6 +433,15 @@ func _process(delta: float) -> void:
 			map.show_cars(1.0)
 			show_status()
 			drum(delta)
+		return
+	if lapse and not tools.working and not tools.plan: # time does not fly while the player plans a road
+		for i in clampi(roundi(delta * 60.0), 1, 3):
+			fly_by()
+		map.show_step()
+		map.show_cars(1.0)
+		show_status()
+		if lapse == 0:
+			tell_change()
 		return
 	map.keep_up(delta)
 	clock += minf(delta, 0.1) * speed / STEP
@@ -457,6 +500,9 @@ func show_level_status() -> void:
 	status.text = "%s left of %s (%s)" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
 			else "%s over the budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
 	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if lapse:
+		@warning_ignore("integer_division")
+		status.text += "\nTime flies: %d minutes later" % ((LAPSE - lapse) / 300)
 	if core.waiting():
 		status.text += "\n%d %s waiting outside the map" % [core.waiting(), "car is" if core.waiting() == 1 else "cars are"]
 	if core.routes_cut_off():
