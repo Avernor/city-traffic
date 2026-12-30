@@ -20,8 +20,8 @@ Decision [0002](../decisions/0002-engine-and-language.md) rests on server measur
 Real traffic, junction rules, costs, art. Trial code is thrown away or rewritten; only the build setup is kept.
 
 ## Constraints
-- Landscape is provisional until the Product Owner confirms it.
-- Native code supports 16 KB memory pages. No secrets or signing keys in the repository, which is public.
+- Landscape only.
+- Native code supports 16 KB memory pages. No secrets or signing keys in the repository.
 
 ## Dependencies
 Decision 0002 (approved). The Product Owner's phone, and the Product Owner to install and try the app. Independent of TASK-002.

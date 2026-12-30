@@ -4,6 +4,7 @@
 - An original mobile puzzle game about traffic engineering, not city building.
 - The player gets a congested road network and a limited budget, and redesigns the roads until congestion stays below a target.
 - Several different solutions must work in every scenario. Nothing is scripted around one answer.
+- Landscape orientation.
 - Android first. An iOS release stays possible.
 - Easy, Normal and Hard change only the budget. Demand, network and target stay the same.
 - Congestion comes from simulated vehicles, never from scripted animation.
@@ -24,6 +25,5 @@
 Scenario editor, challenges, replays, medals, sandbox, trucks, curved roads, bridges, tunnels, roundabout tool and custom signal timing. The order in which they may arrive is in [ROADMAP.md](ROADMAP.md).
 
 ## Open questions (Product Owner decides)
-1. Landscape or portrait? Landscape is recommended.
-2. Which Android phone is the reference device?
-3. Business model.
+1. Which Android phone is the reference device?
+2. Business model.
