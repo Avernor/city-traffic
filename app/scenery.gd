@@ -155,7 +155,7 @@ func plant_islands(rounds: Array) -> void:
 	points.clear()
 	colors.clear()
 	for ring: Dictionary in rounds:
-		var r: float = ring.radius - 3.4
+		var r: float = ring.radius - 2.9
 		for band: Array in [[r, Color("b9b5a7")], [r - 0.7, PATH], [r - 2.0, look_of.grass[0]], [r * 0.55, look_of.grass[2]]]:
 			if band[0] > 0.5:
 				fan(disc(ring.centre, band[0]), band[1])

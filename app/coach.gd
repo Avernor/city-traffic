@@ -39,6 +39,7 @@ func _ready() -> void:
 	skip.add_theme_font_size_override("font_size", 19)
 	row.add_child(skip)
 	bubble.add_child(row)
+	bubble.hide()
 	add_child(bubble)
 	app.map.shields.append(bubble)
 
