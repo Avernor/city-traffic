@@ -104,7 +104,7 @@ func show_roads() -> void:
 	draw_roads()
 	if standing.is_empty(): # another map
 		scenery.build(core, bounds)
-	scenery.plant_islands(core.call("roundabouts") if core.has_method("roundabouts") else [])
+	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
 	effects.leaves(cleared.gone)
@@ -161,15 +161,9 @@ func draw_bubbles() -> void:
 
 # What there is to know about a road to draw it.
 static func road_of(traffic: TrafficCore, i: int) -> Dictionary:
-	var lanes := traffic.road_lanes(i)
-	var road := {"line": traffic.road_line(i), "lanes": 2 * lanes, "half": lanes * Strips.LANE, "flow": 0, "height": 0}
-	if traffic.has_method("road_flow"):
-		road.flow = traffic.call("road_flow", i)
-		road.height = traffic.call("road_height", i)
-		road.half = float(traffic.call("road_width", i)) / 2.0
-		if road.flow:
-			road.lanes = lanes
-	return road
+	var flow := traffic.road_flow(i)
+	return {"line": traffic.road_line(i), "lanes": traffic.road_lanes(i) * (1 if flow else 2), "half": traffic.road_width(i) / 2.0,
+		"flow": flow, "height": traffic.road_height(i)}
 
 
 func draw_roads() -> void:
@@ -178,13 +172,22 @@ func draw_roads() -> void:
 	var below := Strips.new()
 	bounds = Rect2(core.road_line(0)[0], Vector2.ZERO)
 	var all: Array[Dictionary] = []
+	var ring := 0.0 # half the width of the roads in roundabouts
 	for i in core.road_count():
 		var road := road_of(core, i)
 		for p: Vector2 in road.line:
 			bounds = bounds.expand(p)
+		if core.road_ring(i): # a true circle takes the place of its pieces
+			ring = road.half
+			continue
 		road.line = Strips.fading(road.line, core.road_open(i, 0), core.road_open(i, 1))
 		road.clear = [0 if core.road_open(i, 0) else -1, road.line.size() - 1 if core.road_open(i, 1) else -1]
 		all.append(road)
+	for place: Dictionary in core.roundabouts():
+		var circle := PackedVector2Array()
+		for i in 49: # against the clock
+			circle.append(place.centre + Vector2.from_angle(-i * TAU / 48.0) * place.radius)
+		all.append({"line": circle, "lanes": 1, "half": ring, "flow": 1, "height": 0})
 	for road in all:
 		if road.height > 0:
 			above.shadow(road)
@@ -213,7 +216,7 @@ class Strips:
 	const MARGIN := 2.6 # beyond the asphalt: the pavement and a soft edge
 	const FADE := 25.0 # as long as the cars take to appear
 	const DECK := 6.0 # metres: height of a bridge
-	const RAMP := 28.0
+	const RAMP := 20.0
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var rooms := PackedFloat32Array()

@@ -121,7 +121,7 @@ func build(core: TrafficCore, bounds: Rect2) -> void:
 	for i in 4:
 		(trees.material as ShaderMaterial).set_shader_parameter(["dark_a", "light_a", "dark_b", "light_b"][i], look_of.green[i])
 	build_blocks()
-	flood(core.call("waters") if core.has_method("waters") else [])
+	flood(core.waters())
 	plough(bounds)
 	plant(bounds)
 	build_yards()
@@ -155,13 +155,13 @@ func plant_islands(rounds: Array) -> void:
 	points.clear()
 	colors.clear()
 	for ring: Dictionary in rounds:
-		var r: float = ring.radius - 4.2
+		var r: float = ring.radius - 3.4
 		for band: Array in [[r, Color("b9b5a7")], [r - 0.7, PATH], [r - 2.0, look_of.grass[0]], [r * 0.55, look_of.grass[2]]]:
 			if band[0] > 0.5:
 				fan(disc(ring.centre, band[0]), band[1])
 		for i in 12: # flowers
 			var at: Vector2 = ring.centre + Vector2.from_angle(i * TAU / 12.0) * r * 0.62
-			fan(disc(at, 0.55), [Color("ed6a5a"), Color("ffc531"), Color("fbf7ee")][i % 3])
+			fan(disc(at, 0.8), [Color("ed6a5a"), Color("ffc531"), Color("fbf7ee")][i % 3])
 	islands.mesh = mesh_of(points, PackedVector2Array(), colors)
 
 

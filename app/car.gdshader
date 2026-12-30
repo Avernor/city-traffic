@@ -18,7 +18,6 @@ void vertex() {
 	data = COLOR;
 	int level = int(data.a / 2.0);
 	data.a -= 2.0 * float(level);
-	if (level == 2) data.a *= 0.35;
 	p = sign(VERTEX) * (vec2(2.25, 1.0) + ROOM);
 	VERTEX = p / vec2(4.5, 2.0);
 	vec2 ahead = normalize(MODEL_MATRIX[0].xy);

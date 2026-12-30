@@ -11,7 +11,7 @@ const vec3 PAINT = vec3(0.97, 0.97, 0.94);
 const vec3 YELLOW = vec3(1.0, 0.80, 0.30);
 const vec3 RAIL = vec3(0.98, 0.97, 0.93);
 const float LANE = 3.5;
-const float MOUTH = 14.0; // metres of a tunnel road before it goes under
+const float MOUTH = 16.0; // metres of a tunnel road before it goes under
 
 varying vec4 kind;
 varying flat vec2 room;
