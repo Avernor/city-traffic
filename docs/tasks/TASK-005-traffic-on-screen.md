@@ -1,6 +1,6 @@
 ---
 id: TASK-005
-status: in-progress
+status: review
 owner: thread "Show real traffic on phone"
 ---
 # TASK-005: Traffic on screen
@@ -36,10 +36,10 @@ Milestones 1 and 2 (done). The Product Owner runs the test on the phone.
 `ponytail`, `rtk`, `godot-gdscript`, `godot-gdscript-headless-testing`, `godot-export`, `performance-optimization`.
 
 ## Acceptance criteria
-- [ ] In the app, the core gives the same checksum as the command-line core built from the same commit (headless test)
-- [ ] No drawn vehicle jumps: between two steps, none moves sideways or forward more than its speed explains (headless test)
-- [ ] The light drawn for every turn is the light the core reports (headless test)
-- [ ] Moving, zooming, pause, speeds and map choice work by touch (headless test)
+- [x] In the app, the core gives the same checksum as the command-line core built from the same commit (headless test)
+- [x] No drawn vehicle jumps: between two steps, none moves sideways or forward more than its speed explains (headless test)
+- [x] The light drawn for every turn is the light the core reports (headless test)
+- [x] Moving, zooming, pause, speeds and map choice work by touch (headless test)
 - [ ] The app installs and starts on the reference phone
 - [ ] There, 1,000 real vehicles stay within the frame, step and memory budgets of [ROADMAP.md](../ROADMAP.md), and the checksum equals the PC's
 - [ ] The Product Owner finds the traffic believable and readable, or says what is not
@@ -51,5 +51,5 @@ Milestones 1 and 2 (done). The Product Owner runs the test on the phone.
 Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
-Review: pending
-Verification: pending
+Review: PASSED on 6a786d1, by an agent that did not write it. A first review of 177ede0 asked for changes.
+Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. UNVERIFIED until the phone readings: the last three criteria.
