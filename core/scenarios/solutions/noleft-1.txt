@@ -1,0 +1,3 @@
+# $27k, 42%
+junction 0 0 lights no-left
+lanes 170 -93 one-way 2 north

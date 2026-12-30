@@ -1,0 +1,46 @@
+traffic-scenario 1
+# Six roads, one tree. Everything meets at the old oak. It was fine with horses.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights
+budget 600000 350000 220000
+
+node oak 0 0 signal
+node windmill -360 -120
+node orchard -360 130
+node brook 0 320
+node smithy 360 120
+node inn 360 -130
+node church 0 -320
+
+road windmill oak lanes 1 speed 50
+road orchard oak lanes 1 speed 50
+road brook oak lanes 1 speed 50
+road smithy oak lanes 1 speed 50
+road inn oak lanes 1 speed 50
+road church oak lanes 1 speed 50
+
+demand windmill smithy 130
+demand smithy windmill 130
+demand orchard inn 130
+demand inn orchard 130
+demand brook church 110
+demand church brook 110
+demand windmill brook 70
+demand brook windmill 70
+demand inn brook 70
+demand brook inn 70
+demand church smithy 70
+demand smithy church 70
+demand orchard church 70
+demand church orchard 70
+
+block -116 -242 -25 -168
+block 69 153 150 204
+block -308 -264 -238 -213
+block -321 190 -230 274
+block 239 182 290 258
+block -295 -45 -213 30
+block 190 -235 245 -157
+block -158 224 -67 284

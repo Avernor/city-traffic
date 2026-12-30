@@ -1,0 +1,4 @@
+# $300k, 40%
+junction 17 -6 give-way
+build two-way 1 -164 56 0 320
+demolish -152 55

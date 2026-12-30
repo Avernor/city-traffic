@@ -1,0 +1,48 @@
+traffic-scenario 1
+# Green for whom?. The lights give everybody the same time. The harbour street has four times as many cars.
+seed 7
+target 45
+delay-limit 100
+tools lanes lights signs demolish
+budget 90000 40000 25000
+
+node harbour -420 0
+node city 420 0
+node a -120 0 signal
+node b 120 0 signal
+node school -120 -300
+node park -120 300
+node hill 120 -300
+node mill 120 300
+
+road harbour a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b city lanes 1 speed 50
+road school a lanes 1 speed 50
+road a park lanes 1 speed 50
+road hill b lanes 1 speed 50
+road b mill lanes 1 speed 50
+
+demand harbour city 598
+demand city harbour 552
+demand school park 103
+demand park school 103
+demand hill mill 103
+demand mill hill 103
+demand school city 34
+demand city school 34
+demand mill harbour 34
+demand harbour mill 34
+
+block -390 -52 -150 -6
+block -390 6 -150 52
+block -102 -52 102 -6
+block -102 6 102 52
+block 150 -52 390 -6
+block 150 6 390 52
+block -388 86 -300 184
+block -359 -259 -303 -189
+block 164 -266 215 -175
+block 150 -157 246 -106
+block 179 58 230 134
+block 254 100 310 161
