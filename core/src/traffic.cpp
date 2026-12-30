@@ -243,21 +243,17 @@ void Traffic::changeLane(int id) {
   const auto place = std::find_if(to.begin(), to.end(), [&](int o) { return vehicles_[o].x <= me.x; });
   const double limit = forced ? kForcedBraking : kSafeBraking;
   const double line = toLine(me);
-  bool room = true;
   auto term = [&](int lane, const Vehicle* leader) {
     if (leader) return followTerm(me.v, leader->x - kVehicleLength - me.x, leader->v);
     double worst =
         !last && line < lookAhead(me.v) ? followTerm(me.v, line + kMinGap - kStopBeforeLine, 0) : 0;
-    visitDeparted(lane, -1, -line, [&](double gap, double speed) {
-      worst = std::max(worst, followTerm(me.v, gap, speed));
-      if (lane == other && gap < 1) room = false;
-    });
+    visitDeparted(lane, -1, -line,
+                  [&](double gap, double speed) { worst = std::max(worst, followTerm(me.v, gap, speed)); });
     return worst;
   };
   const Vehicle* newLeader = place == to.begin() ? nullptr : &vehicles_[*(place - 1)];
-  if (newLeader && newLeader->x - kVehicleLength - me.x < 1) return;
   const double newTerm = term(other, newLeader);
-  if (!room || newTerm > limit + kAcceleration) return;
+  if (newTerm > limit + kAcceleration) return;
 
   double followerLoss = 0;
   if (place != to.end() || !expected.empty()) {
@@ -267,7 +263,6 @@ void Traffic::changeLane(int id) {
                                  ? follower.x
                                  : along(follower, follower.turn) - network_.turns[follower.turn].path.length;
     const double gap = me.x - kVehicleLength - followerX;
-    if (gap < 1) return;
     const double after = followTerm(follower.v, gap, me.v);
     if (after > limit + kAcceleration) return;
     const double before =

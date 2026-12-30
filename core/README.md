@@ -42,6 +42,7 @@ required west east                              # Must always stay connected.
 ## Known limits
 - Lane changes happen in one step, without a sideways movement to draw.
 - Drivers start to deal with a junction only on the road that leads to it, so roads shorter than about 60 m between junctions slow traffic down.
+- A single driver first in line in the wrong lane, with no other way to go, waits for a gap beside them. Next to a steady stream that took up to 21 minutes in tests. Settle this before milestone 3 judges designs by delay.
 - Most drivers do not look for another way after they set off, so they wait behind a road closed with `setBlocked` until it opens.
 - With a 70 km/h main road, side-road drivers want a gap of 7.1 to 7.7 s instead of 6 to 7 s.
 - Roads that cross without a node do not notice each other.

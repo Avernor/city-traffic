@@ -1,6 +1,6 @@
 ---
 id: TASK-002
-status: review
+status: done
 owner: technical-lead
 ---
 # TASK-002: Traffic core without graphics
@@ -35,12 +35,12 @@ Decisions 0002 and 0003 (approved). `verify.config.json` and CI belong to the en
 `ponytail`, `rtk`, `find-skills`, `systematic-debugging`.
 
 ## Acceptance criteria
-- [ ] The traffic behaviour checks in [ROADMAP.md](../ROADMAP.md) pass as automated tests
-- [ ] The same scenario gives the same checksum twice, and on x86 and ARM
-- [ ] Every trip in an uncongested scenario arrives, and no vehicle disappears in any test
-- [ ] Vehicles never overlap in a lane, run a red light, or enter a junction they cannot leave
-- [ ] Congestion results at 0.1, 0.2 and 0.5 s steps are compared and recorded
-- [ ] Benchmark time per step is recorded for 500, 1,000 and 1,500 vehicles
+- [x] The traffic behaviour checks in [ROADMAP.md](../ROADMAP.md) pass as automated tests
+- [x] The same scenario gives the same checksum twice, and on x86 and ARM
+- [x] Every trip in an uncongested scenario arrives, and no vehicle disappears in any test
+- [x] Vehicles never overlap in a lane, run a red light, or enter a junction they cannot leave
+- [x] Congestion results at 0.1, 0.2 and 0.5 s steps are compared and recorded
+- [x] Benchmark time per step is recorded for 500, 1,000 and 1,500 vehicles
 
 ## Verification
 `node scripts/verify.mjs`, then an independent reviewer and a QA run on the actual branch.
@@ -49,8 +49,8 @@ Decisions 0002 and 0003 (approved). `verify.config.json` and CI belong to the en
 Pull request with the core, tests, runner and recorded benchmark.
 
 ## Results
-Review: pending
-Verification: pending
+Review: PASSED on cbd3db7, after a first review of bf32682 failed it. The small changes after cbd3db7 are the ones that review asked for.
+Verification: PASSED. `verify` on Linux, and CI on x86, ARM and Windows. Godot tests of `app/` are UNVERIFIED there.
 
 Measured on 2026-12-30 with `traffic_bench` on one server (Xeon 2.3 GHz, one thread), whose speed varied by up to 60% between runs. The core has not run on a phone yet. The trial loop of [TASK-003](TASK-003-phone-trials.md) took about twice as long on the reference phone as on a server.
 
@@ -77,4 +77,4 @@ Congestion with the formula of decision 0004, average of five demand seeds:
 - A green light discharges 1,618 to 1,842 vehicles an hour per lane, depending on the step (1,649 at 0.2 s).
 - Side-road drivers accept gaps from 6.1 s (turning right) and 6.9 s (turning left) with a 50 km/h main road.
 
-The first review and QA run (commit bf32682) failed it: a fork with both front cars in the wrong lane jammed for good, cars overlapped after some lane changes, red lights were run at 90 km/h, and cars stopped instantly on very short entry roads. Each fault now has a test.
+The first review and QA run (commit bf32682) failed it: a fork with both front cars in the wrong lane jammed for good, cars overlapped after some lane changes, red lights were run at 90 km/h, and cars stopped instantly on very short entry roads. Each fault now has a test. Still open: [known limits](../../core/README.md).

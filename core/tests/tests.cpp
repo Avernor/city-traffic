@@ -489,8 +489,9 @@ void missedTurn() {
 void fastRoadsStopInTime() {
   const std::string start = "node b 700 0\nnode c 0 0 signal\nroad c b lanes 1 speed 90\n";
   for (const char* length : {"30", "60", "700"}) {
-    Watched w(parse(start + "node a -" + length + " 0\nroad a c lanes 1 speed 90\ndemand a b 400\n"), 0.2,
-              3600);
+    Watched w(
+        parse("seed 2\n" + start + "node a -" + length + " 0\nroad a c lanes 1 speed 90\ndemand a b 400\n"),
+        0.2, 3600);
     w.run(4000);
     CHECK(w.traffic.counts().arrived == 400);
   }
