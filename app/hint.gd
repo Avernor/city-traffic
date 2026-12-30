@@ -13,6 +13,7 @@ static var steps: Array[Dictionary] = [] # the lines of the design, each with th
 
 var map: MapView
 var places := PackedVector2Array() # on the map
+var way: PackedVector2Array # of a new road
 var age := 0.0
 var seen: Transform2D # where the map was
 var bubble := UI.panel(12)
@@ -28,6 +29,23 @@ static func next(core: TrafficCore, level: String) -> Dictionary:
 				else no_road(core, step.way) if kind == "demolish" else lanes(core, step.way, 4.0)
 		if found:
 			return found
+	return missing(core)
+
+
+# A road that the design leaves alone, but the player took away.
+static func missing(core: TrafficCore) -> Dictionary:
+	for road in goal.road_count():
+		var way := goal.road_line(road)
+		var long := Effects.length(way)
+		if [0.3, 0.5, 0.7].any(func(t: float) -> bool: return road_along(core, way, long * t, 8.0) >= 0):
+			continue
+		var flow := goal.road_flow(road)
+		if flow < 0:
+			way.reverse()
+		var hint := {"text": "The town needs a road here.", "places": PackedVector2Array([way[0], way[-1]]), "way": way}
+		if (core.tools() and not "build" in core.tools()) or core.plan_road(way, goal.road_lanes(road), 12.0, absi(flow), 0).get("problem", "?") != "":
+			hint.text = "The town needs the road that was here."
+		return hint
 	return {}
 
 
@@ -81,7 +99,7 @@ static func new_road(core: TrafficCore, step: Dictionary) -> Dictionary:
 	var kind := w[3] if w[3] in ["bridge", "tunnel"] else "road"
 	var wide := "%s lane%s" % [w[2], "" if w[2] == "1" else "s"]
 	return {"text": "A new one-way %s with %s, leading %s, would help here." % [kind, wide, compass(way[-1] - way[0])] if w[1] == "one-way"
-			else "A new %s with %s each way would help here." % [kind, wide], "places": PackedVector2Array([way[0], way[-1]])}
+			else "A new %s with %s each way would help here." % [kind, wide], "places": PackedVector2Array([way[0], way[-1]]), "way": way}
 
 
 static func no_road(core: TrafficCore, way: PackedVector2Array) -> Dictionary:
@@ -94,7 +112,9 @@ static func no_road(core: TrafficCore, way: PackedVector2Array) -> Dictionary:
 
 # The first piece along the way that is not as in the goal. New roads may have cut the road in pieces.
 static func lanes(core: TrafficCore, way: PackedVector2Array, reach: float) -> Dictionary:
-	for along in range(0, int(Effects.length(way)), 6):
+	var long := Effects.length(way)
+	var ends := minf(12.0, long / 3.0) # where other roads join, almost in line with this one
+	for along in range(int(ends), int(long - ends) + 1, 6):
 		var road := road_along(core, way, along, reach)
 		var other := road_along(goal, way, along, reach)
 		if road < 0 or other < 0:
@@ -181,6 +201,7 @@ static func junction_near(core: TrafficCore, at: Vector2) -> int:
 func _init(on: MapView, what: Dictionary) -> void:
 	map = on
 	places = what.places
+	way = what.get("way", way)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	bubble.mouse_filter = MOUSE_FILTER_IGNORE
 	bubble.add_child(UI.label(what.text, 24))
@@ -195,7 +216,7 @@ func _process(delta: float) -> void:
 	var top := screen(places[0])
 	for p in places:
 		top = Vector2(minf(top.x, screen(p).x), minf(top.y, screen(p).y))
-	var low := Vector2(12, 128)
+	var low := Vector2(12, 160)
 	bubble.position = (top + Vector2(30, -120)).clamp(low, (size - bubble.size - Vector2(12, 118)).max(low))
 	queue_redraw()
 
@@ -205,6 +226,11 @@ func screen(at: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	if way:
+		var line := PackedVector2Array()
+		for p in way:
+			line.append(screen(p))
+		draw_polyline(line, Color(UI.YELLOW, 0.75), 7.0, true)
 	for p in places:
 		for k in 2:
 			var beat := fmod(age / 1.3 + k * 0.5, 1.0)

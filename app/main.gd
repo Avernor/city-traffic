@@ -46,6 +46,8 @@ var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
 var lapse := 0 # steps still to fly by
 var lapse_from := 0.0 # congestion before the change
+var fresh: TrafficCore # the same roads, but starting empty, as the test does: an old jam hides what the change did
+var fresh_worst := 0.0
 var worst := {} # congestion, and the place of the slowest road at that moment of the test
 var next_drum := 0.0 # seconds
 var lost := 0 # tests on this map since the last win
@@ -451,6 +453,10 @@ func show_change() -> void:
 		if lapse == 0:
 			lapse_from = map.core.congestion_now()
 		lapse = LAPSE
+		fresh = TrafficCore.new()
+		fresh.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
+		fresh.restore(map.core.save())
+		fresh_worst = 0.0
 	show_status()
 
 
@@ -465,6 +471,11 @@ func fly_by() -> void:
 	var steps := mini(clampi(1 + mini(LAPSE - lapse, lapse) / 40, 1, LAPSE_PACE), lapse)
 	map.core.run(steps)
 	lapse -= steps
+	# Half as fast again, because some jams still grow after the first twelve minutes.
+	@warning_ignore("integer_division")
+	fresh.run(steps + (steps + lapse) / 2 - lapse / 2)
+	if lapse < LAPSE / 3:
+		fresh_worst = maxf(fresh_worst, fresh.congestion_now())
 
 
 # What the change did, once its twelve minutes are over.
@@ -475,14 +486,14 @@ func tell_change() -> void:
 		Effects.price(self, at, cut_off_routes(), UI.BAD, 1.5)
 	elif map.core.cost() > budgets[difficulty]:
 		Effects.price(self, at, "Over your budget", UI.BAD, 1.5)
-	elif now <= map.core.target():
-		Effects.price(self, at, "Ready for the test!", UI.GOOD, 1.5)
+	elif fresh_worst <= map.core.target():
+		Effects.price(self, at, "Looks good.\nTry the test!", UI.GOOD, 1.8)
 		UI.pop(test_button)
 	elif now < lapse_from - 3.0:
-		Effects.price(self, at, "%d%% less congestion" % roundi(lapse_from - now), UI.GOOD, 1.5)
+		Effects.price(self, at, "%d%% less congestion,\nbut probably not enough" % roundi(lapse_from - now), UI.GOOD, 2.0)
 		Feel.play("relief")
-	else: # not "more": the jam may have grown only because it was still growing, and the test starts with empty roads
-		Effects.price(self, at, "Old jams clear slowly.\nThe test will tell.", UI.INK, 2.2)
+	else: # not "more": the jam may have grown only because it was still growing
+		Effects.price(self, at, "Probably not enough yet", UI.INK, 2.0)
 
 
 func _process(delta: float) -> void:
