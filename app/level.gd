@@ -85,9 +85,9 @@ func refuse(problem: String) -> void:
 
 
 # before: the congestion in the last test, or a negative number. budgets: one star for each that the roads stay within.
-func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "", can_hint := false) -> void:
+func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "", can_hint := false, untouched := 0.0) -> void:
 	var over: float = result.congestion - target
-	clear("You solved it!" if result.won else "So close!" if over > 0.0 and over < 8.0 or result.on_target else "Not solved yet")
+	clear("You solved it!" if result.won else "So close!" if result.on_target or over < 8.0 and result.delays_fair and result.everyone_arrived else "Not solved yet")
 	if result.won:
 		var row := Stars.new(stars)
 		row.landed.connect(func(i: int) -> void:
@@ -105,6 +105,8 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 		if not result.delays_fair:
 			rule(false, "From %s to %s takes too long: %d s of waiting, limit %d s" % [
 				place(result.from, result.from_at), place(result.to, result.to_at), ceili(result.delay), result.delay_limit])
+	if result.won and untouched > result.congestion:
+		say("The jam: from %d%% down to %d%%" % [ceili(untouched), ceili(result.congestion)], UI.GOOD)
 	if result.won and stars < budgets.size():
 		say("Road works: %s. Save %s for the next star." % [Tools.money(cost), Tools.money(cost - budgets[stars])])
 	else:

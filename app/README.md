@@ -7,7 +7,8 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `native/binding.cpp` | `TrafficCore`: runs the core and hands over cars, stop lines and road shapes as flat arrays, and passes on changes to the roads. Smooths lane changes for drawing |
 | `map_view.gd`, `road.gdshader`, `car.gdshader` | The map, and moving and zooming it |
 | `levels.gd`, `progress.gd` | The levels in playing order, and what the player has reached |
-| `tools.gd` | The road tools that a level allows: plan a change, show it with its price, make it, undo and redo |
+| `tools.gd` | Touch a road or junction for its options, or draw with Build: each change with its price, undo and redo |
+| `rehearsal.gd` | The rush-hour test of some roads, run unseen on another thread |
 | `scenery.gd`, `ground`, `haze`, `raised` and `tree.gdshader` | Meadows, houses, trees and the clouds at the edge of the map |
 | `effects.gd`, `works.gdshader` | Short movements when roads change, floating prices, confetti |
 | `life.gd`, `weather.gd`, `water.gdshader` | Boats, birds, a balloon, snow and leaves, water |

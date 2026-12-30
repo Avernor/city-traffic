@@ -546,7 +546,12 @@ func play() -> void:
 	await process_frame
 	check("skipping ends it: the start loses", level.visible and level.title.text == "Not solved yet" and app.last_result > 80)
 	check("the result fits on the screen", screen.encloses(level.get_global_rect()))
-	tap(answers.call()[0])
+	tap(answers.call().filter(func(b: Button) -> bool: return b.text == "Show me the jam")[0])
+	await process_frame
+	var at_worst: float = core.time()
+	app._process(0.0167)
+	check("the worst minute stands still", not level.visible and app.frozen and absf(core.congestion_now() - app.worst.congestion) < 0.01 and core.time() == at_worst and is_instance_valid(app.hint))
+	tap(app.test_button)
 	await process_frame
 	check("back to work, with the jam", not level.visible and tools.visible and app.test_steps < 0 and core.time() >= 600.0 and app.test_button.text == "Rush-hour test")
 

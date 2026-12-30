@@ -224,7 +224,7 @@ func lapse() -> void:
 	app.level.hide()
 	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
-	check("nothing changed: no praise and no blame", outcome(app).begins_with("Probably not"))
+	check("nothing changed: no praise and no blame", outcome(app) == "Hardly any difference")
 	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
 	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
 	core.commit()

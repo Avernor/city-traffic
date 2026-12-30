@@ -15,6 +15,7 @@ const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
 const LevelSelect := preload("res://level_select.gd")
 const Hint := preload("res://hint.gd")
+const Rehearsal := preload("res://rehearsal.gd")
 const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -45,13 +46,15 @@ var difficulty := 1
 var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
 var lapse := 0 # steps still to fly by
-var lapse_from := 0.0 # congestion before the change
-var fresh: TrafficCore # the same roads, but starting empty, as the test does: an old jam hides what the change did
-var fresh_worst := 0.0
+var untouched: Rehearsal # of the level as it was
+var rehearsed_before: Rehearsal # of the roads before the last change
+var rehearsed: Rehearsal # of the roads as they are
 var following := false # the camera, during the test, until the player takes it
 var watched: Vector2 # where it goes
 var jams_before := false # whether the colours were on before the test
-var worst := {} # congestion, and the place of the slowest road at that moment of the test
+var worst := {} # congestion, steps, and the place of the slowest road at that moment of the test
+var report := {} # what the core said about the last test
+var frozen := false # the worst moment of a lost test is on the screen
 var next_drum := 0.0 # seconds
 var lost := 0 # tests on this map since the last win
 var hint: Hint
@@ -245,7 +248,8 @@ func open(which: String) -> void:
 	Feel.music(map.scenery.look_of.tune)
 	map.opening = MapView.OPENING
 	map.locked = false
-	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
+	drop_rehearsals()
+	var problem := map.open(level_text())
 	if problem:
 		status.text = problem
 		set_process(false)
@@ -266,6 +270,25 @@ func open(which: String) -> void:
 		show_controls(false)
 		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
 		map.look_beside(panel.position.x + level.position.x + level.size.x)
+		untouched = Rehearsal.new(level_text(), "")
+		rehearsed = Rehearsal.new(level_text(), map.core.save()) if restored else untouched
+
+
+func level_text() -> String:
+	return FileAccess.get_file_as_string("res://scenarios/%s.txt" % key)
+
+
+func drop_rehearsals() -> void:
+	for each: Rehearsal in [untouched, rehearsed_before, rehearsed]:
+		if each:
+			each.stop()
+	untouched = null
+	rehearsed_before = null
+	rehearsed = null
+
+
+func _exit_tree() -> void:
+	drop_rehearsals()
 
 
 # From empty roads.
@@ -312,6 +335,9 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
+	if frozen:
+		frozen = false
+		end_hint()
 	map.light = map.scenery.look_of.light
 	gauge.end_history()
 	if test_steps >= 0:
@@ -324,6 +350,9 @@ func back_to_work() -> void:
 
 
 func press_test() -> void:
+	if frozen:
+		back_to_work()
+		return
 	if test_steps >= 0: # skip the rest
 		while not level.visible:
 			run_test()
@@ -372,9 +401,10 @@ func run_test() -> void:
 	test_steps += steps
 	if test_steps % TEST_CHECK == 0:
 		watch_jam()
-		var fine: bool = worst.get("congestion", 0.0) <= map.core.target()
+		var alarm := map.core.target() + 5.0 # a test that is won may touch the goal
+		var fine: bool = worst.get("congestion", 0.0) <= alarm
 		remember_worst()
-		if fine and worst.get("congestion", 0.0) > map.core.target() and not level.visible: # here it goes wrong
+		if fine and worst.get("congestion", 0.0) > alarm and not level.visible: # here it goes wrong
 			for i in 3:
 				map.effects.ring(worst.place, i * 0.25, UI.BAD, 45.0)
 	map.light = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
@@ -382,6 +412,7 @@ func run_test() -> void:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
+		report = result
 		show_controls(false)
 		var cost := map.core.cost()
 		var earned := stars(cost) if result.won else 0
@@ -391,7 +422,7 @@ func run_test() -> void:
 			next_hint = {}
 			news = first_win() if Progress.stars(key) == 0 else ""
 			Progress.won(key, earned, cost)
-		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty())
+		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty(), untouched.finish().get("congestion", 0.0))
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
@@ -425,16 +456,32 @@ func remember_worst() -> void:
 	var line := map.core.road_line(slowest)
 	# Its queue stands at a junction, not where the road leaves the map.
 	var place := line[-1] if map.core.road_open(slowest, 0) else line[0] if map.core.road_open(slowest, 1) else Effects.along(line, Effects.length(line) / 2)
-	worst = {"congestion": now, "place": place}
+	worst = {"congestion": now, "steps": test_steps, "place": place}
 
 
-# After a test: where it was worst, in the colours of the traffic.
+# After a lost test: its worst moment, standing still, in the colours of the traffic.
 func show_jam() -> void:
-	back_to_work()
-	if not map.show_loads:
-		toggle_jams()
-	if worst:
-		map.fly(maxf(map.farthest, LEVEL_OPENING), worst.place, 1.0)
+	level.hide()
+	frozen = true
+	following = false
+	test_steps = worst.steps
+	map.core.end_test()
+	map.core.start_test(INF)
+	for i in 30: # in parts, because that is how the drawing learns who has been waiting for long
+		@warning_ignore("integer_division")
+		map.core.run(test_steps * (i + 1) / 30 - test_steps * i / 30)
+	map.light = map.scenery.look_of.light
+	map.show_loads = true
+	map.show_step()
+	map.show_cars(1.0)
+	info.show()
+	bar.show()
+	test_button.text = "Change the roads"
+	show_status()
+	var too_slow: bool = report.on_target and not report.delays_fair
+	var spots: PackedVector2Array = [report.from_at, report.to_at] if too_slow else [worst.place]
+	hint = Hint.new(map, {"text": "%d s of waiting from %s to %s" % [ceili(report.delay), Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)] if too_slow else "The worst minute. It is stuck here.", "places": spots})
+	show_marks()
 
 
 # The next change of a design that wins.
@@ -442,6 +489,10 @@ func show_hint() -> void:
 	back_to_work()
 	end_hint()
 	hint = Hint.new(map, next_hint)
+	show_marks()
+
+
+func show_marks() -> void:
 	panel.add_child(hint)
 	panel.move_child(hint, 0)
 	hint.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -473,13 +524,13 @@ func show_change() -> void:
 	clock = 0.0
 	end_hint()
 	if budgets:
-		if lapse == 0:
-			lapse_from = map.core.congestion_now()
+		var old := rehearsed_before if lapse == 0 else rehearsed
+		if lapse == 0: # otherwise nobody has heard about the last ones yet
+			rehearsed_before = rehearsed
+		if old and old != rehearsed_before and old != untouched:
+			old.stop()
 		lapse = LAPSE
-		fresh = TrafficCore.new()
-		fresh.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
-		fresh.restore(map.core.save())
-		fresh_worst = 0.0
+		rehearsed = Rehearsal.new(level_text(), map.core.save())
 	show_status()
 
 
@@ -494,38 +545,47 @@ func fly_by() -> void:
 	var steps := mini(clampi(1 + mini(LAPSE - lapse, lapse) / 40, 1, LAPSE_PACE), lapse)
 	map.core.run(steps)
 	lapse -= steps
-	# Half as fast again, because some jams still grow after the first twelve minutes.
-	@warning_ignore("integer_division")
-	fresh.run(steps + (steps + lapse) / 2 - lapse / 2)
-	if lapse < LAPSE / 3:
-		fresh_worst = maxf(fresh_worst, fresh.congestion_now())
 
 
-# What the change did, once its twelve minutes are over.
+# What the change did, once its twelve minutes are over. The rush-hour test has been run by then, but where it is close
+# the game does not give it away.
 func tell_change() -> void:
-	var now := map.core.congestion_now()
 	var at := gauge.get_global_rect().get_center() + Vector2(190, 175)
 	if map.core.routes_cut_off(): # and so there is less traffic, but the test would be refused
 		Effects.price(self, at, cut_off_routes(), UI.BAD, 1.5)
-	elif map.core.cost() > budgets[difficulty]:
+		return
+	if map.core.cost() > budgets[difficulty]:
 		Effects.price(self, at, "Over your budget", UI.BAD, 1.5)
-	elif fresh_worst <= map.core.target():
+		return
+	var result := rehearsed.finish()
+	if not result:
+		return
+	var over: float = result.congestion - map.core.target()
+	if result.won and over < -1.5:
 		Effects.price(self, at, "Looks good.\nTry the test!", UI.GOOD, 1.8)
 		UI.pop(test_button)
-	elif fresh_worst < map.core.target() + 5.0: # some of these win
+		return
+	if result.on_target and not result.delays_fair:
+		Effects.price(self, at, "Almost! %s to %s\nstill takes too long" % [Level.place(result.from, result.from_at), Level.place(result.to, result.to_at)], UI.INK, 2.4)
+		return
+	if over < 5.0:
 		Effects.price(self, at, "Very close.\nThe test will tell.", UI.INK, 2.0)
-	elif now < lapse_from - 3.0:
-		Effects.price(self, at, "%d%% less congestion,\nbut probably not enough" % roundi(lapse_from - now), UI.GOOD, 2.0)
+		return
+	var gain: float = rehearsed_before.finish().get("congestion", result.congestion) - result.congestion
+	if gain >= 3.0:
+		Effects.price(self, at, "%d%% less congestion,\nbut not enough yet" % roundi(gain), UI.GOOD, 2.0)
 		Feel.play("relief")
-	else: # not "more": the jam may have grown only because it was still growing
-		Effects.price(self, at, "Probably not enough yet", UI.INK, 2.0)
+	elif gain <= -3.0:
+		Effects.price(self, at, "Worse than before", UI.BAD, 2.0)
+	else:
+		Effects.price(self, at, "Hardly any difference", UI.INK, 2.0)
 
 
 func _process(delta: float) -> void:
 	if paused:
 		return
 	if test_steps >= 0:
-		if not level.visible:
+		if not level.visible and not frozen:
 			for i in clampi(roundi(delta * 60.0), 1, 3):
 				if not level.visible:
 					run_test()
@@ -648,6 +708,7 @@ func show_sound() -> void:
 
 
 func start_test() -> void:
+	drop_rehearsals()
 	menu.hide()
 	set_process(false)
 	set_paused(false)
