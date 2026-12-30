@@ -9,6 +9,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
@@ -26,6 +27,7 @@ namespace {
 constexpr double kStep = 0.2;   // Seconds. main.gd counts in the same steps.
 constexpr int kSlideSteps = 9;  // A lane change takes 1.8 s to draw.
 constexpr int kTailDelay = 3;   // The tail follows the nose, so the car steers.
+constexpr int kFedUp = 300;  // Steps of standing still, a minute, after which a driver has had enough.
 constexpr int kSampleSteps = 5;  // Congestion is measured every second...
 constexpr double kSampleWeight = 1.0 / 90;  // ...and averaged over about a minute and a half, longer than a signal cycle.
 constexpr double kFade = 25;    // Metres over which vehicles appear and disappear at the edge of the map.
@@ -70,6 +72,7 @@ class TrafficCore : public RefCounted {
 	bool testing = false;  // The traffic is that of a rush-hour test, and the roads must not change.
 	std::vector<Pose> before, now;
 	std::vector<Slide> slides;
+	std::vector<int> standing;  // Steps each vehicle has stood still, less what it has recovered since.
 	std::vector<int> lanes;  // At the last step, to notice lane changes.
 	std::vector<Bar> stop_bars;
 
@@ -93,12 +96,13 @@ class TrafficCore : public RefCounted {
 	}
 
 	// Takes the state of the core over for drawing. Without `follow`, nothing moves smoothly from the state before.
-	void take_poses(bool follow) {
+	void take_poses(bool follow, int steps = 0) {
 		const auto &vehicles = traffic->vehicles();
 		before = now;
 		now.resize(vehicles.size());
 		slides.resize(vehicles.size());
 		lanes.resize(vehicles.size(), -1);
+		standing.resize(vehicles.size(), 0);
 		for (size_t i = 0; i < vehicles.size(); i++) {
 			const traffic::Vehicle &v = vehicles[i];
 			Pose next = pose(v);
@@ -116,6 +120,10 @@ class TrafficCore : public RefCounted {
 			next.nose += slide.nose * float(1 - smooth(double(slide.steps) / kSlideSteps));
 			next.tail += slide.tail * float(1 - smooth(double(slide.steps - kTailDelay) / kSlideSteps));
 			lanes[i] = v.lane;
+			if (i >= before.size() || before[i].trip != v.trip)
+				standing[i] = 0;
+			else  // Creeping on in a queue does not help, but an open road does, and quickly.
+				standing[i] = std::clamp(standing[i] + (v.v < 1 ? steps : v.v > 6 ? -4 * steps : 0), 0, kFedUp);
 			now[i] = next;
 		}
 		if (!follow) before = now;
@@ -151,12 +159,15 @@ class TrafficCore : public RefCounted {
 
 	// What the last plan would do. cost: what it adds to the design, which can be less than nothing.
 	Dictionary planned() const {
-		PackedVector2Array line;
+		PackedVector2Array line, joins;
 		for (traffic::Vec2 p : plan.line) line.push_back(screen(p));
+		for (traffic::Vec2 p : plan.joins) joins.push_back(screen(p));
 		Dictionary d;
 		d["problem"] = String(plan.problem.c_str());
 		d["cost"] = plan.cost - editor->cost();
 		d["line"] = line;
+		d["joins"] = joins;
+		d["speed"] = Math::round(plan.speed * 3.6);  // km/h
 		return d;
 	}
 
@@ -212,12 +223,12 @@ public:
 			if (since_sample == 0) congestion += (traffic::congestionNow(*traffic, scenario.network) - congestion) * kSampleWeight;
 		}
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-		take_poses(steps == 1);
+		take_poses(steps == 1, steps);
 		return ms;
 	}
 
 	// MultiMesh buffer: 2D transform and colour, 12 floats a vehicle. t is the position between the last two steps.
-	// The transform turns a square of size 1 into the car. Colour: a number to pick the paint, brake light, unused, opacity.
+	// The transform turns a square of size 1 into the car. Colour: a number to pick the paint, brake light, impatience, opacity.
 	// Free slots stay zero, which draws nothing, and the size grows in blocks so that the MultiMesh rarely has to.
 	PackedFloat32Array vehicles(double t) const {
 		PackedFloat32Array out;
@@ -233,9 +244,39 @@ public:
 			const Vector2 x = ahead * float(traffic::kVehicleLength), y = Vector2(-ahead.y, ahead.x) * 2.0f;
 			const bool braking = all[i].v < 0.5 || all[i].a < -1;
 			const float values[12] = { x.x, y.x, 0, centre.x, x.y, y.y, 0, centre.y,
-				float(uint32_t(all[i].trip) * 2654435761u >> 16) / 65536.0f, braking ? 1.0f : 0.0f, 0,
+				float(uint32_t(all[i].trip) * 2654435761u >> 16) / 65536.0f, braking ? 1.0f : 0.0f, float(standing[i]) / kFedUp,
 				before[i].visible + (now[i].visible - before[i].visible) * float(t) };
 			std::copy(values, values + 12, p);
+		}
+		return out;
+	}
+
+	// Where the drivers are who have had enough: one in three of them, so that the map stays readable.
+	PackedVector2Array fed_up() const {
+		PackedVector2Array out;
+		if (!traffic) return out;
+		for (size_t i = 0; i < now.size(); i++)
+			if (now[i].trip >= 0 && now[i].trip % 3 == 0 && standing[i] == kFedUp && now[i].visible > 0.9f) out.push_back((now[i].nose + now[i].tail) / 2);
+		return out;
+	}
+
+	// For each place, whether a road or its kerb is within `room` metres of it.
+	PackedByteArray on_roads(const PackedVector2Array &places, double room) const {
+		PackedByteArray out;
+		out.resize(places.size());
+		out.fill(0);
+		uint8_t *hit = out.ptrw();
+		for (int r = 0; r < road_count(); r++) {
+			const auto line = traffic::centreLine(scenario.network, r);
+			const float needed = float(scenario.network.roads[r].lanes * traffic::kLaneWidth + room);
+			for (size_t i = 1; i < line.size(); i++) {
+				const Vector2 a = screen(line[i - 1]), piece = screen(line[i]) - a;
+				for (int64_t p = 0; p < places.size(); p++) {
+					const Vector2 at = places[p] - a;
+					const float t = std::clamp(at.dot(piece) / piece.length_squared(), real_t(0), real_t(1));
+					if ((at - piece * t).length_squared() < needed * needed) hit[p] = 1;
+				}
+			}
 		}
 		return out;
 	}
@@ -332,9 +373,11 @@ public:
 	}
 
 	// Changing the roads: plan a change, look at it, then commit() it. `reach` is how far a finger may miss, in metres.
-	Dictionary plan_road(Vector2 from, Vector2 to, int lanes, double reach) {
-		ERR_FAIL_COND_V(!editor || testing || lanes < 1 || lanes > 2, Dictionary());
-		plan = editor->planRoad({ from.x, from.y }, { to.x, to.y }, lanes, reach);
+	Dictionary plan_road(const PackedVector2Array &stroke, int lanes, double reach) {
+		ERR_FAIL_COND_V(!editor || testing || stroke.size() < 2 || lanes < 1 || lanes > 2, Dictionary());
+		std::vector<traffic::Vec2> points;
+		for (const Vector2 &p : stroke) points.push_back({ p.x, p.y });
+		plan = editor->planRoad(points, lanes, reach);
 		return planned();
 	}
 	Dictionary plan_demolition(int road) {
@@ -488,6 +531,8 @@ protected:
 		ClassDB::bind_method(D_METHOD("load", "text"), &TrafficCore::load);
 		ClassDB::bind_method(D_METHOD("run", "steps"), &TrafficCore::run);
 		ClassDB::bind_method(D_METHOD("vehicles", "t"), &TrafficCore::vehicles);
+		ClassDB::bind_method(D_METHOD("fed_up"), &TrafficCore::fed_up);
+		ClassDB::bind_method(D_METHOD("on_roads", "places", "room"), &TrafficCore::on_roads);
 		ClassDB::bind_method(D_METHOD("bars"), &TrafficCore::bars);
 		ClassDB::bind_method(D_METHOD("bar_turns"), &TrafficCore::bar_turns);
 		ClassDB::bind_method(D_METHOD("light", "turn"), &TrafficCore::light);
@@ -496,7 +541,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("road_line", "road"), &TrafficCore::road_line);
 		ClassDB::bind_method(D_METHOD("road_open", "road", "end"), &TrafficCore::road_open);
 		ClassDB::bind_method(D_METHOD("junctions"), &TrafficCore::junctions);
-		ClassDB::bind_method(D_METHOD("plan_road", "from", "to", "lanes", "reach"), &TrafficCore::plan_road);
+		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach"), &TrafficCore::plan_road);
 		ClassDB::bind_method(D_METHOD("plan_demolition", "road"), &TrafficCore::plan_demolition);
 		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes"), &TrafficCore::plan_lanes);
 		ClassDB::bind_method(D_METHOD("plan_lights", "node", "lights"), &TrafficCore::plan_lights);

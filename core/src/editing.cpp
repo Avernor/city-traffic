@@ -11,6 +11,12 @@ constexpr double kShortestRoad = 20;
 constexpr double kJunctionPull = 30;  // A place on a road this close to its junction means the junction.
 constexpr double kRoadGap = 1;        // Between the kerbs of roads that do not meet.
 constexpr int kMostJunctions = 40;    // On one new road.
+constexpr double kStraight =
+    0.04;  // A stroke that bends less than this share of its length is meant straight.
+constexpr double kStraightEnd = 20;        // Metres without a bend at a junction, so that any junction fits.
+constexpr double kPiece = 6;               // Length of the straight pieces that make up a curve.
+constexpr double kTightestBend = 18;       // Radius in metres.
+constexpr double kSideAcceleration = 2.0;  // Comfortable in a bend, m/s². As in junctions.
 
 Vec2 closest(Vec2 a, Vec2 b, Vec2 p) {
   const Vec2 d = b - a;
@@ -61,6 +67,68 @@ bool touches(const Network& network, int road, const Block& block) {
     if (p.x > block.x1 && p.x < block.x2 && p.y > block.y1 && p.y < block.y2) return true;
     for (int c = 0; c < 4; c++)
       if (distance(line[i - 1], line[i], corners[c], corners[(c + 1) % 4]) < needed) return true;
+  }
+  return false;
+}
+
+// The cubic curve from `from` to `to` that comes closest to a stroke, in pieces of about kPiece.
+std::vector<Vec2> smoothCurve(const std::vector<Vec2>& stroke, Vec2 from, Vec2 to) {
+  constexpr int kSamples = 32;
+  Path drawn;
+  drawn.points = stroke;
+  const Vec2 moveStart = from - stroke.front(), moveEnd = to - stroke.back();
+  // Least squares for the two inner control points.
+  double aa = 0, ab = 0, bb = 0;
+  Vec2 pa, pb;
+  for (int i = 0; i <= kSamples; i++) {
+    const double u = static_cast<double>(i) / kSamples, w = 1 - u;
+    const double a = 3 * w * w * u, b = 3 * w * u * u;
+    const Vec2 rest = drawn.at(u) + moveStart * w + moveEnd * u - from * (w * w * w) - to * (u * u * u);
+    aa += a * a, ab += a * b, bb += b * b;
+    pa = pa + rest * a, pb = pb + rest * b;
+  }
+  const double area = aa * bb - ab * ab;
+  const Vec2 c1 = (pa * bb - pb * ab) * (1 / area), c2 = (pb * aa - pa * ab) * (1 / area);
+  Path curve;
+  for (int i = 0; i <= kSamples * 4; i++) {
+    const double u = i / (kSamples * 4.0), w = 1 - u;
+    curve.points.push_back(from * (w * w * w) + c1 * (3 * w * w * u) + c2 * (3 * w * u * u) +
+                           to * (u * u * u));
+  }
+  const double length = measure(curve.points);
+  const Vec2 across = rightOf(unit(to - from));
+  double bend = 0;
+  for (Vec2 p : curve.points) bend = std::max(bend, std::abs(dot(p - from, across)));
+  if (bend < kStraight * length) return {from, to};
+  const int pieces = std::max(2, static_cast<int>(length / kPiece));
+  std::vector<Vec2> line = {from};
+  for (int i = 1; i < pieces; i++) line.push_back(curve.at(static_cast<double>(i) / pieces));
+  line.push_back(to);
+  return line;
+}
+
+// The radius of the tightest bend, or a negative number for a straight line.
+double tightestBend(const std::vector<Vec2>& line) {
+  double tightest = -1;
+  for (size_t i = 2; i < line.size(); i++) {
+    const Vec2 a = line[i - 2], b = line[i - 1], c = line[i];
+    const double area = std::abs(cross(b - a, c - b));
+    if (area < 1e-6) continue;
+    const double radius = norm(b - a) * norm(c - b) * norm(c - a) / (2 * area);
+    if (tightest < 0 || radius < tightest) tightest = radius;
+  }
+  return tightest;
+}
+
+// Whether a road comes back to itself.
+bool meetsItself(const std::vector<Vec2>& line, int lanes) {
+  const double needed = 2 * lanes * kLaneWidth + kRoadGap;
+  for (size_t i = 1; i < line.size(); i++) {
+    double between = 0;
+    for (size_t j = i + 1; j < line.size(); j++) {
+      if (between > 3 * needed && distance(line[i - 1], line[i], line[j - 1], line[j]) < needed) return true;
+      between += norm(line[j] - line[j - 1]);
+    }
   }
   return false;
 }
@@ -165,12 +233,21 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
     }
     Road first = network.roads[road], second = first;
     const auto via = first.via.begin() + static_cast<std::ptrdiff_t>(piece - 1);
-    // Points closer than a metre to the new junction would make a road that cannot be built.
-    auto near = [&](Vec2 p) { return norm(p - spot.position) < 1; };
     second.via.assign(via, first.via.end());
     first.via.erase(via, first.via.end());
-    if (!first.via.empty() && near(first.via.back())) first.via.pop_back();
-    if (!second.via.empty() && near(second.via.front())) second.via.erase(second.via.begin());
+    // Points closer than a metre to the new junction would make a road that cannot be built. In a curve,
+    // those that hardly matter go too, because a junction needs a straight piece of road.
+    auto near = [&](Vec2 p, Vec2 next) {
+      const double away = norm(p - spot.position);
+      return away < 1 || (away < kStraightEnd && norm(closest(spot.position, next, p) - p) < 1.5);
+    };
+    while (!first.via.empty() &&
+           near(first.via.back(),
+                first.via.size() > 1 ? first.via[first.via.size() - 2] : network.nodes[first.a].position))
+      first.via.pop_back();
+    while (!second.via.empty() &&
+           near(second.via.front(), second.via.size() > 1 ? second.via[1] : network.nodes[second.b].position))
+      second.via.erase(second.via.begin());
     first.b = second.a = node;
     network.roads[road] = first;
     // Next to each other, so that the order of roads at the other junctions stays the same.
@@ -183,20 +260,39 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
 
 // ---------------------------------------------------------------- Commands
 
-Editor::Plan Editor::planRoad(Vec2 from, Vec2 to, int lanes, double reach) const {
+Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const {
   const Network& network = design_.network;
-  const Spot start = spotAt(network, from, reach), end = spotAt(network, to, reach);
+  const Spot start = spotAt(network, stroke.front(), reach), end = spotAt(network, stroke.back(), reach);
   Plan plan;
   plan.cost = cost();
-  plan.line = {start.position, end.position};
+  plan.line = plan.joins = {start.position, end.position};
   if (norm(end.position - start.position) < kShortestRoad) {
     plan.problem = "too short";
     return plan;
   }
+  struct Stop {
+    Spot spot;
+    bool bend = false;  // Only a point of the curve.
+  };
+  std::vector<Stop> way;
+  for (Vec2 p : smoothCurve(stroke, start.position, end.position)) way.push_back({{p, -1, -1}, true});
+  way.front() = {start};
+  way.back() = {end};
+  // Makes the road straight on both sides of a stop. Returns where the stop is then.
+  auto straighten = [&](size_t at) {
+    const Vec2 here = way[at].spot.position;
+    auto near = [&](size_t i) { return way[i].bend && norm(way[i].spot.position - here) < kStraightEnd; };
+    while (at + 1 < way.size() && near(at + 1)) way.erase(way.begin() + static_cast<std::ptrdiff_t>(at + 1));
+    while (at > 0 && near(at - 1)) way.erase(way.begin() + static_cast<std::ptrdiff_t>(--at));
+    return at;
+  };
+  straighten(0);
+  straighten(way.size() - 1);
+
   // Between two known places, the first road crossed on the way adds a place, until nothing is crossed.
-  std::vector<Spot> way = {start, end};
+  int junctions = 2;
   for (size_t leg = 1; leg < way.size();) {
-    const Vec2 a = way[leg - 1].position, b = way[leg].position;
+    const Vec2 a = way[leg - 1].spot.position, b = way[leg].spot.position;
     Spot next;
     double first = 2;
     for (size_t r = 0; r < network.roads.size(); r++) {
@@ -205,43 +301,87 @@ Editor::Plan Editor::planRoad(Vec2 from, Vec2 to, int lanes, double reach) const
         const double t = crossing(a, b, line[i - 1], line[i]);
         if (t < 0 || t >= first) continue;
         const Spot place = spotAt(network, a + (b - a) * t, 0.01);
-        if (norm(place.position - a) < 1 || norm(place.position - b) < 1) continue;
+        if ((!way[leg - 1].bend && norm(place.position - a) < 1) ||
+            (!way[leg].bend && norm(place.position - b) < 1))
+          continue;
         first = t;
         next = place;
       }
     }
     if (first > 1) {
       leg++;
-    } else {
-      way.insert(way.begin() + static_cast<std::ptrdiff_t>(leg), next);
-      if (way.size() > kMostJunctions) {
-        plan.problem = "crosses too many roads";
-        return plan;
-      }
+      continue;
+    }
+    // A crossing that means the junction before or after it: the road goes straight there.
+    size_t before = leg - 1, after = leg;
+    while (way[before].bend) before--;
+    while (way[after].bend) after++;
+    const bool back = norm(way[before].spot.position - next.position) < 1;
+    if (back || norm(way[after].spot.position - next.position) < 1) {
+      way.erase(way.begin() + static_cast<std::ptrdiff_t>(back ? before + 1 : leg),
+                way.begin() + static_cast<std::ptrdiff_t>(back ? leg : after));
+      leg = back ? before + 1 : leg;
+      continue;
+    }
+    way.insert(way.begin() + static_cast<std::ptrdiff_t>(leg), {next});
+    leg = std::max<size_t>(straighten(leg), 1);
+    if (++junctions > kMostJunctions) {
+      plan.problem = "crosses too many roads";
+      return plan;
     }
   }
   plan.line.clear();
-  for (const Spot& spot : way) plan.line.push_back(spot.position);
+  plan.joins.clear();
+  for (const Stop& stop : way) {
+    plan.line.push_back(stop.spot.position);
+    if (!stop.bend) plan.joins.push_back(stop.spot.position);
+  }
+  // Only what is left of the curve: a junction may be sharper than any bend.
+  double speed = kNewRoadSpeed;
+  for (size_t from = 0, i = 1; i < way.size(); i++) {
+    if (way[i].bend) continue;
+    const double radius = tightestBend({plan.line.begin() + static_cast<std::ptrdiff_t>(from),
+                                        plan.line.begin() + static_cast<std::ptrdiff_t>(i + 1)});
+    from = i;
+    if (radius < 0) continue;
+    if (radius < kTightestBend) {
+      plan.problem = "the bend is too tight";
+      return plan;
+    }
+    const double step = 5 / 3.6;  // Speed limits are round numbers.
+    speed = std::min(speed, std::floor(std::sqrt(kSideAcceleration * radius) / step) * step);
+  }
+  plan.speed = speed;
+  if (meetsItself(plan.line, lanes)) {
+    plan.problem = "the road runs into itself";
+    return plan;
+  }
 
   Design design = design_;
   design.strokes++;
   std::vector<int> nodes, added;
-  nodes.reserve(way.size());
-  for (const Spot& spot : way) nodes.push_back(nodeAt(design, spot));
-  for (size_t i = 1; i < nodes.size(); i++) {
-    Road road;
-    road.a = nodes[i - 1];
+  for (const Stop& stop : way) nodes.push_back(stop.bend ? -1 : nodeAt(design, stop.spot));
+  Road road;
+  road.a = nodes[0];
+  road.lanes = lanes;
+  road.speed = speed;
+  for (size_t i = 1; i < way.size(); i++) {
+    if (way[i].bend) {
+      road.via.push_back(way[i].spot.position);
+      continue;
+    }
     road.b = nodes[i];
-    road.lanes = lanes;
-    road.speed = kNewRoadSpeed;
     added.push_back(static_cast<int>(design.network.roads.size()));
     design.network.roads.push_back(road);
     design.origin.push_back(-design.strokes);
+    road.a = nodes[i];
+    road.via.clear();
   }
-  std::vector<Vec2> line = std::move(plan.line);
-  plan = finished(std::move(design), added);
-  plan.line = std::move(line);
-  return plan;
+  Plan done = finished(std::move(design), added);
+  done.line = std::move(plan.line);
+  done.joins = std::move(plan.joins);
+  done.speed = speed;
+  return done;
 }
 
 Editor::Plan Editor::planDemolition(int road) const {

@@ -12,7 +12,7 @@ constexpr double kRoadCost = 1000, kSecondLaneCost = 600;  // A new road, with o
 constexpr double kWidenCost = 500, kNarrowCost = 100, kDemolishCost = 100;
 constexpr double kSignalCost = 50000;  // For each junction.
 
-constexpr double kNewRoadSpeed = 50 / 3.6;
+constexpr double kNewRoadSpeed = 50 / 3.6;  // Less in a tight bend.
 
 class Editor {
   struct Design {
@@ -26,9 +26,11 @@ class Editor {
  public:
   // A change that has been worked out but not made.
   struct Plan {
-    std::string problem;     // Why it is impossible, or empty.
-    std::vector<Vec2> line;  // The new road, or as much of it as is known when there is a problem.
-    double cost = 0;         // Of the whole design with this change.
+    std::string problem;      // Why it is impossible, or empty.
+    std::vector<Vec2> line;   // The new road, or as much of it as is known when there is a problem.
+    std::vector<Vec2> joins;  // Its ends, and the junctions on the way.
+    double speed = 0;         // Of the new road, m/s.
+    double cost = 0;          // Of the whole design with this change.
 
    private:
     friend class Editor;
@@ -44,8 +46,12 @@ class Editor {
   // Where a new road would start or end for a finger at `at`: a junction or a road within `reach`, or `at`.
   Vec2 snap(Vec2 at, double reach) const;
 
-  // Straight, or slightly bent to pass through junctions very close to the line. Joins every road it crosses.
-  Plan planRoad(Vec2 from, Vec2 to, int lanes, double reach) const;
+  // A road along the line a finger drew: one smooth curve, or straight if the finger nearly was. It bends a
+  // little to pass through junctions very close to it, and joins every road it crosses.
+  Plan planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const;
+  Plan planRoad(Vec2 from, Vec2 to, int lanes, double reach) const {
+    return planRoad(std::vector<Vec2>{from, to}, lanes, reach);
+  }
   Plan planDemolition(int road) const;
   Plan planLanes(int road, int lanes) const;
   Plan planControl(int node, Control control) const;

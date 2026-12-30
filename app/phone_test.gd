@@ -119,7 +119,7 @@ func measure(n: int) -> void:
 # Milliseconds to plan a road through the city, and to build and show it. Negative if that failed.
 static func edit(city: MapView) -> Vector2:
 	var start := Time.get_ticks_usec()
-	city.core.plan_road(Vector2(75, 210), Vector2(605, 210), 1, 5)
+	city.core.plan_road([Vector2(75, 210), Vector2(605, 210)], 1, 5)
 	var planned := Time.get_ticks_usec()
 	if not city.core.commit():
 		return Vector2(-1, -1)
