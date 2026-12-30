@@ -236,15 +236,23 @@ bool sound(const std::string& name) {
   const std::string key = name.substr(slash + 1, name.size() - slash - 5);
   if (!allowed(level, "lights") && (allowed(level, "signs") || allowed(level, "roundabout")))
     return wrong("has a tool that needs lights, too");
-  // Taking all lights away costs nothing, so everybody tries it. One early level is meant to be won with it.
-  Editor dark(level);
+  // Taking lights away costs nothing, so everybody tries it. One early level is meant to be won with it.
+  std::vector<int> lights;
   for (int n = 0; n < static_cast<int>(level.network.nodes.size()); n++)
-    if (level.network.nodes[n].control == Control::kSignal)
-      dark.commit(dark.planControl(n, Control::kGiveWay));
-  double unused = 100;
-  if (dark.canUndo() && allowed(level, "lights") && key != "redlights" &&
-      search.test(dark.network(), level.seed, unused) == 0)
-    return wrong("can be won by taking the lights away");
+    if (level.network.nodes[n].control == Control::kSignal) lights.push_back(n);
+  const bool intended = key == "redlights" || !allowed(level, "lights");
+  for (int choice = 1; !intended && choice < 1 << lights.size(); choice++) {
+    Editor dark(level);
+    std::string which;
+    for (size_t i = 0; i < lights.size(); i++) {
+      if (!(choice >> i & 1)) continue;
+      dark.commit(dark.planControl(lights[i], Control::kGiveWay));
+      which += " " + level.network.nodes[lights[i]].name;
+    }
+    double unused = 100;
+    if (search.test(dark.network(), level.seed, unused) == 0)
+      return wrong("can be won for free, without the lights at" + which);
+  }
   if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
   double cheapest = 1e18;
   int found = 0;

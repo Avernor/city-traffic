@@ -1,6 +1,5 @@
-# $20k, 43%
+# $10k, 43%
 junction -400 0 give-way
 junction -200 0 lights longer 1 0
 junction 0 0 give-way
-junction 200 0 lights longer 1 0
 junction 400 0 give-way
