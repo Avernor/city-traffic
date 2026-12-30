@@ -1,3 +1,2 @@
 # $65k, 15%
-lanes 0 400 two-way 1
 lanes 0 -38 two-way 2

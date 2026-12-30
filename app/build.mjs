@@ -1,7 +1,7 @@
 // Builds the app: node app/build.mjs linux | android
 // Needs Godot 4.8, SCons and CMake on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,16 @@ if (!arch) {
 // The app compares its results with those of the command-line core, built here from the same source.
 const MAPS = ["junction", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
 for (const file of readdirSync(join(app, "../core/scenarios")).filter((f) => f.endsWith(".txt"))) copyFileSync(join(app, "../core/scenarios", file), join(app, "scenarios", file));
+// For the hints: of the designs that win a level, the cheapest. Each file starts with "# $160k, 21%".
+const solutions = join(app, "../core/scenarios/solutions"), hints = join(app, "scenarios/hints");
+rmSync(hints, { recursive: true, force: true });
+mkdirSync(hints, { recursive: true });
+const cheapest = {};
+for (const file of readdirSync(solutions)) {
+  const text = readFileSync(join(solutions, file), "utf8"), level = file.replace(/-\d+\.txt$/, ""), cost = Number(/^# \$(\d+)k/.exec(text)?.[1]) + text.length / 1e6; // the shorter of two
+  if (!(cost >= cheapest[level]?.cost)) cheapest[level] = { cost, text };
+}
+for (const [level, { text }] of Object.entries(cheapest)) writeFileSync(join(hints, `${level}.txt`), text);
 run("node", "../core/check.mjs", "build");
 const results = {};
 for (const map of MAPS) {

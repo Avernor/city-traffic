@@ -64,8 +64,10 @@ void fragment() {
 			color = lanes > 2.5 ? mix(color, YELLOW, line(abs(d - 0.24), 0.18, pixel)) : mix(color, PAINT, line(d, 0.22, pixel) * dash);
 		} else {
 			float ahead = flow == 1 ? UV.x : -UV.x;
+			float big = clamp(pixel * 5.0, 1.0, lanes > 1.5 ? 2.8 : 1.6); // from far away: larger ones, in a single row
 			vec2 p = vec2((fract(ahead / 24.0) - 0.5) * 24.0, (fract(across / LANE) - 0.5) * LANE);
-			color = mix(color, PAINT, 0.9 * arrow(p, pixel) * step(0.0, across) * step(across, lanes * LANE));
+			if (big > 1.3) p = vec2((fract(ahead / 24.0 / big) - 0.5) * 24.0, UV.y / big);
+			color = mix(color, big > 1.3 ? mix(PAINT, YELLOW, 0.45) : PAINT, 0.95 * arrow(p, pixel / (big > 1.3 ? big : 1.0)) * step(0.0, across) * step(across, lanes * LANE));
 		}
 		color = mix(color, PAINT, 0.55 * line(abs(d - edge + 0.25), 0.14, pixel));
 	}

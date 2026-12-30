@@ -60,6 +60,7 @@ var haze := MeshInstance2D.new()
 var raised: ShaderMaterial
 var tall: Array[ShaderMaterial] = [] # what leans
 var blocks: Array[Rect2] = []
+var sold: Array = [] # those of the blocks whose houses made way for a road
 var shadows: Array[PackedVector2Array] = []
 var woodless: Array[Rect2] = [] # fields
 var shores: Array[PackedVector2Array] = [] # of the water, with a beach
@@ -247,6 +248,9 @@ func build_blocks() -> void:
 	var landmark := Landmarks.new(self)
 	var special := Landmarks.sites(level, blocks)
 	for block in blocks:
+		if block in sold:
+			continue
+		random.seed = hash(block) # the others look the same when one is sold
 		if block in special:
 			landmark.build(level, block)
 			continue
@@ -266,6 +270,7 @@ func build_blocks() -> void:
 			var at := Vector2(along, float(side % 2)) if side < 2 else Vector2(float(side % 2), along)
 			tree(edge.position + edge.size * at, random.randf_range(1.1, 1.7))
 	houses.mesh = mesh_of(points, heights, colors)
+	random.seed = 7
 	mill.mesh = mesh_of(landmark.turning, landmark.turning_heights, landmark.turning_colors)
 	mill.position = landmark.axle
 
@@ -494,6 +499,8 @@ func build_yards() -> void:
 	points.clear()
 	colors.clear()
 	for block in blocks:
+		if block in sold:
+			continue
 		fan(rounded(block, 5.0), PATH)
 		fan(rounded(block.grow(-1.2), 4.0), look_of.yard)
 	for mark_: Array in ground_marks:

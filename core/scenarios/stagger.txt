@@ -28,30 +28,30 @@ demand east quarry 54
 demand lake west 81
 demand west lake 54
 
-block -286 -160 -228 -74
-block -348 66 -260 164
-block -328 -264 -258 -213
-block -341 190 -250 274
-block -114 56 -50 128
-block 120 -142 184 -44
-block 219 182 270 258
+house -286 -160 -228 -74
+house -348 66 -260 164
+house -328 -264 -258 -213
+house -341 190 -250 274
+house -114 56 -50 128
+house 120 -142 184 -44
+house 219 182 270 258
 
 # More houses, which only fill the town.
-block 341 92 395 146
+house 341 92 395 146
 block 13 -146 78 -101
-block -27 -254 15 -210
-block -307 -54 -269 -20
-block 212 -64 271 -29
-block -209 -320 -136 -257
-block 247 17 287 69
-block 63 197 101 235
-block 136 116 207 177
-block 198 -152 266 -98
-block 257 92 293 140
-block -242 92 -205 141
-block 47 -238 105 -180
-block 144 269 188 327
-block 326 18 363 58
-block 119 24 190 78
-block 293 -152 334 -92
-block -91 295 -50 341
+house -27 -254 15 -210
+house -307 -54 -269 -20
+house 212 -64 271 -29
+house -209 -320 -136 -257
+house 247 17 287 69
+house 63 197 101 235
+house 136 116 207 177
+house 198 -152 266 -98
+house 257 92 293 140
+house -242 92 -205 141
+house 47 -238 105 -180
+house 144 269 188 327
+house 326 18 363 58
+house 119 24 190 78
+house 293 -152 334 -92
+house -91 295 -50 341

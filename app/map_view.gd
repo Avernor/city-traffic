@@ -3,6 +3,7 @@ extends Control
 # While `drawing`, one finger is for the tools instead, and two fingers move and zoom.
 
 # Places on the map, in metres. A second finger, or anything else that interrupts, ends in `gave_up`.
+signal tapped(at: Vector2) # while not `drawing`
 signal pressed(at: Vector2)
 signal dragged(at: Vector2)
 signal released(at: Vector2)
@@ -17,6 +18,8 @@ const Feel := preload("res://feel.gd")
 
 # Zoom: screen units for a metre.
 const CLOSEST := 14.0
+const RIM := 80.0 # screen units: a finger that draws this close to the edge pulls the map along
+const RIM_SPEED := 420.0 # screen units a second
 const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
@@ -59,12 +62,14 @@ var light := Color.WHITE: # of the day. The shaders know it, the rest is tinted 
 		for plain: CanvasItem in [scenery.fields, scenery.yards, scenery.islands, boats, birds]:
 			plain.modulate = color
 var bounds := Rect2()
+var land := Rect2() # that is seen
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
 var drawing := false
 var stroke := -1 # the finger that is drawing
 var stroke_start := Vector2.ZERO
 var stroke_begun := false
+var tap_start := Vector2.INF # where a finger went down that has not moved
 var marks := Node2D.new() # for the tools to draw on
 var faces := Node2D.new() # over drivers who can go on at last
 var changed_at := -INF # when the player last changed the roads
@@ -143,14 +148,23 @@ func show_roads() -> void:
 	draw_roads()
 	loads_age = INF
 	changed_at = wind
+	var sold := core.bought(false)
 	if standing.is_empty(): # another map
-		var land := land_around()
+		scenery.sold = sold
+		land = land_around()
 		scenery.build(core, land)
 		for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
 			(some.material as ShaderMaterial).set_shader_parameter("night", 1.0 if scenery.look_of.dark else 0.0)
 		weather.fall(scenery.look_of.falls if detail < 1 else "")
 		for some: Life in [boats, birds]:
 			some.settle(land, core.waters() if scenery.look_of.falls != "snow" else [])
+	elif sold != scenery.sold: # houses come down, or come back
+		for block: Rect2 in sold:
+			if not block in scenery.sold:
+				effects.dust(block)
+		scenery.sold = sold
+		scenery.build(core, land)
+		standing.clear()
 	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
@@ -442,13 +456,60 @@ func look(all := false) -> void:
 	place(zoom, size / 2 - (bounds.get_center() if all else main_junction()) * zoom)
 
 
-# Shows all of it to the right of a card that ends at `right`.
+# Fills the screen with the map, with its jam to the right of a card that ends at `right`.
 func look_beside(right: float) -> void:
 	stop()
 	card = right
-	var free := Rect2(right, 0, size.x - right, size.y)
-	var zoom := minf(free.size.x / bounds.size.x, free.size.y / bounds.size.y) * 0.92
-	show_at(zoom, free.get_center() - bounds.get_center() * zoom, true)
+	var zoom := filling() * 1.1
+	var free := Vector2(size.x - right, size.y)
+	show_at(zoom, size / 2 - inside(busiest(free / zoom) - Vector2(right / 2, 0) / zoom, zoom) * zoom, true)
+
+
+# Zoom at which nothing is seen beyond the land.
+func filling() -> float:
+	return maxf(size.x / land.size.x, size.y / land.size.y)
+
+
+# All of it on a small map. On a large one so close that a finger finds its road.
+func wide() -> float:
+	return maxf(filling() * 1.1, 1.6)
+
+
+# The nearest middle of the screen that shows nothing beyond the land.
+func inside(middle: Vector2, zoom: float) -> Vector2:
+	var free := land.grow_individual(-size.x / 2 / zoom, -size.y / 2 / zoom, -size.x / 2 / zoom, -size.y / 2 / zoom).abs()
+	return middle.clamp(free.position, free.end)
+
+
+# The middle of the longest queue that fits into a window of this many metres. `quiet` if nobody waits.
+func busiest(window: Vector2, quiet := main_junction()) -> Vector2:
+	const CELL := 30.0
+	var cells := {} # to the waiting there
+	var cars_now := core.vehicles(1.0)
+	for i in range(0, cars_now.size(), 12):
+		if cars_now[i + 10] > 0.0:
+			var cell := (Vector2(cars_now[i + 3], cars_now[i + 7]) / CELL).round() * CELL
+			cells[cell] = cells.get(cell, 0.0) + cars_now[i + 10]
+	var most := 2.0 # one or two are no jam
+	var middle := quiet
+	for at: Vector2 in cells:
+		var waiting := 0.0
+		var sum := Vector2.ZERO
+		for other: Vector2 in cells:
+			if absf(other.x - at.x) < window.x / 2 and absf(other.y - at.y) < window.y / 2:
+				waiting += cells[other]
+				sum += other * cells[other]
+		if waiting > most:
+			most = waiting
+			middle = sum / waiting
+	return middle
+
+
+# For every frame of the rush-hour test: the camera pulls back from where it was and drifts to where the jam is.
+func follow(place: Vector2, zoom: float, delta: float) -> void:
+	var now := lerpf(world.scale.x, zoom, 1.0 - exp(-delta * 1.6))
+	var middle := to_map(size / 2).lerp(inside(place, zoom), 1.0 - exp(-delta * 1.1))
+	show_at(now, size / 2 - middle * now)
 
 
 # The place of the one nearest to the middle of the map.
@@ -539,11 +600,28 @@ func _process(delta: float) -> void:
 			relief = relief.filter(func(f: Dictionary) -> bool: return f.age < RELIEF)
 			faces.queue_redraw()
 		birds.live(delta)
+	if stroke_begun:
+		pull_along(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)
 		if speed.length() < 8.0:
 			speed = Vector2.ZERO
+
+
+# A road may lead further than the screen.
+func pull_along(delta: float) -> void:
+	var at: Vector2 = fingers[stroke]
+	if at.distance_to(stroke_start) < 2 * RIM: # it may have begun at the edge
+		return
+	var pull := Vector2.ZERO
+	for axis in 2:
+		pull[axis] = clampf((RIM - at[axis]) / RIM, 0.0, 1.0) - clampf((at[axis] - size[axis] + RIM) / RIM, 0.0, 1.0)
+	if pull:
+		var before := world.position
+		show_at(world.scale.x, world.position + pull * RIM_SPEED * delta)
+		stroke_start += world.position - before # it stays where it is on the map
+		dragged.emit(to_map(at))
 
 
 func _input(event: InputEvent) -> void:
@@ -558,6 +636,7 @@ func _input(event: InputEvent) -> void:
 				stroke_start = at
 			elif stroke >= 0:
 				give_up()
+			tap_start = at if fingers.is_empty() and not drawing else Vector2.INF
 			fingers[event.index] = at
 	elif event is InputEventScreenDrag and fingers.has(event.index):
 		move(event.index, make_input_local(event).position)
@@ -582,6 +661,9 @@ func lift(index: int, canceled: bool) -> void:
 			stroke = -1
 			stroke_begun = false
 			released.emit(to_map(fingers[index]))
+	elif fingers.has(index) and tap_start.is_finite() and not canceled:
+		tapped.emit(to_map(tap_start))
+	tap_start = Vector2.INF
 	fingers.erase(index)
 	if canceled or drawing or not fingers.is_empty() or Time.get_ticks_msec() - moved_at > 60:
 		speed = Vector2.ZERO
@@ -607,6 +689,8 @@ func _notification(what: int) -> void:
 func move(index: int, at: Vector2) -> void:
 	var before: Vector2 = fingers[index]
 	fingers[index] = at
+	if tap_start.distance_to(at) > TAP:
+		tap_start = Vector2.INF
 	if index == stroke:
 		draw_to(at)
 	elif fingers.size() == 1 and not drawing:

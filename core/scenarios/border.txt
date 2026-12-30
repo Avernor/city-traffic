@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes one-way
-budget 2600000 1600000 1050000
+budget 2200000 1350000 900000
 
 node west -520 0
 node a -160 0
@@ -32,35 +32,35 @@ demand s n 103
 demand cafe shop 103
 demand shop cafe 103
 
-block -60 12 60 60
-block -60 -60 60 -12
-block 377 140 435 226
-block 317 -163 408 -89
-block -461 187 -405 268
-block 212 -160 262 -86
-block -137 -152 -52 -88
-block -64 158 4 209
-block -388 -175 -303 -84
-block 271 138 351 203
+block -60 5 60 60
+block -60 -60 60 -5
+house 377 140 435 226
+house 317 -163 408 -89
+house -461 187 -405 268
+house 212 -160 262 -86
+house -137 -152 -52 -88
+house -64 158 4 209
+house -388 -175 -303 -84
+house 271 138 351 203
 
 # More houses, which only fill the town.
-block -288 273 -254 310
-block 99 -234 143 -192
-block 252 -237 302 -194
-block 94 -300 143 -266
-block 84 -98 143 -63
-block 177 -311 235 -272
-block 19 -180 64 -126
-block -68 -231 -9 -197
-block 251 -293 324 -257
-block 103 -151 142 -113
-block -230 -306 -192 -237
-block -328 -255 -251 -218
-block -302 -326 -259 -268
-block -142 182 -104 217
-block 251 261 314 321
-block 177 -230 219 -195
-block 253 21 308 78
-block 103 274 142 310
-block -294 216 -253 258
-block 22 -233 68 -198
+house -288 273 -254 310
+house 99 -234 143 -192
+house -69 -271 1 -217
+house 177 193 234 230
+house 252 -237 302 -194
+house -236 -262 -177 -228
+house 94 -300 143 -266
+house -136 167 -88 231
+house 84 -98 143 -63
+house 92 153 141 206
+house 25 184 62 232
+house 177 -311 235 -272
+house 19 -180 64 -126
+house -234 -214 -177 -160
+house 251 -293 324 -257
+house 103 -151 142 -113
+house -236 263 -177 316
+house -328 -255 -251 -218
+house -302 -326 -259 -268
+house -232 -106 -177 -68

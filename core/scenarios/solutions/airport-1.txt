@@ -1,2 +1,2 @@
-# $120k, 42%
-junction 0 240 roundabout
+# $2179k, 28%
+build two-way 2 tunnel -55 190 -62 51 -2 -85

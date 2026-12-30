@@ -1,2 +1,4 @@
-# $1056k, 34%
-build two-way 2 bridge 360 -110 360 110
+# $1080k, 39%
+build two-way 2 bridge 361 -122 371 98
+lanes 215 110 one-way 2 south
+junction 120 110 give-way

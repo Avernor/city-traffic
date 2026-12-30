@@ -1,8 +1,6 @@
-# $166k, 32%
+# $110k, 33%
 lanes -120 -70 one-way 2 west
 lanes -120 70 one-way 2 east
 lanes 120 -70 one-way 2 west
 lanes 120 70 one-way 2 east
-junction 0 -70 give-way
-lanes -409 70 two-way 1
-lanes -240 70 two-way 2
+lanes -240 42 one-way 2 west

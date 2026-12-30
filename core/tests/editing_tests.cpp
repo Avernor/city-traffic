@@ -485,6 +485,7 @@ void buildingsAreInTheWay() {
   const std::string reason = "a building is in the way";
   const int east = roadAt(s.network, {250, 0}), west = roadAt(s.network, {-250, 0});
   CHECK(editor.planLanes(east, 2).problem == reason);
+  CHECK(editor.planLanes(east, 2).obstacle.size() == 4 && editor.planLanes(east, 2).obstacle[0].x == 100);
   CHECK(editor.planLanes(west, 2).problem.empty());
   CHECK(editor.planRoad({-200, 0}, {0, 200}, 1, 5).problem == reason);       // Cuts a corner.
   CHECK(editor.planRoad({-200, 100}, {-200, 200}, 1, 1).problem == reason);  // All inside.
@@ -494,6 +495,25 @@ void buildingsAreInTheWay() {
   CHECK(editor.planRoad({-305, 60}, {-305, 200}, 2, 1).problem == reason);
   CHECK(editor.planRoad({-304, 60}, {-304, 200}, 1, 1).problem == reason);
   CHECK(editor.cost() == 0);
+}
+
+void housesCanBeBought() {
+  Scenario s = parse(kVillage + "house 100 7 160 60\nhouse -300 60 -100 300\nblock 480 100 520 140\n");
+  Editor editor(s);
+  const int east = roadAt(s.network, {250, 0});
+  const Scenario empty = parse(kVillage);
+  const double wider = Editor(empty).planLanes(east, 2).cost;
+  const Editor::Plan plan = editor.planLanes(east, 2);
+  CHECK(plan.problem.empty() && plan.bought == std::vector<int>{0} && plan.cost == wider + kHouseCost);
+  CHECK(editor.bought().empty());  // Not before the change is made.
+  CHECK(editor.commit(plan) && editor.bought() == std::vector<int>{0} && editor.cost() == plan.cost);
+  // A second road through the same garden pays once, and a road back to what it was gives the house back.
+  const std::string text = editor.save();
+  CHECK(editor.commit(editor.planLanes(roadAt(editor.network(), {250, 0}), 1)));
+  CHECK(editor.bought().empty() && editor.cost() == 0);
+  CHECK(editor.restore(text) && editor.bought().size() == 1 && editor.cost() == plan.cost);
+  CHECK(editor.undo() && editor.cost() == 0);
+  CHECK(editor.planRoad({500, 0}, {500, 200}, 1, 5).problem == "a building is in the way");
 }
 
 void designsCanBeJudged() {
@@ -600,6 +620,7 @@ std::vector<Test> editingTests() {
   return {{"costs of changes", costsByHand},
           {"impossible changes are refused", refusals},
           {"buildings are in the way", buildingsAreInTheWay},
+          {"houses can be bought", housesCanBeBought},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
           {"a finger draws curves", curves},
           {"a change far away is not noticed", farAwayNothingChanges},

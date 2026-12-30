@@ -1,4 +1,0 @@
-# $240k, 40%
-junction -66 21 give-way
-junction 68 93 roundabout
-junction -50 69 roundabout

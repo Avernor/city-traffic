@@ -1,6 +1,6 @@
-# $166k, 32%
+# $110k, 33%
 lanes -120 -70 one-way 2 west
 lanes -120 70 one-way 2 east
 lanes 120 -70 one-way 2 west
 lanes 120 70 one-way 2 east
-lanes -240 -55 two-way 2
+lanes -240 70 one-way 2 east

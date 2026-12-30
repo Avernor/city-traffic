@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights bridge roundabout signs one-way
-budget 1150000 700000 450000
+budget 900000 550000 350000
 
 node west -480 -60
 node a 0 -60
@@ -40,53 +40,53 @@ demand pier city 148
 demand west east 216
 demand east west 216
 
-block 371 -348 429 -262
+house 371 -348 429 -262
 block 57 -150 123 -93
-block -421 -181 -365 -100
-block -178 -263 -84 -185
-block -125 -365 -38 -309
-block 252 -270 302 -196
-block 329 -145 422 -81
-block -327 -210 -231 -142
-block 51 -365 126 -292
+house -421 -181 -365 -100
+house -178 -263 -84 -185
+house -125 -365 -38 -309
+house 252 -270 302 -196
+house 329 -145 422 -81
+house -327 -210 -231 -142
+house 51 -365 126 -292
 water -600 40 -60 40 -60 300 -600 300
 water 60 40 600 40 600 300 60 300
 
 # More houses, which only fill the town.
-block -478 424 -403 483
-block -313 -39 -251 14
-block -62 -243 -17 -199
-block -583 432 -508 475
-block -264 490 -199 526
-block -155 -35 -102 1
-block 470 334 513 383
-block 413 421 491 488
-block 386 -39 444 10
-block -518 342 -476 381
-block 141 474 219 535
-block 158 -205 197 -152
-block 228 479 274 533
-block 511 492 568 552
-block -49 446 22 496
-block 282 -27 359 16
-block 181 -39 257 26
-block -287 411 -239 448
-block -462 -34 -395 14
-block -458 498 -385 557
-block 441 -199 485 -152
-block -162 -123 -109 -83
-block 400 339 434 383
-block 329 332 391 373
-block 92 -37 143 -3
-block -172 461 -131 519
-block -437 333 -370 367
-block -123 385 -48 434
-block 330 -207 403 -168
-block -289 -125 -230 -88
-block 158 406 225 445
-block 524 330 584 376
-block 80 455 128 499
-block 339 417 396 475
-block 24 -246 61 -195
-block -359 418 -316 459
-block 247 -131 318 -91
+house -478 424 -403 483
+house -313 -39 -251 14
+house -62 -243 -17 -199
+house -583 432 -508 475
+house -264 490 -199 526
+house -155 -35 -102 1
+house 470 334 513 383
+house 413 421 491 488
+house 386 -39 444 10
+house -518 342 -476 381
+house 141 474 219 535
+house 158 -205 197 -152
+house 228 479 274 533
+house 511 492 568 552
+house -49 446 22 496
+house 282 -27 359 16
+house 181 -39 257 26
+house -287 411 -239 448
+house -462 -34 -395 14
+house -458 498 -385 557
+house 441 -199 485 -152
+house -162 -123 -109 -83
+house 400 339 434 383
+house 329 332 391 373
+house 92 -37 143 -3
+house -172 461 -131 519
+house -437 333 -370 367
+house -123 385 -48 434
+house 330 -207 403 -168
+house -289 -125 -230 -88
+house 158 406 225 445
+house 524 330 584 376
+house 80 455 128 499
+house 339 417 396 475
+house 24 -246 61 -195
+house -359 418 -316 459
+house 247 -131 318 -91

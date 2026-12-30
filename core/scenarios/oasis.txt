@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 350000 200000 130000
+budget 210000 130000 75000
 
 node p0 0 -85
 node p1 81 -26
@@ -43,39 +43,39 @@ demand g1 g0 68
 demand g2 g3 68
 demand g3 g2 68
 
-block -136 -274 -45 -200
-block -348 86 -260 184
-block -328 -344 -258 -293
-block 82 -341 175 -278
-block 219 -268 270 -192
+house -136 -274 -45 -200
+house -348 86 -260 184
+house -328 -344 -258 -293
+house 82 -341 175 -278
+house 219 -268 270 -192
 block 162 62 259 133
-block 279 222 331 291
+house 279 222 331 291
 
 # More houses, which only fill the town.
-block 95 -176 139 -126
-block -376 -176 -326 -142
-block -205 17 -158 61
-block -25 188 10 249
-block -262 -228 -191 -185
-block -345 -9 -309 58
-block -118 -180 -51 -137
-block 17 -367 72 -333
-block 230 -54 308 -7
-block -112 291 -52 349
-block 253 156 316 211
-block 26 239 67 274
-block -75 -405 -18 -345
-block 24 -217 65 -162
-block 378 -31 415 20
-block 210 -154 284 -119
-block 292 -259 328 -199
-block -257 21 -219 68
-block 91 -254 163 -190
-block -71 -336 -17 -285
-block -336 -60 -261 -23
-block 17 -324 68 -285
-block -434 -25 -378 13
-block -337 216 -302 267
-block -225 -139 -150 -95
-block 92 -398 147 -359
-block 21 160 57 229
+house 95 -176 139 -126
+house -376 -176 -326 -142
+house -205 17 -158 61
+house -25 188 10 249
+house -262 -228 -191 -185
+house -345 -9 -309 58
+house -118 -180 -51 -137
+house 17 -367 72 -333
+house 230 -54 308 -7
+house -112 291 -52 349
+house 253 156 316 211
+house 26 239 67 274
+house -75 -405 -18 -345
+house 24 -217 65 -162
+house 378 -31 415 20
+house 210 -154 284 -119
+house 292 -259 328 -199
+house -257 21 -219 68
+house 91 -254 163 -190
+house -71 -336 -17 -285
+house -336 -60 -261 -23
+house 17 -324 68 -285
+house -434 -25 -378 13
+house -337 216 -302 267
+house -225 -139 -150 -95
+house 92 -398 147 -359
+house 21 160 57 229

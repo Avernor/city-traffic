@@ -1,6 +1,17 @@
-"""python3 town.py [KEY...]: fills the levels with houses along their streets, clear of junctions and of what the stored designs build."""
+"""python3 town.py [KEY...]: fills the levels with houses for sale along their streets, clear of junctions and of what the stored designs build.
+The building that the app makes the level's landmark is not for sale."""
 import sys, os, re, glob, random, math
-from kit import OUT, seg_dist, inside
+from kit import OUT, HERE, seg_dist, inside
+LANDMARKS = {m[1]: (m[2], float(m[3]), float(m[4])) for m in re.finditer(r'"(\w+)": \["(\w+)", Vector2\((\S+), (\S+)\)\]', open(HERE+'/../../app/landmarks.gd').read())}
+def keep_landmark(key, text):
+    if key not in LANDMARKS: return text
+    kind, x, y = LANDMARKS[key]
+    if kind == 'mountains': return text.replace('\nhouse ', '\nblock ')
+    lines = re.findall(r'(?m)^(?:block|house) .*', text)
+    if not lines: return text
+    def away(l): v = [float(c) for c in l.split()[1:]]; return math.dist(((v[0]+v[2])/2, (v[1]+v[3])/2), (x, y))
+    near = min(lines, key=away)
+    return text.replace(near, near.replace('house', 'block'))
 MARK = '# More houses, which only fill the town.'
 def fill(key):
     f = f'{OUT}/{key}.txt'; text = open(f).read().split(MARK)[0].rstrip('\n')+'\n'
@@ -16,7 +27,7 @@ def fill(key):
     for s in glob.glob(f'{OUT}/solutions/{key}-*.txt'):
         for m in re.finditer(r'(?m)^build (?:two|one)-way (\d)(?: bridge| tunnel)? (.*)', open(s).read()):
             v = [float(x) for x in m[2].split()]; p = list(zip(v[::2], v[1::2])); keep += list(zip(p, p[1:]))
-    blocks = [tuple(float(v) for v in m[1].split()) for m in re.finditer(r'(?m)^block (.*)', text)]
+    blocks = [tuple(float(v) for v in m[1].split()) for m in re.finditer(r'(?m)^(?:block|house) (.*)', text)]
     waters = []
     for m in re.finditer(r'(?m)^water (.*)', text): v = [float(x) for x in m[1].split()]; waters.append(list(zip(v[::2], v[1::2])))
     busy = [nodes[n] for n in degree if degree[n] > 2]
@@ -39,7 +50,7 @@ def fill(key):
         x, y = a[0]+(q[0]-a[0])*t-(q[1]-a[1])/l*off, a[1]+(q[1]-a[1])*t+(q[0]-a[0])/l*off
         b = (round(x-w/2), round(y-d/2), round(x+w/2), round(y+d/2))
         if ok(b): added.append(b)
-    open(f, 'w').write(text+'\n'+MARK+'\n'+''.join('block %d %d %d %d\n' % b for b in added))
+    open(f, 'w').write(keep_landmark(key, text+'\n'+MARK+'\n'+''.join('house %d %d %d %d\n' % b for b in added)))
     return len(blocks), len(added)
 if __name__ == '__main__':
     keys = sys.argv[1:] or sorted({os.path.basename(f).rsplit('-', 1)[0] for f in glob.glob(OUT+'/solutions/*.txt')})

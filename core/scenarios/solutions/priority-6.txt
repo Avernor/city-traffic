@@ -1,3 +1,2 @@
-# $103k, 35%
+# $70k, 30%
 junction 0 0 lights longer 1 0 no-left
-lanes 0 0 two-way 1

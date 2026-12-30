@@ -1,3 +1,2 @@
-# $120k, 42%
-lanes 0 -250 two-way 1
-junction 0 200 roundabout
+# $1312k, 31%
+build one-way 1 tunnel 11 -60 270 193

@@ -18,6 +18,17 @@ static func stars(key: String) -> int:
 	return clampi(int(open().get_value(key, "stars", 0)), 0, 3)
 
 
+# What the player has done before and need not be told again.
+static func knows(what: String) -> bool:
+	return bool(open().get_value("player", what, false))
+
+
+static func learn(what: String) -> void:
+	if not knows(what):
+		open().set_value("player", what, true)
+		save()
+
+
 # The cost of the cheapest win, or a negative number.
 static func best(key: String) -> float:
 	return float(open().get_value(key, "cost", -1.0))

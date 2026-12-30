@@ -1,6 +1,4 @@
-# $2116k, 38%
+# $2026k, 36%
 lanes -250 0 two-way 2
 build two-way 1 bridge 200 274 -85 147 -125 -162
-lanes -225 -312 two-way 2
 lanes 250 0 two-way 2
-# the dial shows 65 before and 30 after

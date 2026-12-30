@@ -16,6 +16,7 @@ constexpr double kDemolishCost = 100;
 constexpr double kBridgeFactor = 3, kTunnelFactor = 5;  // Times the price of building or widening a road.
 // For each junction.
 constexpr double kSignalCost = 50000, kRoundaboutCost = 120000, kSignsCost = 10000;
+constexpr double kHouseCost = 100000;  // For each house for sale that a road needs the place of.
 
 constexpr double kNewRoadSpeed = 50 / 3.6;  // Less in a tight bend.
 
@@ -38,11 +39,14 @@ class Editor {
  public:
   // A change that has been worked out but not made.
   struct Plan {
-    std::string problem;      // Why it is impossible, or empty.
-    std::vector<Vec2> line;   // The new road, or as much of it as is known when there is a problem.
-    std::vector<Vec2> joins;  // Its ends, and the junctions on the way.
-    double speed = 0;         // Of the new road, m/s.
-    double cost = 0;          // Of the whole design with this change.
+    std::string problem;         // Why it is impossible, or empty.
+    std::vector<Vec2> obstacle;  // The outline of the building or water that makes it impossible.
+    std::vector<Vec2> line;      // The new road, or as much of it as is known when there is a problem.
+    std::vector<Vec2> joins;     // Its ends, and the junctions on the way.
+    double speed = 0;            // Of the new road, m/s.
+    double cost = 0;             // Of the whole design with this change.
+    std::vector<int> bought;  // All houses that the design needs gone, as numbers of the scenario's blocks.
+    bool made() const { return problem.empty() && !built.nodes.empty(); }
 
    private:
     friend class Editor;
@@ -55,7 +59,8 @@ class Editor {
   // With roundabouts as rings of roads. All numbers of roads and junctions below are those of this network.
   const Network& network() const { return built_; }
   // Of the finished design compared with the original roads, however it came about.
-  double cost() const { return costOf(design_); }
+  double cost() const { return costOf(design_, bought().size()); }
+  std::vector<int> bought() const { return boughtFor(design_, built_); }
 
   // Where a new road would start or end for a finger at `at`: a junction or a road within `reach`, or `at`.
   Vec2 snap(Vec2 at, double reach) const;
@@ -105,9 +110,10 @@ class Editor {
   bool isRing(int road) const { return road >= static_cast<int>(design_.network.roads.size()); }
   Plan refused(const char* problem) const;
   Plan finished(Design design, const std::vector<int>& changed) const;
-  std::string blocked(const Network& network, int road) const;
+  std::string blocked(const Network& network, int road, std::vector<Vec2>& by) const;
   void tidy(Design& design) const;
-  double costOf(const Design& design) const;
+  double costOf(const Design& design, size_t houses) const;
+  std::vector<int> boughtFor(const Design& design, const Network& built) const;
   bool swap(std::vector<Design>& from, std::vector<Design>& to);
 
   Network original_;

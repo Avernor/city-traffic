@@ -4,6 +4,7 @@ shader_type canvas_item;
 uniform int kind = 0; // 0: a plan, 1: a new road is uncovered, 2: an old road crumbles away
 uniform vec4 paint : source_color = vec4(0.18, 0.5, 0.95, 0.85);
 uniform float half_width = 3.5;
+uniform float arrows = 1.0; // for a plan: whether to show the direction
 uniform float length_m = 100.0;
 uniform float done = 0.0; // 0 to 1, for kinds 1 and 2
 uniform sampler2D noise : repeat_enable, filter_linear;
@@ -15,7 +16,7 @@ void fragment() {
 	if (kind == 0) {
 		float arrow = step(0.62, fract((UV.x + d * 0.8) / 9.0 - TIME * 0.9)) * step(d, half_width * 0.62);
 		float rim = clamp((d - half_width + 0.6) / pixel + 0.5, 0.0, 1.0);
-		COLOR = vec4(mix(paint.rgb, vec3(1.0), max(arrow * 0.45, rim * 0.9)), paint.a * inside);
+		COLOR = vec4(mix(paint.rgb, vec3(1.0), max(arrow * arrows * 0.75, rim * 0.9)), paint.a * inside);
 	} else if (kind == 1) {
 		float front = done * (length_m + 16.0);
 		float ahead = UV.x - front + 16.0; // from the bright edge
