@@ -90,6 +90,34 @@ test("the staged copy is checked when it differs from the file on disk", (t) => 
   assert.deepEqual(hygiene(root, files), []);
 });
 
+test("staged files that are gone from disk are checked", (t) => {
+  const [root, files] = folder(t, { ".env": "", "Library/a": "", "b.txt": SECRETS[0][1] });
+  git(root, "add", "-f", ".");
+  for (const f of files) rmSync(join(root, f));
+  assert.deepEqual(hygiene(root, []), [".env: .env file", "Library/a: generated output (Library)", "b.txt: private key in the staged copy"]);
+  git(root, "rm", "-rq", "--cached", ".");
+  assert.deepEqual(hygiene(root, []), []);
+});
+
+test("a staged link whose target is missing is found", (t) => {
+  const [root] = folder(t, {});
+  mkdirSync(join(root, "real"));
+  symlinkSync(join(root, "real"), join(root, "node_modules"), "junction");
+  // Staged by hand, because `git add` treats a Windows junction as a folder. The hash is Git's empty blob.
+  git(root, "update-index", "--add", "--cacheinfo", "120000,e69de29bb2d1d6434b8b29ae775ad8c2e48c5391,node_modules");
+  rmSync(join(root, "real"), { recursive: true });
+  assert.deepEqual(hygiene(root, []), ["node_modules: generated output (node_modules)"]);
+});
+
+test("the index is only read for files that are staged", (t) => {
+  const [root] = folder(t, { "a.txt": SECRETS[0][1], ".env": "" });
+  git(root, "add", "-f", ".");
+  git(root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=none", "commit", "-qm", "x");
+  write(root, "a.txt", "fixed");
+  rmSync(join(root, ".env"));
+  assert.deepEqual(hygiene(root, ["a.txt"]), []);
+});
+
 test("verify runs the check with and without --fast", (t) => {
   const [root] = folder(t, { "docs/a.txt": SECRETS[0][1] });
   for (const p of ["scripts", "verify.config.json"]) cpSync(join(repo, p), join(root, p), { recursive: true });

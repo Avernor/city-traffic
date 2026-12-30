@@ -99,24 +99,28 @@ function contentProblems(bytes) {
 
 export function hygiene(root, files) {
   const git = (args, input) => spawnSync("git", args, { cwd: root, input, maxBuffer: 1 << 28 }).stdout ?? Buffer.alloc(0);
+  const changed = (...args) => git(["diff", "--name-only", "-z", ...args]).toString().split("\0").filter(Boolean);
+  const staged = changed("--cached", "--diff-filter=d");
   const problems = [];
   const large = new Set();
-  for (const file of files) {
-    const stat = lstatSync(join(root, file));
+  // A staged file enters the commit even when it is gone from disk, so it may be missing from the list and have no stat.
+  for (const file of new Set([...files, ...staged])) {
+    const stat = lstatSync(join(root, file), { throwIfNoEntry: false });
     const parts = file.split("/");
     // A link or submodule can stand in for a folder, so only a regular file's own name is exempt.
-    const generated = (stat.isFile() ? parts.slice(0, -1) : parts).find((p) => GENERATED.has(p));
+    const generated = (!stat || stat.isFile() ? parts.slice(0, -1) : parts).find((p) => GENERATED.has(p));
     if (generated) problems.push(`${file}: generated output (${generated})`);
     if (/^\.env(\.|$)/i.test(basename(file)) && basename(file) !== ".env.example") problems.push(`${file}: .env file`);
-    if (!stat.isFile()) continue;
+    if (!stat?.isFile()) continue;
     if (stat.size > MAX_BYTES) large.add(file);
     else problems.push(...contentProblems(readFileSync(join(root, file))).map((kind) => `${file}: ${kind}`));
   }
   // A commit takes the staged copy, which can still hold what was already removed from the file on disk.
-  for (const file of git(["diff", "--name-only", "-z"]).toString().split("\0").filter(Boolean)) {
-    const staged = git(["cat-file", "blob", `:${file}`]);
-    if (staged.length > MAX_BYTES) large.add(file);
-    else problems.push(...contentProblems(staged).map((kind) => `${file}: ${kind} in the staged copy`));
+  const unstaged = new Set(changed());
+  for (const file of staged.filter((f) => unstaged.has(f))) {
+    const bytes = git(["cat-file", "blob", `:${file}`]);
+    if (bytes.length > MAX_BYTES) large.add(file);
+    else problems.push(...contentProblems(bytes).map((kind) => `${file}: ${kind} in the staged copy`));
   }
   if (large.size) {
     // Output is path, attribute, value for each file. If Git fails, every large file is a problem.
