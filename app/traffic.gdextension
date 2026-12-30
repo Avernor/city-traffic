@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "traffic_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+
+linux.x86_64 = "res://bin/libtraffic.linux.template_release.x86_64.so"
+android.arm64 = "res://bin/libtraffic.android.template_release.arm64.so"

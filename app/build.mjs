@@ -1,7 +1,7 @@
-// Builds the phone trials: node app/build.mjs linux | android
-// Needs Godot 4.8 and SCons on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
+// Builds the app: node app/build.mjs linux | android
+// Needs Godot 4.8, SCons and CMake on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
-import { existsSync, utimesSync } from "node:fs";
+import { copyFileSync, existsSync, utimesSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +24,22 @@ if (!arch) {
   console.error("usage: node app/build.mjs linux | android");
   process.exit(1);
 }
+
+// The app compares its results with those of the command-line core, built here from the same source.
+const MAPS = ["crossing", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
+for (const map of ["crossing", "town"]) copyFileSync(join(app, `../core/scenarios/${map}.txt`), join(app, `scenarios/${map}.txt`));
+run("node", "../core/check.mjs", "build");
+const results = {};
+for (const map of MAPS) {
+  const r = spawnSync(join(app, "../build/core/traffic_run"), [join(app, `scenarios/${map}.txt`), String(MINUTES)], { encoding: "utf8" });
+  results[map] = /^checksum (\w{16})$/m.exec(r.stdout)?.[1];
+  if (r.status !== 0 || !results[map]) {
+    console.error(`failed: traffic_run ${map}\n${r.stderr}`);
+    process.exit(1);
+  }
+}
+writeFileSync(join(app, "scenarios/expected.json"), JSON.stringify({ steps: MINUTES * STEPS_A_MINUTE, results }));
+
 const bindings = join(app, "build", "godot-cpp");
 // Without its own .git, the commands below would act on this repository instead.
 if (!existsSync(join(bindings, ".git"))) run("git", "init", "-q", "build/godot-cpp");
@@ -33,8 +49,8 @@ if (attempt("git", "-C", "build/godot-cpp", "cat-file", "-e", GODOT_CPP) !== 0) 
 run("git", "-C", "build/godot-cpp", "checkout", "-q", GODOT_CPP);
 run("scons", `-j${availableParallelism()}`, `platform=${platform}`, "target=template_release", `arch=${arch}`);
 // SCons keeps the old date when nothing changed, but test.mjs compares dates.
-utimesSync(join(app, "bin", `libtrials.${platform}.template_release.${arch}.so`), new Date(), new Date());
+utimesSync(join(app, "bin", `libtraffic.${platform}.template_release.${arch}.so`), new Date(), new Date());
 // Godot 4.8 crashes on exit after the very first import of a project with an extension. The second one is clean.
 const imported = ["godot", "--headless", "--path", ".", "--import"];
 if (attempt(...imported) !== 0) run(...imported);
-if (platform === "android") run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/traffic-trials.apk");
+if (platform === "android") run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/city-traffic.apk");
