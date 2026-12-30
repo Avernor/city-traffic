@@ -5,10 +5,10 @@ Snapshot of 2026-12-30.
 ## State
 - The development environment works. Trial task: [TASK-001](tasks/TASK-001-repository-hygiene.md).
 - Architecture, simulation model and win rules are approved: decisions [0002](decisions/0002-engine-and-language.md), [0003](decisions/0003-traffic-simulation-model.md) and [0004](decisions/0004-congestion-and-victory.md).
-- No game code exists.
+- Milestone 1, the phone trials, is done: [results](tasks/TASK-003-phone-trials.md). `app/` holds that throwaway trial app. No real game code exists yet.
 
 ## Verification
-`node scripts/verify.mjs` passes on Linux. CI runs it on Linux and Windows. The nine project checks (format, lint, tests, build and so on) are UNVERIFIED because there is no code to check.
+`node scripts/verify.mjs` passes on Linux. CI runs it on Linux and Windows. The unit check runs the Godot tests of the trial app where Godot is installed. The other project checks are skipped until TASK-002 sets them.
 
 ## Not verified
 - The Claude Code hooks were tested as programs, but not yet inside a signed-in session. Check this at the first session on the Product Owner's PC. The role agents do work, with their skills preloaded.

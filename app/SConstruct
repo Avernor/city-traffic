@@ -1,0 +1,7 @@
+# Run through build.mjs, which fetches the pinned godot-cpp first.
+env = SConscript("build/godot-cpp/SConstruct", {"api_version": "4.8", "build_profile": "native/build_profile.json"})
+# Fused multiply-add would make ARM results differ from x86 (docs/ARCHITECTURE.md).
+env.Append(CCFLAGS=["-ffp-contract=off"])
+if env["platform"] == "android":
+    env.Append(LINKFLAGS=["-Wl,-z,max-page-size=16384"])
+Default(env.SharedLibrary("bin/libtrials" + env["suffix"] + env["SHLIBSUFFIX"], ["native/binding.cpp"]))
