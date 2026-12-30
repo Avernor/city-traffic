@@ -52,12 +52,17 @@ func open() -> void:
 		line.create_tween().tween_property(line, "modulate:a", 1.0, 0.2).set_delay(0.12 + 0.1 * i)
 
 
-func introduce(target: float, budgets: PackedFloat64Array) -> void:
-	clear("The crossroads", false)
-	say("Every morning this old town jams. Change the roads so that congestion")
-	say("stays at %d%% or less in the rush-hour test." % target)
-	say("Undo is free, and you can take the test as often as you like.")
-	say("Choose your budget:")
+# stars: reached before. going_on: the player's roads from last time are there.
+func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, stars: int, going_on: bool) -> void:
+	clear(what.get("title", ""), false)
+	var story := UI.label(what.get("story", ""), 24)
+	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story.custom_minimum_size.x = 660
+	lines.add_child(story)
+	say("Goal: congestion at %d%% or less in the rush-hour test." % target)
+	if going_on:
+		say("Your roads from last time are still there.", UI.GOOD)
+	say("Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get. Choose your budget:")
 	for i in budgets.size():
 		var button := UI.button("%s\n%s" % [DIFFICULTIES[i], Tools.money(budgets[i])], chosen.emit.bind(i), "", PAINTS[i])
 		button.custom_minimum_size = Vector2(190, 96)

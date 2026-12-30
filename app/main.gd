@@ -11,10 +11,12 @@ const Feel := preload("res://feel.gd")
 const Title := preload("res://title.gd")
 const Clouds := preload("res://clouds.gd")
 const PhoneTest := preload("res://phone_test.gd")
+const Levels := preload("res://levels.gd")
+const Progress := preload("res://progress.gd")
+const LevelSelect := preload("res://level_select.gd")
+const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
-const MAPS: Dictionary[String, String] = {
-	"junction": "Play: the crossroads", "crossing": "Free play: one crossing", "town": "Free play: small town", "city": "Free play: busy city"}
 const HEAD_START := 1500 # steps: five minutes, so that a map does not open empty
 const JAM_START := 3000 # ten minutes for a level, so that its jam is there
 const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the queues
@@ -29,6 +31,10 @@ var gauge := Dial.new() # congestion, in a level
 var purse := ProgressBar.new() # money left
 var status := UI.label("", 22)
 var level := Level.new()
+var key := "" # of the map that is open
+var list := LevelSelect.new()
+var coach: Coach
+var jams_button := UI.tile("Jams", toggle_jams, "jam")
 var budgets := PackedFloat64Array() # empty in free play
 var difficulty := 1
 var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
@@ -84,7 +90,7 @@ func _ready() -> void:
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
 	tools.avoid = info
-	for button: Button in [tools.undo_button, tools.redo_button, menu_button]:
+	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
 	for group: HBoxContainer in [top, bar]:
@@ -98,8 +104,8 @@ func _ready() -> void:
 	column.columns = 2
 	column.add_theme_constant_override("h_separation", 12)
 	column.add_theme_constant_override("v_separation", 12)
-	for key in MAPS:
-		column.add_child(UI.button(MAPS[key], open.bind(key), "", UI.YELLOW if key == "junction" else UI.PAPER))
+	column.add_child(UI.button("All levels", show_list, "", UI.YELLOW))
+	column.add_child(UI.button("Start this level afresh", start_afresh))
 	show_sound()
 	column.add_child(sound_button)
 	column.add_child(music_button)
@@ -114,11 +120,16 @@ func _ready() -> void:
 	level.closed.connect(back_to_work)
 	panel.add_child(level)
 	panel.add_child(menu)
+	list.hide()
+	list.picked.connect(func(which: String) -> void: Clouds.over(self, open.bind(which), map.scenery.noise))
+	list.closed.connect(close_list)
+	add_child(list)
+	list.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for card: Control in [menu, level]:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [top, bar, menu, level, tools.bar, tools.hint, tools.answer]
+	map.shields = [list, top, bar, menu, level, tools.bar, tools.hint, tools.answer]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -145,7 +156,10 @@ func leave_title(title: Control) -> void:
 	title.queue_free()
 	panel.show()
 	map.bubbles.show()
-	open("junction")
+	if Progress.total() == 0: # nothing to choose yet
+		open(Levels.ALL[0].key)
+	else:
+		show_list()
 
 
 func corner(control: Control, preset: LayoutPreset) -> void:
@@ -155,16 +169,44 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 	control.grow_vertical = GROW_DIRECTION_BEGIN if preset == PRESET_BOTTOM_RIGHT else GROW_DIRECTION_END
 
 
-func open(key: String) -> void:
+func show_list() -> void:
+	menu.hide()
+	list.open(key if Levels.find(key) and Progress.stars(key) == 0 else Progress.next())
+	set_paused(true)
+
+
+func close_list() -> void:
+	list.hide()
+	set_paused(false)
+
+
+func toggle_jams() -> void:
+	map.show_loads = not map.show_loads
+	UI.paint(jams_button, UI.YELLOW if map.show_loads else UI.PAPER)
+
+
+func start_afresh() -> void:
+	Progress.keep_roads(key, "", difficulty)
+	open(key)
+
+
+func open(which: String) -> void:
+	key = which
 	menu.hide()
 	level.hide()
+	list.hide()
+	if coach:
+		coach.leave()
+		coach = null
+	if map.show_loads:
+		toggle_jams()
 	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
-	map.scenery.choose(key)
+	map.scenery.choose(Levels.find(key).get("place", key))
 	Feel.music(map.scenery.look_of.tune)
-	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
+	map.opening = MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
 		status.text = problem
@@ -173,12 +215,17 @@ func open(key: String) -> void:
 	budgets = map.core.budgets()
 	tools.budget = INF
 	tools.start_over()
+	var before := Progress.roads(key)
+	var restored := before != "" and map.core.restore(before)
+	if restored:
+		map.show_roads()
+		tools.show_history()
 	set_process(true)
 	start_traffic()
 	if budgets:
 		show_controls(false)
 		map.look(true)
-		level.introduce(map.core.target(), budgets)
+		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored)
 
 
 # From empty roads.
@@ -208,9 +255,15 @@ func show_controls(on: bool) -> void:
 func choose_budget(which: int) -> void:
 	difficulty = which
 	tools.budget = budgets[which]
-	if map.world.scale.x < LEVEL_OPENING: # down from the view over the whole town
-		map.fly(LEVEL_OPENING, map.main_junction(), 1.4)
+	var close_by := minf(LEVEL_OPENING, map.whole_map() * 2.2)
+	if map.world.scale.x < close_by * 0.9: # down from the view over the whole place
+		map.fly(close_by, map.main_junction(), 1.4)
 	back_to_work()
+	var lesson: Array = Levels.find(key).get("lesson", [])
+	if lesson and Progress.stars(key) == 0 and not map.core.can_undo() and not is_instance_valid(coach):
+		coach = Coach.new(self, PackedVector2Array(lesson))
+		panel.add_child(coach)
+		coach.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 # Closes a card, and ends the test it was about.
@@ -265,6 +318,7 @@ func run_test() -> void:
 
 # The roads are different now.
 func show_change() -> void:
+	Progress.keep_roads(key, map.core.save(), difficulty)
 	clock = 0.0
 	show_status()
 

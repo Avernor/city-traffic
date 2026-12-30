@@ -462,6 +462,7 @@ func show_answer() -> void:
 	height_button.text = HEIGHTS[height]
 	height_button.icon = load("res://icons/%s.svg" % ("tunnel" if height < 0 else "bridge" if height > 0 else "build"))
 	UI.paint(height_button, UI.YELLOW if height else UI.PAPER)
+	advice.visible = not way_button.visible # by then the player knows, and the room is needed for the map
 	options.visible = choices.size() > 1 and not working
 	advice.text = "Drag a dot to change the road." if plan and tool == "build" else HINTS.get(tool, "")
 	bar.modulate.a = 0.35 if working else 1.0 # to see what is being drawn behind it
