@@ -9,6 +9,7 @@ const WAYS := {"north": Vector2.UP, "south": Vector2.DOWN, "east": Vector2.RIGHT
 
 static var known := "" # the level of these two
 static var goal: TrafficCore # its town with the whole design built
+static var start: TrafficCore
 static var steps: Array[Dictionary] = [] # the lines of the design, each with the way of its road, or its junction
 
 var map: MapView
@@ -37,7 +38,7 @@ static func missing(core: TrafficCore) -> Dictionary:
 	for road in goal.road_count():
 		var way := goal.road_line(road)
 		var long := Effects.length(way)
-		if [0.3, 0.5, 0.7].any(func(t: float) -> bool: return road_along(core, way, long * t, 8.0) >= 0):
+		if [0.3, 0.5, 0.7].any(func(t: float) -> bool: return road_along(core, way, long * t, 8.0) >= 0) or road_along(start, way, long / 2.0, 1.0) < 0 or goal.road_ring(road) or long < 40.0:
 			continue
 		var flow := goal.road_flow(road)
 		if flow < 0:
@@ -54,6 +55,8 @@ static func missing(core: TrafficCore) -> Dictionary:
 static func build_goal(level: String) -> void:
 	known = level
 	steps.clear()
+	start = TrafficCore.new()
+	start.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % level))
 	goal = TrafficCore.new()
 	goal.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % level))
 	for text in FileAccess.get_file_as_string("res://scenarios/hints/%s.txt" % level).split("\n"):

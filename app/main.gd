@@ -48,6 +48,9 @@ var lapse := 0 # steps still to fly by
 var lapse_from := 0.0 # congestion before the change
 var fresh: TrafficCore # the same roads, but starting empty, as the test does: an old jam hides what the change did
 var fresh_worst := 0.0
+var following := false # the camera, during the test, until the player takes it
+var watched: Vector2 # where it goes
+var jams_before := false # whether the colours were on before the test
 var worst := {} # congestion, and the place of the slowest road at that moment of the test
 var next_drum := 0.0 # seconds
 var lost := 0 # tests on this map since the last win
@@ -297,7 +300,7 @@ func choose_budget(which: int) -> void:
 	tools.budget = budgets[which]
 	var close_by := minf(LEVEL_OPENING, map.whole_map() * 2.2)
 	if map.world.scale.x < close_by * 0.9: # down from the view over the whole place
-		map.fly(close_by, map.main_junction(), 1.4)
+		map.fly(close_by, map.busiest(map.size / close_by * 0.7), 1.4)
 	back_to_work()
 	var lesson: Array = Levels.find(key).get("lesson", [])
 	if lesson and Progress.stars(key) == 0 and not map.core.can_undo() and not is_instance_valid(coach):
@@ -313,6 +316,7 @@ func back_to_work() -> void:
 	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
+		map.show_loads = jams_before
 		map.core.end_test()
 		start_traffic()
 	show_controls(true)
@@ -328,6 +332,8 @@ func press_test() -> void:
 	menu.hide()
 	tools.choose("")
 	next_hint = Hint.next(map.core, key) if lost >= HINT_AFTER - 1 else {}
+	watched = map.to_map(map.size / 2)
+	watch_jam()
 	var problem := map.core.start_test(budgets[difficulty])
 	show_controls(false)
 	if problem:
@@ -336,7 +342,10 @@ func press_test() -> void:
 	test_steps = 0
 	lapse = 0
 	worst = {}
-	map.fly(map.farthest, map.bounds.get_center(), 1.2) # to see all of it
+	following = true
+	jams_before = map.show_loads
+	map.show_loads = true
+	map.stop()
 	set_paused(false)
 	info.show()
 	bar.show()
@@ -346,6 +355,15 @@ func press_test() -> void:
 	gauge.start_history()
 
 
+func watch_jam() -> void:
+	watched = map.busiest(map.size / test_zoom() * 0.7, watched)
+
+
+# All of it on a small map. On a large one so close that the cars can be seen.
+func test_zoom() -> float:
+	return clampf(map.filling() * 1.1, 1.3, LEVEL_OPENING)
+
+
 func run_test() -> void:
 	# It starts slowly, and stops at every full minute to look.
 	@warning_ignore("integer_division")
@@ -353,7 +371,12 @@ func run_test() -> void:
 	map.core.run(steps)
 	test_steps += steps
 	if test_steps % TEST_CHECK == 0:
+		watch_jam()
+		var fine: bool = worst.get("congestion", 0.0) <= map.core.target()
 		remember_worst()
+		if fine and worst.get("congestion", 0.0) > map.core.target() and not level.visible: # here it goes wrong
+			for i in 3:
+				map.effects.ring(worst.place, i * 0.25, UI.BAD, 45.0)
 	map.light = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
@@ -489,6 +512,8 @@ func tell_change() -> void:
 	elif fresh_worst <= map.core.target():
 		Effects.price(self, at, "Looks good.\nTry the test!", UI.GOOD, 1.8)
 		UI.pop(test_button)
+	elif fresh_worst < map.core.target() + 5.0: # some of these win
+		Effects.price(self, at, "Very close.\nThe test will tell.", UI.INK, 2.0)
 	elif now < lapse_from - 3.0:
 		Effects.price(self, at, "%d%% less congestion,\nbut probably not enough" % roundi(lapse_from - now), UI.GOOD, 2.0)
 		Feel.play("relief")
@@ -504,6 +529,9 @@ func _process(delta: float) -> void:
 			for i in clampi(roundi(delta * 60.0), 1, 3):
 				if not level.visible:
 					run_test()
+			following = following and map.fingers.is_empty()
+			if following:
+				map.follow(watched, test_zoom(), delta)
 			map.show_step()
 			map.show_cars(1.0)
 			show_status()

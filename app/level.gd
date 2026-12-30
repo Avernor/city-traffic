@@ -99,9 +99,12 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 	rule(result.on_target, "Congestion %d%% at its worst, goal %d%% or less" % [ceili(result.congestion), target])
 	if result.gridlocked:
 		rule(false, "Cars blocked each other and nobody could move")
-	rule(result.everyone_arrived, "%d of %d cars arrived" % [result.arrived, result.trips])
-	rule(result.delays_fair, "Slowest route, %s to %s: %d s lost for each car, limit %d s" % [
-		place(result.from, result.from_at), place(result.to, result.to_at), ceili(result.delay), result.delay_limit])
+	if result.on_target: # one thing at a time
+		if not result.everyone_arrived:
+			rule(false, "Only %d of %d cars arrived" % [result.arrived, result.trips])
+		if not result.delays_fair:
+			rule(false, "From %s to %s takes too long: %d s of waiting, limit %d s" % [
+				place(result.from, result.from_at), place(result.to, result.to_at), ceili(result.delay), result.delay_limit])
 	if result.won and stars < budgets.size():
 		say("Road works: %s. Save %s for the next star." % [Tools.money(cost), Tools.money(cost - budgets[stars])])
 	else:

@@ -59,6 +59,7 @@ var light := Color.WHITE: # of the day. The shaders know it, the rest is tinted 
 		for plain: CanvasItem in [scenery.fields, scenery.yards, scenery.islands, boats, birds]:
 			plain.modulate = color
 var bounds := Rect2()
+var land := Rect2() # that is seen
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
 var drawing := false
@@ -144,7 +145,7 @@ func show_roads() -> void:
 	loads_age = INF
 	changed_at = wind
 	if standing.is_empty(): # another map
-		var land := land_around()
+		land = land_around()
 		scenery.build(core, land)
 		for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
 			(some.material as ShaderMaterial).set_shader_parameter("night", 1.0 if scenery.look_of.dark else 0.0)
@@ -442,13 +443,55 @@ func look(all := false) -> void:
 	place(zoom, size / 2 - (bounds.get_center() if all else main_junction()) * zoom)
 
 
-# Shows all of it to the right of a card that ends at `right`.
+# Fills the screen with the map, with its jam to the right of a card that ends at `right`.
 func look_beside(right: float) -> void:
 	stop()
 	card = right
-	var free := Rect2(right, 0, size.x - right, size.y)
-	var zoom := minf(free.size.x / bounds.size.x, free.size.y / bounds.size.y) * 0.92
-	show_at(zoom, free.get_center() - bounds.get_center() * zoom, true)
+	var zoom := filling() * 1.1
+	var free := Vector2(size.x - right, size.y)
+	show_at(zoom, size / 2 - inside(busiest(free / zoom) - Vector2(right / 2, 0) / zoom, zoom) * zoom, true)
+
+
+# Zoom at which nothing is seen beyond the land.
+func filling() -> float:
+	return maxf(size.x / land.size.x, size.y / land.size.y)
+
+
+# The nearest middle of the screen that shows nothing beyond the land.
+func inside(middle: Vector2, zoom: float) -> Vector2:
+	var free := land.grow_individual(-size.x / 2 / zoom, -size.y / 2 / zoom, -size.x / 2 / zoom, -size.y / 2 / zoom).abs()
+	return middle.clamp(free.position, free.end)
+
+
+# The middle of the longest queue that fits into a window of this many metres. `quiet` if nobody waits.
+func busiest(window: Vector2, quiet := main_junction()) -> Vector2:
+	const CELL := 30.0
+	var cells := {} # to the waiting there
+	var cars_now := core.vehicles(1.0)
+	for i in range(0, cars_now.size(), 12):
+		if cars_now[i + 10] > 0.0:
+			var cell := (Vector2(cars_now[i + 3], cars_now[i + 7]) / CELL).round() * CELL
+			cells[cell] = cells.get(cell, 0.0) + cars_now[i + 10]
+	var most := 2.0 # one or two are no jam
+	var middle := quiet
+	for at: Vector2 in cells:
+		var waiting := 0.0
+		var sum := Vector2.ZERO
+		for other: Vector2 in cells:
+			if absf(other.x - at.x) < window.x / 2 and absf(other.y - at.y) < window.y / 2:
+				waiting += cells[other]
+				sum += other * cells[other]
+		if waiting > most:
+			most = waiting
+			middle = sum / waiting
+	return middle
+
+
+# For every frame of the rush-hour test: the camera pulls back from where it was and drifts to where the jam is.
+func follow(place: Vector2, zoom: float, delta: float) -> void:
+	var now := lerpf(world.scale.x, zoom, 1.0 - exp(-delta * 1.6))
+	var middle := to_map(size / 2).lerp(inside(place, zoom), 1.0 - exp(-delta * 1.1))
+	show_at(now, size / 2 - middle * now)
 
 
 # The place of the one nearest to the middle of the map.

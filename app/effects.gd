@@ -113,7 +113,7 @@ func leaves(places: PackedVector2Array) -> void:
 
 
 # A ring that spreads from a place.
-func ring(at: Vector2, delay := 0.0, color := Color.WHITE) -> void:
+func ring(at: Vector2, delay := 0.0, color := Color.WHITE, reach := 16.0) -> void:
 	var circle := Line2D.new()
 	for i in 33:
 		circle.add_point(Vector2.from_angle(i * TAU / 32))
@@ -126,7 +126,7 @@ func ring(at: Vector2, delay := 0.0, color := Color.WHITE) -> void:
 	var tween := circle.create_tween()
 	tween.tween_interval(delay)
 	tween.tween_property(circle, "modulate:a", 1.0, 0.01)
-	tween.tween_property(circle, "scale", Vector2(16, 16), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(circle, "scale", Vector2(reach, reach), 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(circle, "modulate:a", 0.0, 0.45)
 	tween.tween_callback(circle.queue_free)
 

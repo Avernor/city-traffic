@@ -316,6 +316,10 @@ func hints() -> void:
 	core.plan_demolition(0)
 	core.commit()
 	check("and ask for the road again", Hint.next(core, "alleys").text == "The town needs the road that was here.")
+	core = town("weave")
+	core.plan_junction(core.junction_at(Vector2(130, 0), 15.0), 2, Vector2.ZERO, false)
+	core.commit()
+	check("but not for one that was never there", not Hint.next(core, "weave").get("text", "").contains("that was here"))
 	core = town("nightshift")
 	Hint.next(core, "nightshift")
 	var back: PackedVector2Array = Hint.steps[0].stroke.duplicate()
@@ -372,6 +376,7 @@ func celebration() -> void:
 func levels() -> void:
 	var app: Main = await new_app()
 	var place := app.map.world.position
+	var zoom := app.map.world.scale.x
 	var event := InputEventScreenTouch.new()
 	event.position = Vector2(900, 300)
 	event.pressed = true
@@ -392,10 +397,21 @@ func levels() -> void:
 	app.show_list()
 	app.close_list()
 	check("a pause outlasts the list", app.paused)
-	check("the map is beside its card again", app.map.world.scale.x < 2.0)
+	check("the map is beside its card again", is_equal_approx(app.map.world.scale.x, zoom))
 	app.map.look()
-	check("also in a window of another size", app.map.world.scale.x < 2.0)
+	check("also in a window of another size", is_equal_approx(app.map.world.scale.x, zoom))
 	app.set_paused(false)
+	var hidden := []
+	for key: String in ["airport", "toofar", "slip", "ferry"]:
+		app.open(key)
+		app.choose_budget(0)
+		app.map.flight.custom_step(9.0)
+		var seen := Rect2(app.map.to_map(Vector2.ZERO), app.map.size / app.map.world.scale.x)
+		if not Array(app.map.core.fed_up()).any(seen.has_point):
+			hidden.append(key)
+	print("     ", hidden)
+	check("the first look at a level shows its jam", hidden.is_empty())
+	app.open("village")
 	app.map.weather.fall("snow")
 	app.set_paused(true)
 	check("paused snow is not drawn", not app.map.weather.visible)
