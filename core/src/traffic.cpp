@@ -83,13 +83,8 @@ Traffic::Traffic(const Scenario& scenario, double step, double demandEnd)
       random_(scenario.seed),
       tripRemainder_(scenario.demand.size(), 0.5),
       lanes_(network_.lanes.size()),
-      links_(network_.links.size()),
       inJunction_(network_.nodes.size()),
-      turnsInto_(network_.links.size()),
       blocked_(network_.links.size(), 0) {
-  for (size_t l = 0; l < links_.size(); l++)
-    links_[l].time = network_.links[l].length / network_.links[l].speed;
-
   for (const Demand& d : demand_) {
     const int in = network_.junctions[d.to].approaches[0];
     const int out = network_.junctions[d.from].approaches[0] ^ 1;
@@ -101,11 +96,21 @@ Traffic::Traffic(const Scenario& scenario, double step, double demandEnd)
     demandGate_.push_back(static_cast<int>(gate - gates_.begin()));
     if (gate == gates_.end()) gates_.push_back({out, {}});
   }
-  for (size_t t = 0; t < network_.turns.size(); t++)
-    turnsInto_[network_.turns[t].toLink].push_back(static_cast<int>(t));
   cost_.resize(destinationLink_.size());
   next_.resize(destinationLink_.size());
+  planRoutes();
+}
+
+// For roads without traffic.
+void Traffic::planRoutes() {
+  links_.assign(network_.links.size(), {});
+  for (size_t l = 0; l < links_.size(); l++)
+    links_[l].time = network_.links[l].length / network_.links[l].speed;
+  turnsInto_.assign(links_.size(), {});
+  for (size_t t = 0; t < network_.turns.size(); t++)
+    turnsInto_[network_.turns[t].toLink].push_back(static_cast<int>(t));
   for (size_t d = 0; d < cost_.size(); d++) updateRoutes(static_cast<int>(d));
+  emptyRoadTime_.clear();
   for (size_t i = 0; i < demand_.size(); i++) {
     const int link = gates_[demandGate_[i]].link;
     const double seconds = links_[link].time + cost_[demandDestination_[i]][link];
@@ -696,6 +701,11 @@ void Traffic::arrive(int id) {
 
 // ---------------------------------------------------------------- Routes
 
+// Half an imaginary vehicle at full speed keeps this finite and gives empty roads their free time.
+double Traffic::expectedTime(const Link& link, const LinkState& state) {
+  return link.length * (state.count + 0.5) / (state.speedSum + 0.5 * link.speed);
+}
+
 void Traffic::measureLinks() {
   for (size_t l = 0; l < links_.size(); l++) {
     const Link& link = network_.links[l];
@@ -709,8 +719,7 @@ void Traffic::measureLinks() {
     LinkState& state = links_[l];
     state.count += kSmoothing * (count - state.count);
     state.speedSum += kSmoothing * (speedSum - state.speedSum);
-    // Half an imaginary vehicle at full speed keeps this finite and gives empty roads their free time.
-    state.time = link.length * (state.count + 0.5) / (state.speedSum + 0.5 * link.speed);
+    state.time = expectedTime(link, state);
   }
 }
 
@@ -803,6 +812,254 @@ void Traffic::findGridlock() {
     ringSince_ = -1;
   else if (ringSince_ < 0)
     ringSince_ = time();
+}
+
+// ---------------------------------------------------------------- Changed roads
+
+namespace {
+
+bool sameLink(const Network& a, int i, const Network& b, int j) {
+  const Link &k = a.links[i], &m = b.links[j];
+  if (k.lanes != m.lanes || k.speed != m.speed || k.length != m.length) return false;
+  for (int lane = 0; lane < k.lanes; lane++) {
+    const auto &p = a.lanes[k.firstLane + lane].path.points, &q = b.lanes[m.firstLane + lane].path.points;
+    if (!std::equal(p.begin(), p.end(), q.begin(), q.end(),
+                    [](Vec2 u, Vec2 v) { return u.x == v.x && u.y == v.y; }))
+      return false;
+  }
+  return true;
+}
+
+// The middle of the road, along a link.
+Path middle(const Network& network, int link) {
+  const auto& there = network.lanes[network.links[link].firstLane].path.points;
+  const auto& back = network.lanes[network.links[link ^ 1].firstLane].path.points;
+  Path path;
+  for (size_t i = 0; i < there.size(); i++)
+    path.points.push_back((there[i] + back[there.size() - 1 - i]) * 0.5);
+  path.length = network.links[link].length;
+  return path;
+}
+
+struct Place {
+  int link = -1;
+  double x = 0;  // Below zero or beyond the end where a junction is now.
+};
+
+// Where a point of one network is in another, in which roads may have been split, joined or widened.
+Place findPlace(const Network& from, int link, double x, const Network& to) {
+  const Path path = middle(from, link);
+  const Vec2 here = path.at(x / path.length);
+  const Vec2 ahead = unit(path.at((x + 0.5) / path.length) - path.at((x - 0.5) / path.length));
+  Place best;
+  double nearest = 0.5;
+  for (size_t r = 0; r < to.roads.size(); r++) {
+    const Road& road = to.roads[r];
+    std::vector<Vec2> line = {to.nodes[road.a].position};
+    line.insert(line.end(), road.via.begin(), road.via.end());
+    line.push_back(to.nodes[road.b].position);
+    double before = 0;
+    for (size_t i = 1; i < line.size(); i++) {
+      const Vec2 piece = line[i] - line[i - 1];
+      const double length = norm(piece), along = dot(piece, ahead) / length;
+      const double t = std::max(0.0, std::min(1.0, dot(here - line[i - 1], piece) / (length * length)));
+      const double away = norm(line[i - 1] + piece * t - here);
+      if (away < nearest && std::abs(along) > 0.5) {
+        nearest = away;
+        best.link = static_cast<int>(r) * 2 + (along < 0 ? 1 : 0);
+        best.x = before + t * length;
+      }
+      before += length;
+    }
+    if (best.link < 0 || best.link / 2 != static_cast<int>(r)) continue;
+    if (best.link % 2) best.x = before - best.x;
+  }
+  if (best.link >= 0)  // Lanes start some way from the middle of the junction.
+    best.x -= norm(middle(to, best.link).points[0] - to.nodes[to.links[best.link].from].position);
+  return best;
+}
+
+}  // namespace
+
+// Vehicles on roads and junctions that stay exactly as they were notice nothing. The others are put in the
+// same place on the changed road. Those in a changed junction move on to the start of the road they were
+// taking.
+void Traffic::changeRoads(const Network& next) {
+  const Network old = std::exchange(network_, next);
+  const std::vector<LaneState> oldLanes = std::exchange(lanes_, {});
+  const std::vector<LinkState> oldLinks = links_;
+  const std::vector<std::vector<int>> oldInJunction = std::exchange(inJunction_, {});
+  const std::vector<char> oldBlocked = std::exchange(blocked_, {});
+  lanes_.resize(network_.lanes.size());
+  inJunction_.resize(network_.nodes.size());
+  blocked_.resize(network_.links.size(), 0);
+  ringSince_ = -1;
+
+  // The new numbers of links and junctions that have not changed, or -1.
+  std::vector<int> link(old.links.size(), -1), source(network_.links.size(), -1), node(old.nodes.size(), -1);
+  for (size_t l = 0; l < link.size(); l++) {
+    for (size_t m = 0; m < source.size() && link[l] < 0; m++) {
+      if (!sameLink(old, static_cast<int>(l), network_, static_cast<int>(m))) continue;
+      link[l] = static_cast<int>(m);
+      source[m] = static_cast<int>(l);
+      blocked_[m] = oldBlocked[l];
+      for (int k = 0; k < old.links[l].lanes; k++)
+        lanes_[network_.links[m].firstLane + k].lastCleared =
+            oldLanes[old.links[l].firstLane + k].lastCleared;
+    }
+  }
+  for (size_t n = 0; n < node.size(); n++) {
+    const auto& in = old.junctions[n].approaches;
+    if (in.empty() || link[in[0]] < 0) continue;
+    const int same = network_.links[link[in[0]]].to;
+    if (network_.junctions[same].approaches.size() == in.size() &&
+        std::all_of(in.begin(), in.end(), [&](int l) {
+          return link[l] >= 0 && link[l ^ 1] >= 0 && network_.links[link[l]].to == same;
+        }))
+      node[n] = same;
+  }
+  auto newLane = [&](int lane) {
+    const int l = old.lanes[lane].link;
+    return network_.links[link[l]].firstLane + lane - old.links[l].firstLane;
+  };
+  auto newTurn = [&](int turn) {
+    if (turn < 0 || node[old.turns[turn].node] < 0) return -1;
+    const int to = newLane(old.turns[turn].toLane);
+    for (int t : network_.lanes[newLane(old.turns[turn].fromLane)].turns)
+      if (network_.turns[t].toLane == to) return t;
+    return -1;
+  };
+
+  // Routes, with the traffic seen so far.
+  for (size_t i = 0; i < demand_.size(); i++) {
+    gates_[demandGate_[i]].link = network_.junctions[demand_[i].from].approaches[0] ^ 1;
+    destinationLink_[demandDestination_[i]] = network_.junctions[demand_[i].to].approaches[0];
+  }
+  planRoutes();
+  std::vector<std::vector<std::pair<double, int>>> pieces(old.links.size());  // What each road is now.
+  for (size_t m = 0; m < links_.size(); m++) {
+    const Link& now = network_.links[m];
+    Place place;
+    place.link = source[m];
+    if (source[m] < 0) place = findPlace(network_, static_cast<int>(m), now.length / 2, old);
+    const int l = place.link;
+    if (l < 0) continue;
+    pieces[l].emplace_back(place.x, static_cast<int>(m));
+    const double share = now.length / old.links[l].length;
+    links_[m].count = oldLinks[l].count * share;
+    links_[m].speedSum = oldLinks[l].speedSum * share;
+    links_[m].time = expectedTime(now, links_[m]);
+  }
+  for (auto& list : pieces) std::sort(list.begin(), list.end());
+  for (size_t d = 0; d < cost_.size(); d++) updateRoutes(static_cast<int>(d));
+
+  // Completes a route with the roads that are now where the planned ones were. False if they do not connect.
+  auto keepPlan = [&](const std::vector<int>& planned, std::vector<int>& route, int last) {
+    std::vector<int> all;
+    for (int l : planned)
+      for (const auto& piece : pieces[l]) all.push_back(piece.second);
+    const auto here = std::find(all.begin(), all.end(), route[0]);
+    if (here != all.end()) all.erase(all.begin(), here + 1);
+    all.insert(all.begin(), route[0]);
+    for (size_t i = 1; i < all.size(); i++)
+      if (all[i] == (all[i - 1] ^ 1) || network_.links[all[i - 1]].to != network_.links[all[i]].from)
+        return false;
+    if (all.back() != last) return false;
+    route = all;
+    return true;
+  };
+  auto strand = [&](int id) {
+    vehicles_[id] = {};
+    freeSlots_.push_back(id);
+    counts_.entered--;
+    counts_.stranded++;
+  };
+  std::vector<char> disturbed(lanes_.size(), 0);
+  std::vector<double> order(vehicles_.size(), 0);  // Along the lane, also for vehicles still in the junction.
+  for (int id = 0; id < static_cast<int>(vehicles_.size()); id++) {
+    Vehicle& vehicle = vehicles_[id];
+    if (vehicle.trip < 0) continue;
+    const bool inLane = vehicle.lane >= 0;
+    const std::vector<int> planned = std::exchange(vehicle.route, {});
+    if (inLane ? link[planned[0]] >= 0 : node[old.turns[vehicle.turn].node] >= 0) {
+      const bool cleared = inLane && vehicle.turn >= 0;
+      if (inLane) vehicle.lane = newLane(vehicle.lane);
+      vehicle.turn = newTurn(vehicle.turn);
+      vehicle.leaving = newTurn(vehicle.leaving);
+      vehicle.route = {link[planned[0]]};
+      if (cleared && vehicle.turn < 0) disturbed[vehicle.lane] = 1;
+      order[id] = vehicle.x;
+    } else {
+      const int lane = inLane ? vehicle.lane : old.turns[vehicle.turn].toLane;
+      const Place place = findPlace(old, planned[0], inLane ? vehicle.x : 0, network_);
+      if (place.link < 0) {
+        strand(id);
+        continue;
+      }
+      const Link& road = network_.links[place.link];
+      order[id] = place.x + (inLane ? 0 : vehicle.x - old.turns[vehicle.turn].path.length);
+      vehicle.x = std::max(0.0, std::min(road.length - kStopBeforeLine, order[id]));
+      vehicle.lane = road.firstLane + std::min(lane - old.links[planned[0]].firstLane, road.lanes - 1);
+      vehicle.turn = vehicle.leaving = -1;
+      vehicle.waitingSteps = 0;
+      vehicle.route = {place.link};
+      disturbed[vehicle.lane] = 1;
+    }
+    // Whoever can still drive as planned does.
+    if (keepPlan(planned, vehicle.route, destinationLink_[destinationOf(vehicle)])) continue;
+    const bool cleared = vehicle.lane >= 0 && vehicle.turn >= 0;
+    const int from = cleared ? network_.turns[vehicle.turn].toLink : vehicle.route[0];
+    if (cost_[destinationOf(vehicle)][from] == kNever) {
+      strand(id);
+      continue;
+    }
+    const std::vector<int> route = bestRoute(from, destinationOf(vehicle));
+    vehicle.route.insert(vehicle.route.end(), route.begin() + (cleared ? 0 : 1), route.end());
+  }
+
+  for (size_t n = 0; n < node.size(); n++)
+    for (int id : oldInJunction[n])
+      if (node[n] >= 0 && vehicles_[id].trip >= 0) inJunction_[node[n]].push_back(id);
+  for (const LaneState& lane : oldLanes)
+    for (int id : lane.expected)
+      if (vehicles_[id].trip >= 0 && vehicles_[id].turn >= 0)
+        lanes_[network_.turns[vehicles_[id].turn].toLane].expected.push_back(id);
+  for (int id = 0; id < static_cast<int>(vehicles_.size()); id++)
+    if (vehicles_[id].trip >= 0 && vehicles_[id].lane >= 0) lanes_[vehicles_[id].lane].vehicles.push_back(id);
+  for (size_t l = 0; l < lanes_.size(); l++) {
+    auto& list = lanes_[l].vehicles;
+    std::sort(list.begin(), list.end(),
+              [&](int a, int b) { return std::tie(order[b], a) < std::tie(order[a], b); });
+    if (!disturbed[l]) continue;
+    // Close up where vehicles overlap: backwards first, then forwards from the start of the lane.
+    const double space = kVehicleLength + kMinGap;
+    const double end = network_.lanes[l].path.length - kStopBeforeLine;
+    for (; !list.empty() && static_cast<double>(list.size() - 1) * space > end; list.pop_back())
+      strand(list.back());
+    if (list.empty()) continue;
+    double limit = std::max(end, vehicles_[list[0]].x);
+    for (int id : list) limit = std::min(limit, vehicles_[id].x), vehicles_[id].x = limit, limit -= space;
+    limit = 0;
+    for (auto id = list.rbegin(); id != list.rend(); ++id)
+      limit = std::max(limit, vehicles_[*id].x), vehicles_[*id].x = limit, limit += space;
+    // Slow enough to stop in time for what is ahead now.
+    double room = kNever, ahead = 0;
+    auto slowDown = [&](Vehicle& vehicle, double gap) {
+      vehicle.v = std::min(vehicle.v, std::sqrt(ahead * ahead + 2 * kLightBraking * std::max(0.0, gap)));
+      ahead = vehicle.v;
+    };
+    if (vehicles_[list[0]].turn < 0 && vehicles_[list[0]].route.size() > 1) room = end;
+    for (int id : list) {
+      slowDown(vehicles_[id], room - vehicles_[id].x);
+      room = vehicles_[id].x - space;
+    }
+    for (int id : lanes_[l].expected) {
+      const double x =
+          along(vehicles_[id], vehicles_[id].turn) - network_.turns[vehicles_[id].turn].path.length;
+      slowDown(vehicles_[id], room - x);
+      room = x - space;
+    }
+  }
 }
 
 // ---------------------------------------------------------------- Results

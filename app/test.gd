@@ -21,6 +21,7 @@ func _initialize() -> void:
 	mistakes()
 	numbers()
 	await touch()
+	await editing()
 	print("failures: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -204,5 +205,147 @@ func touch() -> void:
 	for i in 3:
 		await process_frame
 	check("leaving the phone test early opens the town", app.test == null and map.core.road_count() < 20 and absf(map.core.time() - 300.0) < 2.0)
+	app.queue_free()
+	await process_frame
+
+
+# Draws or taps with one finger, in places on the map.
+func stroke(map: Control, from: Vector2, to: Vector2) -> void:
+	var a: Vector2 = map.world.position + from * map.world.scale
+	var b: Vector2 = map.world.position + to * map.world.scale
+	finger(a, true)
+	if from != to:
+		drag(a.lerp(b, 0.5))
+		drag(b)
+	finger(b, false)
+
+
+func editing() -> void:
+	root.size = Vector2i(1280, 600)
+	var app := Main.new()
+	root.add_child(app)
+	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await process_frame
+	await process_frame
+	var map := app.map
+	var core: TrafficCore = map.core
+	var tools := app.tools
+	app.set_paused(true)
+	map.place(1.5, Vector2(500, 260)) # the main crossing of the town is at the origin
+	var place: Vector2 = map.world.position
+	var roads := core.road_count()
+	check("nothing to undo at first", tools.undo_button.disabled and tools.redo_button.disabled and not tools.answer.visible)
+
+	tap(tools.buttons.build)
+	stroke(map, Vector2(-200, 6), Vector2(4, 240))
+	check("a stroke shows a road and its price", tools.plan.problem == "" and tools.plan.cost > 300e3 and tools.message.text.begins_with("Costs $") and tools.yes.visible)
+	check("its ends snap to the roads", tools.plan.line[0].is_equal_approx(Vector2(-200, 0)) and tools.plan.line[-1].is_equal_approx(Vector2(0, 250)))
+	check("the map stays where it is", map.world.position == place)
+	check("nothing is built yet", core.road_count() == roads and core.cost() == 0.0)
+	await process_frame
+	tap(tools.no)
+	check("cancel forgets it", not tools.plan and core.road_count() == roads)
+	stroke(map, Vector2(-200, 6), Vector2(4, 240))
+	var price: float = tools.plan.cost
+	await process_frame
+	tap(tools.width_button)
+	check("two lanes cost more", is_equal_approx(roundf(tools.plan.cost / price * 10), 16) and tools.plan.problem == "")
+	await process_frame
+	tap(tools.width_button)
+	await process_frame
+	tap(tools.yes)
+	check("the road is built, joined and paid for", core.road_count() == roads + 2 and core.cost() == price and not tools.plan)
+	check("the total is shown", app.status.text.contains(tools.money(price)))
+	var time := core.time()
+	app.set_paused(false)
+	for i in 20:
+		app._process(0.1)
+	check("the traffic goes on", core.time() > time and core.driving() > 20)
+	app.set_paused(true)
+
+	stroke(map, Vector2(-200, -100), Vector2(-150, -100))
+	finger(Vector2(300, 200), true)
+	finger(Vector2(500, 200), true, 1)
+	drag(Vector2(600, 200), 1)
+	finger(Vector2(300, 200), false)
+	finger(Vector2(600, 200), false, 1)
+	check("two fingers still zoom, and leave the plan alone", map.world.scale.x > 1.6 and tools.plan)
+	map.place(1.5, Vector2(500, 260))
+	finger(Vector2(300, 200), true)
+	drag(Vector2(400, 200))
+	finger(Vector2(500, 300), true, 1)
+	check("a second finger ends a stroke", not tools.plan)
+	finger(Vector2(400, 200), false)
+	finger(Vector2(500, 300), false, 1)
+	stroke(map, Vector2(-200, 40), Vector2(-200, 45))
+	check("a tap builds nothing", not tools.plan)
+	stroke(map, Vector2(60, 8), Vector2(200, 8))
+	stroke(map, Vector2(0, 0), Vector2(250, 0))
+	check("an impossible road says why", tools.plan.problem != "" and tools.message.text.begins_with("Not possible") and not tools.yes.visible)
+
+	tap(tools.buttons.demolish)
+	check("another tool starts afresh", not tools.plan)
+	stroke(map, Vector2(125, 5), Vector2(125, 5))
+	check("a tap picks a road", tools.plan.problem == "" and is_equal_approx(tools.plan.cost, 25e3))
+	await process_frame
+	tap(tools.yes)
+	check("it is gone", core.road_count() == roads + 1 and core.cost() == price + 25e3)
+	stroke(map, Vector2(-400, 0), Vector2(-400, 0))
+	check("roads off the map stay", tools.plan.problem != "")
+	stroke(map, Vector2(-150, -120), Vector2(-150, -120))
+	check("a tap beside the roads picks nothing", not tools.plan)
+
+	tap(tools.buttons.lanes)
+	stroke(map, Vector2(0, 120), Vector2(0, 120))
+	check("lanes", tools.yes.text == "Make it 2 lanes")
+	await process_frame
+	tap(tools.yes)
+	tap(tools.buttons.lights)
+	stroke(map, Vector2(3, -217), Vector2(3, -217))
+	check("lights", tools.yes.text == "Add lights" and is_equal_approx(tools.plan.cost, 50e3))
+	await process_frame
+	tap(tools.yes)
+	stroke(map, Vector2(3, -217), Vector2(3, -217))
+	check("and off again", tools.yes.text == "Remove lights" and is_equal_approx(tools.plan.cost, -50e3))
+
+	var total := core.cost()
+	for i in 4:
+		check("undo is possible", not tools.undo_button.disabled)
+		tap(tools.undo_button)
+		await process_frame
+	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled)
+	for i in 4:
+		tap(tools.redo_button)
+		await process_frame
+	check("redo makes it again", core.cost() == total and tools.redo_button.disabled)
+	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("cut off"))
+	tap(tools.buttons.demolish)
+	for at: Vector2 in [Vector2(-40, 210), Vector2(0, 60), Vector2(100, 250)]:
+		stroke(map, at, at)
+		await process_frame
+		tap(tools.yes)
+	check("a route that is cut off is reported", core.routes_cut_off() > 0 and app.status.text.contains("cut off"))
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check("back puts the tool down", tools.tool == "" and not map.drawing)
+	tap(tools.buttons.lights)
+	finger(Vector2(300, 200), true)
+	drag(Vector2(400, 200))
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	drag(Vector2(500, 260))
+	finger(Vector2(500, 260), false)
+	check("also in the middle of a stroke", not tools.plan and tools.tool == "")
+	stroke(map, Vector2.ZERO, Vector2(50, 20))
+	check("then one finger moves the map again", map.world.position != place)
+	app.open("town")
+	check("opening a map starts over", core.cost() == 0.0 and core.road_count() == roads and tools.undo_button.disabled)
+
+	# The largest map. The budgets of 50 and 100 ms are for the phone, so this leaves some room.
+	app.open("city")
+	var ms := PhoneTest.edit(map)
+	for i in 4: # other programs can only add time
+		core.undo()
+		ms = ms.min(PhoneTest.edit(map))
+	print("     city: %.1f ms to plan, %.1f ms to change" % [ms.x, ms.y])
+	check("editing is quick", ms.x > 0 and ms.x < 25 and ms.y < 80)
 	app.queue_free()
 	await process_frame

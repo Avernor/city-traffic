@@ -14,6 +14,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
+#include "editing.hpp"
 #include "traffic.hpp"
 
 using namespace godot;
@@ -56,6 +57,9 @@ class TrafficCore : public RefCounted {
 
 	traffic::Scenario scenario;
 	std::unique_ptr<traffic::Traffic> traffic;
+	std::unique_ptr<traffic::Editor> editor;
+	traffic::Editor::Plan plan;  // The last one that was asked for.
+	int cut_off = 0;  // Routes that the roads do not connect.
 	std::vector<Pose> before, now;
 	std::vector<Slide> slides;
 	std::vector<int> lanes;  // At the last step, to notice lane changes.
@@ -137,10 +141,32 @@ class TrafficCore : public RefCounted {
 		}
 	}
 
+	// What the last plan would do. cost: what it adds to the design, which can be less than nothing.
+	Dictionary planned() const {
+		PackedVector2Array line;
+		for (traffic::Vec2 p : plan.line) line.push_back(screen(p));
+		Dictionary d;
+		d["problem"] = String(plan.problem.c_str());
+		d["cost"] = plan.cost - editor->cost();
+		d["line"] = line;
+		return d;
+	}
+
+	void take_roads() {
+		scenario.network = editor->network();
+		traffic->changeRoads(scenario.network);
+		cut_off = int(scenario.missingRoutes().size());
+		plan = {};
+		place_bars();
+		take_poses(false);
+	}
+
 public:
 	// Returns what is wrong with the scenario, or an empty string.
 	String load(const String &text) {
 		traffic.reset();
+		editor.reset();
+		plan = {};
 		before.clear();
 		now.clear();
 		stop_bars.clear();
@@ -152,6 +178,8 @@ public:
 		}
 		place_bars();
 		traffic = std::make_unique<traffic::Traffic>(scenario, kStep);
+		editor = std::make_unique<traffic::Editor>(scenario);
+		cut_off = int(scenario.missingRoutes().size());
 		take_poses(false);
 		return "";
 	}
@@ -242,7 +270,8 @@ public:
 	bool road_open(int road, int end) const {
 		ERR_FAIL_INDEX_V(road, road_count(), false);
 		const traffic::Road &r = scenario.network.roads[road];
-		return scenario.network.roadCount(end ? r.b : r.a) == 1;
+		const int node = end ? r.b : r.a;
+		return std::any_of(scenario.demand.begin(), scenario.demand.end(), [&](const traffic::Demand &d) { return d.from == node || d.to == node; });
 	}
 
 	// For each junction: its centre, the two corners of each road that ends there, and the paths through it.
@@ -264,7 +293,11 @@ public:
 			TypedArray<PackedVector2Array> paths;
 			for (int t : junction.turns) {
 				PackedVector2Array path;
-				for (traffic::Vec2 p : network.turns[t].path.points) path.push_back(screen(p));
+				// The core's paths are finer than anyone can see.
+				const traffic::Path &fine = network.turns[t].path;
+				const size_t last = fine.points.size() - 1;
+				const bool straight = fine.length - traffic::norm(fine.points[last] - fine.points[0]) < 0.01;
+				for (size_t i = 0; i <= last; i += straight ? last : 2) path.push_back(screen(fine.points[i]));
 				paths.push_back(path);
 			}
 			Dictionary d;
@@ -276,10 +309,85 @@ public:
 		return out;
 	}
 
+	// Changing the roads: plan a change, look at it, then commit() it. `reach` is how far a finger may miss, in metres.
+	Dictionary plan_road(Vector2 from, Vector2 to, int lanes, double reach) {
+		ERR_FAIL_COND_V(!editor || lanes < 1 || lanes > 2, Dictionary());
+		plan = editor->planRoad({ from.x, from.y }, { to.x, to.y }, lanes, reach);
+		return planned();
+	}
+	Dictionary plan_demolition(int road) {
+		ERR_FAIL_COND_V(!editor || road < 0 || road >= road_count(), Dictionary());
+		plan = editor->planDemolition(road);
+		return planned();
+	}
+	Dictionary plan_lanes(int road, int lanes) {
+		ERR_FAIL_COND_V(!editor || road < 0 || road >= road_count() || lanes < 1 || lanes > 2, Dictionary());
+		plan = editor->planLanes(road, lanes);
+		return planned();
+	}
+	Dictionary plan_lights(int node, bool lights) {
+		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), Dictionary());
+		plan = editor->planControl(node, lights ? traffic::Control::kSignal : traffic::Control::kGiveWay);
+		return planned();
+	}
+	bool commit() {
+		if (!editor || !editor->commit(plan)) return false;
+		take_roads();
+		return true;
+	}
+	bool undo() {
+		if (!editor || !editor->undo()) return false;
+		take_roads();
+		return true;
+	}
+	bool redo() {
+		if (!editor || !editor->redo()) return false;
+		take_roads();
+		return true;
+	}
+	bool can_undo() const { return editor && editor->canUndo(); }
+	bool can_redo() const { return editor && editor->canRedo(); }
+	double cost() const { return editor ? editor->cost() : 0; }
+	int routes_cut_off() const { return cut_off; }
+
+	// The nearest road, or -1.
+	int road_at(Vector2 at, double reach) const {
+		int best = -1;
+		double nearest = reach;
+		for (int r = 0; r < road_count(); r++) {
+			const auto line = traffic::centreLine(scenario.network, r);
+			for (size_t i = 1; i < line.size(); i++) {
+				const Vector2 a = screen(line[i - 1]), piece = screen(line[i]) - a;
+				const double away = at.distance_to(a + piece * std::clamp((at - a).dot(piece) / piece.length_squared(), real_t(0), real_t(1)));
+				if (away <= nearest) nearest = away, best = r;
+			}
+		}
+		return best;
+	}
+	// The nearest junction of three or more roads, or -1.
+	int junction_at(Vector2 at, double reach) const {
+		int best = -1;
+		double nearest = reach;
+		for (int n = 0; n < int(scenario.network.nodes.size()); n++) {
+			const double away = at.distance_to(screen(scenario.network.nodes[n].position));
+			if (away <= nearest && scenario.network.roadCount(n) > 2) nearest = away, best = n;
+		}
+		return best;
+	}
+	Vector2 junction_place(int node) const {
+		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), Vector2());
+		return screen(scenario.network.nodes[node].position);
+	}
+	bool has_lights(int node) const {
+		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), false);
+		return scenario.network.nodes[node].control == traffic::Control::kSignal;
+	}
+
 	double time() const { return traffic ? traffic->time() : 0; }
 	int driving() const { return traffic ? traffic->inNetwork() : 0; }
 	int waiting() const { return traffic ? traffic->waitingOutside() : 0; }
 	int arrived() const { return traffic ? traffic->counts().arrived : 0; }
+	int stranded() const { return traffic ? traffic->counts().stranded : 0; }
 	bool gridlocked() const { return traffic && traffic->gridlocked(); }
 
 	// Written like the command-line core writes it.
@@ -313,6 +421,22 @@ protected:
 		ClassDB::bind_method(D_METHOD("road_line", "road"), &TrafficCore::road_line);
 		ClassDB::bind_method(D_METHOD("road_open", "road", "end"), &TrafficCore::road_open);
 		ClassDB::bind_method(D_METHOD("junctions"), &TrafficCore::junctions);
+		ClassDB::bind_method(D_METHOD("plan_road", "from", "to", "lanes", "reach"), &TrafficCore::plan_road);
+		ClassDB::bind_method(D_METHOD("plan_demolition", "road"), &TrafficCore::plan_demolition);
+		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes"), &TrafficCore::plan_lanes);
+		ClassDB::bind_method(D_METHOD("plan_lights", "node", "lights"), &TrafficCore::plan_lights);
+		ClassDB::bind_method(D_METHOD("commit"), &TrafficCore::commit);
+		ClassDB::bind_method(D_METHOD("undo"), &TrafficCore::undo);
+		ClassDB::bind_method(D_METHOD("redo"), &TrafficCore::redo);
+		ClassDB::bind_method(D_METHOD("can_undo"), &TrafficCore::can_undo);
+		ClassDB::bind_method(D_METHOD("can_redo"), &TrafficCore::can_redo);
+		ClassDB::bind_method(D_METHOD("cost"), &TrafficCore::cost);
+		ClassDB::bind_method(D_METHOD("routes_cut_off"), &TrafficCore::routes_cut_off);
+		ClassDB::bind_method(D_METHOD("road_at", "at", "reach"), &TrafficCore::road_at);
+		ClassDB::bind_method(D_METHOD("junction_at", "at", "reach"), &TrafficCore::junction_at);
+		ClassDB::bind_method(D_METHOD("junction_place", "node"), &TrafficCore::junction_place);
+		ClassDB::bind_method(D_METHOD("has_lights", "node"), &TrafficCore::has_lights);
+		ClassDB::bind_method(D_METHOD("stranded"), &TrafficCore::stranded);
 		ClassDB::bind_method(D_METHOD("time"), &TrafficCore::time);
 		ClassDB::bind_method(D_METHOD("driving"), &TrafficCore::driving);
 		ClassDB::bind_method(D_METHOD("waiting"), &TrafficCore::waiting);

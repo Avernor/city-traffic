@@ -1,11 +1,12 @@
 # The app
 
-Godot draws the traffic core and handles touch. Task: [TASK-005](../docs/tasks/TASK-005-traffic-on-screen.md).
+Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/TASK-005-traffic-on-screen.md), [TASK-006](../docs/tasks/TASK-006-road-editing.md).
 
 | File | Holds |
 | :- | :- |
-| `native/binding.cpp` | `TrafficCore`: runs the core and hands over cars, stop lines and road shapes as flat arrays. Smooths lane changes for drawing |
+| `native/binding.cpp` | `TrafficCore`: runs the core and hands over cars, stop lines and road shapes as flat arrays, and passes on changes to the roads. Smooths lane changes for drawing |
 | `map_view.gd`, `road.gdshader`, `car.gdshader` | The map, and moving and zooming it |
+| `tools.gd` | The four tools: plan a change, show it with its price, make it, undo and redo |
 | `main.gd`, `ui.gd` | Buttons, status line, simulation clock |
 | `phone_test.gd` | The test in the menu: same result as the PC, and the budgets of [ROADMAP.md](../docs/ROADMAP.md) |
 | `scenarios/city.txt` | A map that holds more than 1,000 cars. The build copies the other maps from `core/scenarios` |

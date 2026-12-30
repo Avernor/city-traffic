@@ -14,21 +14,6 @@ constexpr double kConflictDistance = 2.4;   // Car width with a margin.
 constexpr double kSideAcceleration = 2.0;   // Comfortable in a bend, m/s².
 constexpr int kMaxRoadsAtNode = 8;
 
-Vec2 operator+(Vec2 a, Vec2 b) { return {a.x + b.x, a.y + b.y}; }
-Vec2 operator-(Vec2 a, Vec2 b) { return {a.x - b.x, a.y - b.y}; }
-Vec2 operator*(Vec2 a, double s) { return {a.x * s, a.y * s}; }
-double dot(Vec2 a, Vec2 b) { return a.x * b.x + a.y * b.y; }
-double cross(Vec2 a, Vec2 b) { return a.x * b.y - a.y * b.x; }  // Positive: b is to the right of a.
-double norm(Vec2 a) { return std::sqrt(dot(a, a)); }
-Vec2 unit(Vec2 a) { return a * (1 / norm(a)); }
-Vec2 rightOf(Vec2 d) { return {-d.y, d.x}; }
-
-double measure(const std::vector<Vec2>& points) {
-  double sum = 0;
-  for (size_t i = 1; i < points.size(); i++) sum += norm(points[i] - points[i - 1]);
-  return sum;
-}
-
 bool isStraight(Vec2 in, Vec2 out) { return dot(in, out) > 0 && std::abs(cross(in, out)) < dot(in, out); }
 
 // Orders directions from sharp right to sharp left without trigonometry: 0 to 4.
@@ -325,6 +310,9 @@ void Network::findConflicts(int node) {
         continue;
       for (size_t k = 0; k < b.points.size(); k++) {
         const Vec2 q = b.points[k];
+        if (q.x < a.low.x - kConflictDistance || q.x > a.high.x + kConflictDistance ||
+            q.y < a.low.y - kConflictDistance || q.y > a.high.y + kConflictDistance)
+          continue;
         const bool near = std::any_of(a.points.begin(), a.points.end(), [&](Vec2 p) {
           return dot(p - q, p - q) < kConflictDistance * kConflictDistance;
         });
