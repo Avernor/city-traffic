@@ -60,5 +60,5 @@ Pull request, the app file for the Product Owner, recorded results.
 - **Rush-hour test:** the shown test gives exactly the result of the core on all six levels that existed then.
 - **Effect of a change:** the found solutions of nine levels were applied to their running jam. In 17 of 20 cases the congestion needed five minutes or more to fall to the goal, or never did, so at normal speed a right answer looked like a wrong one. Now twelve minutes fly by in about seven seconds after a change, and the game says what it did. Where the old jam stays, it says so, because the test starts with empty roads and may still be won.
 - **Pause:** nothing is drawn while the game is paused or the list of levels is open, measured on Linux.
-- **Music:** two tunes of 80 and 91 seconds, measured for level and clean loops, not heard by anyone yet.
+- **Music:** four tunes of 70 to 101 seconds, measured for level and clean loops, not heard by anyone yet.
 - **UNVERIFIED:** speed, sound and vibration on a phone.

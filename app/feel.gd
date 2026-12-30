@@ -89,7 +89,7 @@ static func buzz(ms: int, strength := 0.5) -> void:
 		Input.vibrate_handheld(ms, strength)
 
 
-# Plays a tune: "morning" or "harbour".
+# Plays a tune: see sounds/music.py.
 static func music(name: String) -> void:
 	if not me or me.tune == name:
 		return

@@ -9,6 +9,7 @@ const Life := preload("res://life.gd")
 const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
+const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
 var failures := 0
@@ -27,6 +28,7 @@ func _initialize() -> void:
 	await kinds_of_road()
 	await title()
 	await coach()
+	tunes()
 	await lapse()
 	await levels()
 	print("failures: %d" % failures)
@@ -39,6 +41,16 @@ func new_app() -> Main:
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await process_frame
 	return app
+
+
+func tunes() -> void:
+	var missing := []
+	for place: Dictionary in Scenery.PLACES.values():
+		for layer in Feel.LAYERS:
+			var file := "res://sounds/%s_%s.ogg" % [place.get("tune", "morning"), layer]
+			if not ResourceLoader.exists(file):
+				missing.append(file)
+	check("every place has its music", missing.is_empty())
 
 
 func boats() -> void:
