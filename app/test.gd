@@ -148,6 +148,8 @@ func touch() -> void:
 	var map := app.map
 	var world: Node2D = map.world
 	check("the town opens close by and with traffic", world.scale.x >= map.OPENING and map.core.driving() > 20)
+	var junctions: Array = map.core.junctions()
+	check("on a junction", junctions.any(func(j: Dictionary) -> bool: return (world.position + j.centre * world.scale).distance_to(map.size / 2) < 1.0))
 	map.look(true)
 	var on_screen := Rect2(world.position + map.bounds.position * world.scale, map.bounds.size * world.scale)
 	check("the whole town fits on the screen", Rect2(Vector2.ZERO, map.size).encloses(on_screen))
