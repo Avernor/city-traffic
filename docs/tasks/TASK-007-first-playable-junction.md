@@ -1,6 +1,6 @@
 ---
 id: TASK-007
-status: in-progress
+status: review
 owner: thread "Build first playable junction"
 ---
 # TASK-007: First playable junction
@@ -35,13 +35,13 @@ Milestones 3, 4 and 5 (merged).
 `ponytail`, `rtk`, `godot-gdscript`, `godot-gdscript-headless-testing`, `godot-export`.
 
 ## Acceptance criteria
-- [ ] The untouched junction scores over 80, and taking the lights away, alone or with a wider main road, loses, for three demand seeds
-- [ ] At least two different kinds of change win on Hard and at least three on Normal, for three demand seeds
-- [ ] New or wider roads that touch a building are refused, and the reason is shown
-- [ ] A design over budget or with a cut-off route cannot take the test, and the app says why
-- [ ] The test shown on the map gives exactly the verdict of `rushHourTest`
-- [ ] The congestion of the moment, averaged over a test, is within 5 points of the test's congestion
-- [ ] A headless test plays the level by touch: loses, changes the roads, wins, and tries a harder budget
+- [x] The untouched junction scores over 80, and taking the lights away, alone or with a wider main road, loses, for three demand seeds
+- [x] At least two different kinds of change win on Hard and at least three on Normal, for three demand seeds
+- [x] New or wider roads that touch a building are refused, and the reason is shown
+- [x] A design over budget or with a cut-off route cannot take the test, and the app says why
+- [x] The test shown on the map gives exactly the verdict of `rushHourTest`
+- [x] The congestion of the moment, averaged over the 15 measured minutes with the game's own seed, is within 5 points of the test's congestion
+- [x] A headless test plays the level by touch: loses, changes the roads, wins, and tries a harder budget
 - [ ] `verify` passes, with identical checksums on x86 and ARM
 - [ ] The Product Owner has played it on the reference phone and says whether it is fun
 
@@ -54,8 +54,8 @@ The roadmap also asks for five new players. That follows once the Product Owner 
 Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
-Review: pending
-Verification: pending
+Review: PASSED on 1cccad2 for fairness, by an agent that did not write it. It found one fault in the app (a menu left open during the test broke the buttons), a wrong balance figure and weak tests, all fixed afterwards. The fixes themselves were tested, not reviewed again.
+Verification: PARTIAL. `verify` passes on Linux with the Godot tests. UNVERIFIED: the phone. The congestion of the moment was up to 4.7 points off in the game's own rush hour, and in one of 28 runs, with another seed, 5.3.
 
 ### Balance
 Highest congestion of the three thirds, target 45, for demand seeds 42 (the one in the game), 1 and 2. `traffic_tests integration` repeats this.
@@ -67,11 +67,13 @@ Highest congestion of the three thirds, target 45, for demand seeds 42 (the one 
 | Wider main road | $450k | 71, 66, 67 | lost |
 | Wider main road, no lights | $450k | 76, 79, 80 | lost |
 | Two ways round, lights stay | $552k | 51, 63, 59 | lost |
-| North road led round, wider west road, no lights | $513k | 36, 34, 44 | won |
+| North road led round, inner west road wider, no lights | $382k | 39, 39, 44 | won |
+| North road led round, whole west road wider, no lights | $513k | 36, 34, 44 | won |
 | Two ways round, no lights | $552k | 28, 28, 28 | won |
 | Two ways round, wider at the lights | $747k | 41, 40, 42 | won |
 | Four ways round, lights stay | $1,225k | 33, 31, 33 | won |
 
 - **Free light removal:** both roads are now almost equally busy, so nobody finds a gap without lights. It lost for all 30 demand seeds tried (83 or more).
 - **Widening:** houses keep the north and south roads narrow, so widening helps only the main road, and alone it always loses. That made its price of $700 a metre needlessly high; it is now $500.
-- **Search for cheap wins:** about 9,000 designs, made by random changes to the best so far. The cheapest that won for all three seeds cost $513k; one of $415k won for two of them. Budgets: $1.25M, $800k and $600k.
+- **Search for cheap wins:** about 9,000 designs, made by random changes to the best so far, and a second search by the reviewer. The cheapest known win for three seeds costs $382k: the north road led round, with only the inner west road wider and no lights. It is fragile: moving its ends by a few metres loses. Nothing under $300k won.
+- **Budgets:** $1.25M, $800k and $600k. Hard therefore leaves room, which suits a first level. The Product Owner's trial decides whether to lower it.

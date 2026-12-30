@@ -124,6 +124,9 @@ func open(key: String) -> void:
 
 # From empty roads.
 func start_traffic() -> void:
+	pause_button.show()
+	speed_button.show()
+	test_button.text = "Rush-hour test"
 	map.core.run(JAM_START if budgets else HEAD_START)
 	clock = 0.0
 	map.show_step()
@@ -152,9 +155,6 @@ func back_to_work() -> void:
 	level.hide()
 	if test_steps >= 0:
 		test_steps = -1
-		pause_button.show()
-		speed_button.show()
-		test_button.text = "Rush-hour test"
 		map.core.end_test()
 		start_traffic()
 	show_controls(true)
@@ -166,6 +166,7 @@ func press_test() -> void:
 		while not level.visible:
 			run_test()
 		return
+	menu.hide()
 	tools.choose("")
 	var problem := map.core.start_test(budgets[difficulty])
 	show_controls(false)

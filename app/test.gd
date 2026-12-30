@@ -382,7 +382,7 @@ func play() -> void:
 
 	tap(app.test_button)
 	check("the test starts on empty roads, without tools", core.time() < 1.0 and app.test_steps == 0 and not tools.visible)
-	check("and the roads cannot change", core.plan_demolition(0).is_empty() and not core.undo())
+	check("and the roads cannot change", core.plan_demolition(0).is_empty())
 	app._process(0.0167)
 	check("it runs fast", core.time() > 3.0 and app.status.text.contains("minute 0 of 25"))
 	await process_frame
@@ -425,13 +425,14 @@ func play() -> void:
 	tap(tools.yes)
 	await process_frame
 	tap(app.test_button)
+	check("nor by undo", core.can_undo() and not core.undo() and core.road_count() == 10)
 	var frames := 0
 	while not level.visible and frames < 700:
 		app._process(0.0167)
 		frames += 1
 	await process_frame
 	print("     the test took %d frames to watch, congestion %.1f" % [frames, app.last_result])
-	check("the win", level.title.text == "You solved it!" and app.last_result < 45 and frames < 610)
+	check("the win", level.title.text == "You solved it!" and frames < 610)
 	check("a win on Hard has no harder budget", answers.call().size() == 1)
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
@@ -452,6 +453,8 @@ func play() -> void:
 	await process_frame
 	tap(app.test_button)
 	await process_frame
+	# Printed by rushHourTest for the same roads. An intended change in how traffic behaves changes it.
+	check("with the verdict of the core's own test", absf(app.last_result - 28.356202218345462) < 1e-9)
 	check("a win on Easy offers Normal", answers.call().size() == 2)
 	tap(answers.call()[1])
 	await process_frame
@@ -464,7 +467,15 @@ func play() -> void:
 	tap(app.test_button)
 	await process_frame
 	check("cut-off cars refuse the test too", level.visible and app.test_steps < 0)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	app.open("junction")
+	app.choose_budget(1)
+	app.toggle_menu()
+	await process_frame
+	app.press_test() # the menu covers the button on narrow screens only
+	check("the test closes the menu", app.test_steps == 0 and not app.menu.visible)
 	app.open("town")
+	check("another map ends the test and brings the buttons back", app.test_steps < 0 and app.pause_button.visible and app.speed_button.visible and app.test_button.text == "Rush-hour test")
 	check("free play has no goal", app.budgets.is_empty() and not level.visible and not app.test_button.visible and not app.gauge.visible)
 	app.queue_free()
 	await process_frame

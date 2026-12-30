@@ -615,6 +615,15 @@ void congestionOfTheMoment() {
   for (int link = 0; link < 8; link++) t.setBlocked(link, true);
   t.run(3000);
   CHECK(congestionNow(t, s.network) > 90);
+  // Far more cars than the road takes in: those outside count as standing still.
+  s = parse(cross + "demand w e 4000\n");
+  Traffic crowd(s);
+  crowd.run(3000);
+  double inside = 0;
+  for (const Vehicle& v : crowd.vehicles())
+    if (v.trip >= 0) inside++;
+  const double outside = crowd.waitingOutside();
+  CHECK(outside > inside && congestionNow(crowd, s.network) >= 100 * outside / (outside + inside));
 }
 
 // Cutting off traffic that no "required" line mentions, and roads that lock up for good.
