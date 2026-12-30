@@ -7,7 +7,8 @@ A C++17 library without Godot or any other dependency. It loads a road network, 
 | `src/network` | Nodes and roads, and what follows from them: lanes, turns, conflicts, priorities, signal stages |
 | `src/scenario` | The scenario file |
 | `src/traffic` | Vehicles, junction rules, routes, entry queues, gridlock |
-| `tools/run.cpp` | Runs a scenario file and prints a report |
+| `src/rushhour` | Congestion, the win rules and the rush-hour test |
+| `tools/run.cpp` | Runs a scenario file and prints a report, or gives it the rush-hour test |
 | `tools/bench.cpp` | Speed, and the effect of the step length |
 | `check.mjs` | The checks that `scripts/verify.mjs` calls |
 
@@ -15,6 +16,7 @@ A C++17 library without Godot or any other dependency. It loads a road network, 
 Needs CMake and a C++17 compiler.
 
 - `node core/check.mjs build`, then `build/core/traffic_run core/scenarios/town.txt 30` (on Windows `build/core/Release/traffic_run.exe`).
+- `build/core/traffic_run core/scenarios/crossing.txt test` gives the scenario's own roads the rush-hour test.
 - `build/core/traffic_tests unit "side road"` runs the tests whose name contains the text.
 - `build/core/traffic_bench speed` and `build/core/traffic_bench steps core/scenarios`.
 
@@ -24,6 +26,8 @@ One item per line, `#` starts a comment. Metres, x to the right and y down.
 ```
 traffic-scenario 1                              # Always first: the version of the format.
 seed 42                                         # Optional.
+target 45                                       # To win: at most this congestion, in percent...
+delay-limit 90                                  # ...and at most this average delay on any route, in seconds.
 node west -400 0                                # Name, x, y. Junctions are give way...
 node centre 0 0 signal                          # ...unless marked as a signal.
 road west centre lanes 1 speed 50 via -200 30   # Two-way, 1 or 2 lanes each way, km/h, optional points between.
@@ -31,18 +35,28 @@ demand west east 420                            # Trips an hour. Both ends have 
 required west east                              # Must always stay connected.
 ```
 
+## Rush-hour test
+Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory.md). `rushHourTest(original, design)` judges a changed network against the original scenario, and the result says which rule failed.
+
+- Empty-road times are worked out from the original network, so they need no line in the file.
+- Every route with demand must stay connected, not only the `required` ones. If one is not, nothing is simulated.
+- The test ends as soon as every measured trip has arrived.
+- Without `target` and `delay-limit` nobody can win.
+- The values in `crossing.txt` are provisional. With them, removing the traffic light, a free change, wins for some demand seeds. Settle that when the prototype scenario is designed.
+
 ## How traffic behaves
 - Traffic drives on the right (an assumption, not yet confirmed by the Product Owner).
 - A driver passes the stop line only with clearance: the road beyond has space for it and for everyone cleared before it, and no crossing path is in use. Cleared vehicles wait only for vehicles cleared earlier, so nobody gets stuck inside a junction. Gridlock can still form around a block, and is reported once it has lasted a minute.
 - At a give-way junction the straightest pair of roads has priority; between equals, more lanes win, then the higher speed limit.
 - At a signal, opposite roads share a 30 s green in which left turns wait for oncoming traffic, followed by 6 s for left turns only.
-- With several lanes, the kerb lane turns right, the inner lane turns left, and both go straight on. A driver first in line in the wrong lane trades places with one beside them in the same position, or takes another turn after 10 s.
+- With several lanes, the kerb lane turns right, the inner lane turns left, and both go straight on. A driver first in line in the wrong lane trades places with one beside them in the same position, or takes another turn after 10 s. Otherwise the first driver beside them who can stop in comfort lets them in.
+- Drivers pick a lane that also suits the junction after the next one, where there is a choice.
 - Trips are drawn from the seed in five-minute blocks and never depend on the roads.
 
 ## Known limits
 - Lane changes happen in one step, without a sideways movement to draw.
 - Drivers start to deal with a junction only on the road that leads to it, so roads shorter than about 60 m between junctions slow traffic down.
-- A single driver first in line in the wrong lane, with no other way to go, waits for a gap beside them. Next to a steady stream that took up to 21 minutes in tests. Settle this before milestone 3 judges designs by delay.
+- Drivers enter the map in whichever lane is free. If nearly all of them need the same lane further on, some cut in at the last moment, which costs that lane capacity.
 - Most drivers do not look for another way after they set off, so they wait behind a road closed with `setBlocked` until it opens.
 - With a 70 km/h main road, side-road drivers want a gap of 7.1 to 7.7 s instead of 6 to 7 s.
 - Roads that cross without a node do not notice each other.

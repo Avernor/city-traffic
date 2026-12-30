@@ -1,7 +1,7 @@
 # Architecture
 
 ## Game
-Built so far: Network, Scenario (without budgets, target and build area) and Traffic, in [core/](../core/README.md). Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
+Built so far: Network, Scenario (without budgets and build area), Traffic, and Measurement (without per-road statistics), in [core/](../core/README.md). Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
 
 Two layers. The core is plain C++ and must not include, link or mention Godot. The app calls the core and never the other way round.
 

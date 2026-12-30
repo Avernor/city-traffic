@@ -11,7 +11,7 @@
 #include <vector>
 
 #include "../tools/grid.hpp"
-#include "traffic.hpp"
+#include "rushhour.hpp"
 
 using namespace traffic;
 
@@ -206,6 +206,11 @@ void rejectsBadScenarios() {
         "demand a a 5",
         "required a",
         "teleport a b",
+        "target 0",
+        "target 100",
+        "target",
+        "delay-limit 0",
+        "delay-limit 60 s",
         "demand a c 10",                               // c has no road
         "node d 0 0\nroad a d lanes 1 speed 50",       // no length
         "node d 5 0\nroad a d lanes 1 speed 50",       // too short
@@ -444,6 +449,31 @@ void forkInTheWrongLane() {
   }
 }
 
+// A few drivers need the lane beside a steady stream. Someone lets them in: at a give-way junction within
+// seconds, at a signal during the next green.
+void wrongLaneIsLetIn() {
+  for (const char* control : {"", " signal"}) {
+    for (int length : {40, 200}) {
+      const Scenario s =
+          parse("node w -900 0\nnode m -" + std::to_string(length) + " 0\nnode c 0 0" + control +
+                "\nnode n 0 -300\nnode s 0 300\nroad w m lanes 2 speed 50\nroad m c lanes 2 speed 50\n"
+                "road c n lanes 1 speed 50\nroad c s lanes 1 speed 50\ndemand w n 1300\ndemand w s 30\n");
+      Watched w(s, 0.2, 1800);
+      std::map<int, double> wait;
+      double longest = 0;
+      while (w.traffic.time() < 3600) {
+        w.step();
+        for (const Vehicle& v : w.traffic.vehicles())
+          if (v.trip >= 0 && v.lane >= 0 && v.route.size() > 1 && v.v < 0.1 &&
+              s.network.lanes[v.lane].path.length - v.x < 5 && !s.network.serves(v.lane, v.route[1]))
+            longest = std::max(longest, wait[v.trip] += 0.2);
+      }
+      CHECK(wait.size() > 10);
+      checkBetween("longest wait first in line in the wrong lane, seconds", longest, 0, *control ? 75 : 40);
+    }
+  }
+}
+
 // Two ways round a block. Whichever way most drivers on the long road in are taking is closed.
 void routesAdapt() {
   const Scenario s = parse(
@@ -473,7 +503,7 @@ void routesAdapt() {
 void missedTurn() {
   const Scenario s = parse(
       "node w -500 0\nnode m -40 0\nnode c 0 0 signal\nnode n 0 -80\nnode s 0 80\nnode b 300 0\n"
-      "node gn 0 -600\nnode gs 0 600\nroad w m lanes 1 speed 50\nroad m c lanes 2 speed 50\n"
+      "node gn 0 -600\nnode gs 0 600\nroad w m lanes 2 speed 50\nroad m c lanes 2 speed 50\n"
       "road c n lanes 1 speed 50\nroad c s lanes 1 speed 50\nroad n b lanes 1 speed 50\nroad s b lanes 1 "
       "speed 50\n"
       "road n gn lanes 1 speed 50\nroad s gs lanes 1 speed 50\ndemand w gn 300\ndemand w gs 300\n");
@@ -548,6 +578,151 @@ void repeatable() {
   CHECK(a.checksum() != c.checksum());
 }
 
+// ---------------------------------------------------------------- Rush-hour test
+
+// The formula, against numbers worked out from the timetable alone: nobody can leave, so every trip lasts
+// until the clock stops.
+void congestionFormula() {
+  Scenario s = parse(
+      "node a 0 0\nnode b 500 0\nroad a b lanes 1 speed 50\ndemand a b 24\ndemand b a 12\ntarget 99\n"
+      "delay-limit 3600\n");
+  Traffic t(s, 0.2, kRushHourEnd);
+  t.setBlocked(0, true);
+  t.setBlocked(1, true);
+  t.run(12000);
+  double sum[3] = {}, delay[2] = {};
+  int count = 0;
+  for (const Trip& trip : t.trips()) {
+    if (trip.due < 600 || trip.due >= 1500) continue;
+    sum[trip.due < 900 ? 0 : trip.due < 1200 ? 1 : 2] += 2400 - trip.due;
+    delay[trip.demand] += (2400 - trip.due - 36) / (trip.demand == 0 ? 6 : 3);
+    count++;
+  }
+  const RushHourResult r = judge(s, t);
+  auto same = [](double a, double b) { return std::abs(a - b) < 1e-6; };
+  CHECK(count == 9 && r.trips == 9 && r.arrived == 0);
+  CHECK(r.onTarget && r.delaysFair && !r.everyoneArrived && !r.won());
+  for (int i = 0; i < 3; i++) CHECK(same(r.thirds[i], 100 * (1 - 3 * 36 / sum[i])));
+  CHECK(same(r.congestion, 100 * (1 - 9 * 36 / (sum[0] + sum[1] + sum[2]))));
+  CHECK(same(r.averageDelay[0], delay[0]) && same(r.averageDelay[1], delay[1]));
+
+  // Faster roads than the original never count as less than no delay.
+  Network fast = s.network;
+  fast.roads[0].speed = 25;
+  CHECK(fast.build().empty());
+  const RushHourResult best = rushHourTest(s, fast);
+  CHECK(best.congestion == 0 && best.averageDelay[0] == 0 && best.won());
+  s.target = 0;  // As when the file has none.
+  s.delayLimit = 0;
+  CHECK(!rushHourTest(s, s.network).won());
+}
+
+std::string replaced(std::string text, const std::string& from, const std::string& to) {
+  check(text.find(from) != std::string::npos, "nothing to replace: " + from);
+  for (size_t at = 0; (at = text.find(from, at)) != std::string::npos; at += to.size())
+    text.replace(at, from.size(), to);
+  return text;
+}
+
+// Milestone 3: honest designs win, and every cheat of decision 0004 fails, whatever the demand seed.
+void honestDesignsWinAndCheatsFail(const std::string& folder) {
+  std::ifstream file(folder + "/crossing.txt");
+  std::stringstream stream;
+  stream << file.rdbuf();
+  const std::string text = stream.str();
+  Scenario start;
+  const std::string problem = start.load(text);
+  check(problem.empty(), problem);
+  if (!problem.empty()) return;
+
+  auto network = [](const std::string& design) {
+    Scenario s;
+    const std::string wrong = s.load(design);
+    check(wrong.empty(), "design: " + wrong);
+    return s.network;
+  };
+  // Every road gets a node half way, and two roads between those take the turning traffic off the crossing.
+  std::string corners = replaced(text, "node centre 0 0 signal\n",
+                                 "node centre 0 0 signal\nnode west2 -200 0\nnode east2 200 0\n"
+                                 "node north2 0 -200\nnode south2 0 200\n");
+  for (const char* side : {"west", "east", "north", "south"}) {
+    std::ostringstream halves;
+    halves << "road " << side << " " << side << "2 lanes 1 speed 50\nroad " << side << "2 centre";
+    corners = replaced(corners, std::string("road ") + side + " centre", halves.str());
+  }
+  corners += "road west2 north2 lanes 1 speed 50\nroad east2 south2 lanes 1 speed 50\n";
+  const Network wide = network(replaced(text, "lanes 1", "lanes 2"));
+  const Network slow = network(replaced(text, "speed 50", "speed 10"));
+  Network cut = start.network;  // Without the roads to the north and the south.
+  cut.roads.resize(2);
+  CHECK(cut.build().empty());
+
+  for (uint64_t seed : {42, 1, 2}) {
+    start.seed = seed;
+    auto test = [&](const char* name, const RushHourResult& r, bool wins) {
+      double worst = 0;
+      for (double d : r.averageDelay) worst = std::max(worst, d);
+      std::printf("    seed %2d %-28s %5.1f (%4.1f %4.1f %4.1f), worst route %4.0f s, %d of %d arrived%s\n",
+                  static_cast<int>(seed), name, r.congestion, r.thirds[0], r.thirds[1], r.thirds[2], worst,
+                  r.arrived, r.trips, r.connected ? "" : ", not connected");
+      check(r.won() == wins, std::string(name) + (wins ? " does not win" : " wins"));
+      return r;
+    };
+    test("start", rushHourTest(start, start.network), false);
+    test("two lanes everywhere", rushHourTest(start, wide), true);
+    test("two corner roads", rushHourTest(start, network(corners)), true);
+
+    CHECK(test("cheat: demolish two roads", rushHourTest(start, cut), false).missing.size() == 6);
+    const RushHourResult crawl = test("cheat: slow every road", rushHourTest(start, slow), false);
+    CHECK(!crawl.onTarget && !crawl.everyoneArrived && !crawl.delaysFair);
+
+    Scenario design = start;
+    design.network = wide;
+    const int north = linkBetween(wide, "north", "centre"), south = linkBetween(wide, "south", "centre");
+    Traffic red(design, 0.2, kRushHourEnd);
+    red.setBlocked(north, true);
+    red.setBlocked(south, true);
+    red.run(12000);
+    const RushHourResult starved = test("cheat: two roads get no green", judge(start, red), false);
+    CHECK(!starved.everyoneArrived && !starved.delaysFair);
+
+    // A jam that only starts near the end: the average is still fine, the last third is not.
+    Traffic late(design, 0.2, kRushHourEnd);
+    late.run(6300);
+    const int west = linkBetween(wide, "west", "centre");
+    late.setBlocked(west, true);
+    late.run(350);
+    late.setBlocked(west, false);
+    late.run(5350);
+    Scenario lenient = start;
+    lenient.delayLimit = 3600;
+    const RushHourResult growing = test("jam in the last third", judge(lenient, late), false);
+    CHECK(growing.congestion <= start.target && growing.thirds[2] > start.target);
+    CHECK(growing.everyoneArrived && growing.delaysFair && !growing.onTarget);
+  }
+
+  // One route pays for all the others: without a light, side roads get few gaps.
+  start.seed = 42;
+  start.target = 60;
+  const RushHourResult unfair = rushHourTest(start, network(replaced(text, " signal", "")));
+  CHECK(unfair.onTarget && unfair.everyoneArrived && !unfair.delaysFair && !unfair.won());
+}
+
+// Cutting off traffic that no "required" line mentions, and roads that lock up for good.
+void otherWaysToFail() {
+  Scenario s = parse(kTee + "demand w e 60\ndemand s e 60\nrequired w e\ntarget 99\ndelay-limit 3600\n");
+  CHECK(rushHourTest(s, s.network).won());
+  Network cut = s.network;
+  cut.roads.pop_back();
+  CHECK(cut.build().empty());
+  const RushHourResult r = rushHourTest(s, cut);
+  CHECK(!r.won() && r.missing.size() == 1);
+
+  const Scenario jam = parse(grid(3, 300, "", 1, 60) + "target 99\ndelay-limit 3600\n");
+  const RushHourResult stuck = rushHourTest(jam, jam.network);
+  CHECK(stuck.gridlocked && !stuck.won());
+}
+
 // ---------------------------------------------------------------- Scenario files
 
 // Recorded on x86-64 Linux with GCC. Every processor, system and compiler must give the same.
@@ -559,9 +734,9 @@ struct Expected {
 };
 const Expected kExpected[] = {
     {"crossing.txt", 0.2, "2097640bfd0c4d54"},
-    {"town.txt", 0.2, "65386ba45dace027"},
+    {"town.txt", 0.2, "6e8ec431f28dbda7"},
     {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
-    {"town.txt", 0.5, "77301d29659995c4"},
+    {"town.txt", 0.5, "e75d76b7417f99d4"},
 };
 
 void scenarioFiles(const std::string& folder) {
@@ -604,14 +779,18 @@ int main(int argc, char** argv) {
              {"two lanes into one", laneDropMerges},
              {"both lanes are used", bothLanesAreUsed},
              {"a fork with cars in the wrong lane", forkInTheWrongLane},
+             {"a driver in the wrong lane is let in", wrongLaneIsLetIn},
              {"routes adapt", routesAdapt},
              {"missed turn", missedTurn},
              {"fast roads stop in time", fastRoadsStopInTime},
              {"missing roads", missingRoads},
              {"gridlock is reported", ringGridlockIsReported},
-             {"same input, same result", repeatable}};
+             {"same input, same result", repeatable},
+             {"congestion formula", congestionFormula},
+             {"other ways to fail the rush-hour test", otherWaysToFail}};
   } else if (mode == "integration" && argc == 3) {
-    tests = {{"scenario files", [&] { scenarioFiles(argv[2]); }}};
+    tests = {{"scenario files", [&] { scenarioFiles(argv[2]); }},
+             {"honest designs win, cheats fail", [&] { honestDesignsWinAndCheatsFail(argv[2]); }}};
   } else {
     std::printf("usage: traffic_tests unit [NAME] | integration SCENARIO_FOLDER\n");
     return 2;

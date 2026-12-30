@@ -7,6 +7,7 @@ Snapshot of 2026-12-30.
 - Architecture, simulation model and win rules are approved: decisions [0002](decisions/0002-engine-and-language.md), [0003](decisions/0003-traffic-simulation-model.md) and [0004](decisions/0004-congestion-and-victory.md).
 - Milestone 1, the phone trials, is done: [results](tasks/TASK-003-phone-trials.md). `app/` holds that throwaway trial app.
 - The traffic core of milestone 2 is in [core/](../core/README.md). It is done: [results](tasks/TASK-002-traffic-core.md). It is not connected to the app yet.
+- Milestone 3, the congestion formula and the rush-hour test, is in the core too: [results](tasks/TASK-004-rush-hour-test.md).
 
 ## Verification
 `node scripts/verify.mjs` passes on Linux. CI runs it on Linux (x86 and ARM) and Windows. Format and lint cover the core only, on Linux. The app check runs the Godot tests of the trial app where Godot is installed.
@@ -20,5 +21,5 @@ Snapshot of 2026-12-30.
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. Milestone 3: the congestion formula and the rush-hour test. First settle the wrong-lane wait under known limits in [core/README.md](../core/README.md).
-2. Milestone 4: connect the core to the app and draw the traffic. Order and dependencies: [ROADMAP.md](ROADMAP.md).
+1. Milestone 4: connect the core to the app and draw the traffic. Order and dependencies: [ROADMAP.md](ROADMAP.md).
+2. Milestone 5: road editing with cost and undo.
