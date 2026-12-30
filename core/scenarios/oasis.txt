@@ -1,0 +1,52 @@
+traffic-scenario 1
+# The oasis. Five desert tracks end at one well, and each driver goes once around the palm trees.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 290000 180000 120000
+
+node p0 0 -85
+node p1 81 -26
+node p2 50 69
+node p3 -50 69
+node p4 -81 -26
+node g0 0 -400
+node g1 380 -124
+node g2 235 324
+node g3 -235 324
+node g4 -380 -124
+
+road p0 p1 lanes 1 speed 30
+road g0 p0 lanes 1 speed 50
+road p1 p2 lanes 1 speed 30
+road g1 p1 lanes 1 speed 50
+road p2 p3 lanes 1 speed 30
+road g2 p2 lanes 1 speed 50
+road p3 p4 lanes 1 speed 30
+road g3 p3 lanes 1 speed 50
+road p4 p0 lanes 1 speed 30
+road g4 p4 lanes 1 speed 50
+
+demand g0 g2 162
+demand g2 g0 162
+demand g1 g3 162
+demand g3 g1 162
+demand g2 g4 162
+demand g4 g2 162
+demand g3 g0 162
+demand g0 g3 162
+demand g4 g1 162
+demand g1 g4 162
+demand g0 g1 68
+demand g1 g0 68
+demand g2 g3 68
+demand g3 g2 68
+
+block -136 -274 -45 -200
+block -348 86 -260 184
+block -328 -344 -258 -293
+block 82 -341 175 -278
+block 219 -268 270 -192
+block 162 62 259 133
+block 279 222 331 291

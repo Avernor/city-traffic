@@ -4,7 +4,7 @@ seed 13
 target 45
 delay-limit 90
 tools build demolish lanes lights one-way roundabout
-budget 800000 450000 250000
+budget 400000 240000 160000
 node opera 0 -420
 node park 410 -140
 node station 260 360
@@ -18,26 +18,26 @@ road station star lanes 1 speed 50
 road zoo star lanes 1 speed 50
 road palace star lanes 1 speed 50
 
-demand opera station 100
-demand opera zoo 100
-demand opera park 45
-demand opera palace 45
-demand park zoo 100
-demand park palace 100
-demand park opera 45
-demand park station 45
-demand station palace 100
-demand station opera 100
-demand station zoo 45
-demand station park 45
-demand zoo opera 100
-demand zoo park 100
-demand zoo station 45
-demand zoo palace 45
-demand palace park 100
-demand palace station 100
-demand palace opera 45
-demand palace zoo 45
+demand opera station 92
+demand opera zoo 92
+demand opera park 42
+demand opera palace 42
+demand park zoo 92
+demand park palace 92
+demand park opera 42
+demand park station 42
+demand station palace 92
+demand station opera 92
+demand station zoo 42
+demand station park 42
+demand zoo opera 92
+demand zoo park 92
+demand zoo station 42
+demand zoo palace 42
+demand palace park 92
+demand palace station 92
+demand palace opera 42
+demand palace zoo 42
 
 block 45 -170 120 -75
 block -120 -170 -45 -75

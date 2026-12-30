@@ -1,0 +1,54 @@
+traffic-scenario 1
+# Under the flyover. Two crossings under one flyover, with room for five cars between them.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 350000 200000 130000
+
+node north 0 -400
+node a 0 -65 signal
+node b 0 65 signal
+node south 0 400
+node nw -420 -150
+node ne 420 -150
+node sw -420 150
+node se 420 150
+node w -560 0
+node e 560 0
+
+road north a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b south lanes 1 speed 50
+road w e lanes 2 speed 90 bridge
+road nw a lanes 1 speed 50
+road ne a lanes 1 speed 50
+road sw b lanes 1 speed 50
+road se b lanes 1 speed 50
+
+demand w e 465
+demand e w 465
+demand north south 132
+demand south north 132
+demand nw se 70
+demand se nw 70
+demand ne sw 70
+demand sw ne 70
+demand nw south 46
+demand south nw 46
+demand sw north 46
+demand north sw 46
+demand ne south 39
+demand south ne 39
+demand se north 39
+demand north se 39
+
+block 337 -306 395 -220
+block -501 29 -445 110
+block 250 -368 327 -280
+block -504 295 -453 346
+block -104 199 -36 250
+block -340 274 -249 330
+block 73 -335 155 -260
+block 149 150 204 228
+block -363 163 -307 262

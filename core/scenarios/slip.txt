@@ -1,0 +1,62 @@
+traffic-scenario 1
+# Exit 12. The motorway flows, but the road at the end of the exit does not, and the queue grows back.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 2250000 1400000 900000
+
+node we -560 14
+node ww -560 -14
+node ae -260 14
+node aw -260 -14
+node be 260 14
+node bw 260 -14
+node ee 560 14
+node ew 560 -14
+node n1 0 -130
+node s1 0 130
+node north 0 -400
+node south 0 400
+node nw -300 -130
+node se 300 130
+
+road we ae lanes 2 speed 90 one-way
+road aw ww lanes 2 speed 90 one-way
+road ae be lanes 2 speed 90 one-way
+road bw aw lanes 2 speed 90 one-way
+road be ee lanes 2 speed 90 one-way
+road ew bw lanes 2 speed 90 one-way
+road n1 s1 lanes 1 speed 60 bridge
+road north n1 lanes 1 speed 50
+road south s1 lanes 1 speed 50
+road nw n1 lanes 1 speed 50
+road se s1 lanes 1 speed 50
+road ae s1 lanes 1 speed 60 one-way via -150 90
+road s1 be lanes 1 speed 60 one-way via 150 60
+road bw n1 lanes 1 speed 60 one-way via 150 -90
+road n1 aw lanes 1 speed 60 one-way via -150 -60
+
+demand we ee 945
+demand ew ww 945
+demand we north 256
+demand we south 108
+demand ew south 256
+demand ew north 108
+demand north ww 162
+demand south ee 162
+demand north ee 162
+demand south ww 162
+demand north south 135
+demand south north 135
+demand nw se 54
+demand se nw 54
+
+block 337 -306 395 -220
+block 250 -368 327 -280
+block -504 295 -453 346
+block -306 100 -242 193
+block -104 199 -36 250
+block -340 274 -249 330
+block 373 141 441 228
+block 73 -335 155 -260

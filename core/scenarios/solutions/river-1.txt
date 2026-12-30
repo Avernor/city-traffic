@@ -1,0 +1,3 @@
+# $240k, 26%
+junction -200 40 roundabout
+junction 200 40 roundabout

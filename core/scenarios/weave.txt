@@ -1,0 +1,39 @@
+traffic-scenario 1
+# Left or right?. Two fast roads join and part again after two hundred metres. Everybody has to change sides.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge
+budget 400000 230000 100000
+
+node nw -520 -200
+node sw -520 200
+node a -130 0
+node b 130 0
+node ne 520 -200
+node se 520 200
+
+road nw a lanes 2 speed 70
+road sw a lanes 2 speed 70
+road a b lanes 2 speed 70
+road b ne lanes 2 speed 70
+road b se lanes 2 speed 70
+
+demand nw se 414
+demand se nw 414
+demand sw ne 414
+demand ne sw 414
+demand nw ne 184
+demand ne nw 184
+demand sw se 184
+demand se sw 184
+
+block 317 -63 408 11
+block -58 -156 35 -93
+block -150 59 -93 156
+block 22 69 118 164
+block 113 -153 195 -78
+block -76 93 9 157
+block -466 -11 -386 46
+block -231 91 -165 147
+block -177 -134 -114 -81

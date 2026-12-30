@@ -1,0 +1,57 @@
+traffic-scenario 1
+# The next exit is far. The motorway cuts the town in two. There is one bridge over it, and it is narrow.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge tunnel
+budget 2750000 1700000 1100000
+
+node we -620 9
+node ww -620 -9
+node ee 620 9
+node ew 620 -9
+node nw -480 -160
+node n1 -180 -160
+node n2 200 -160
+node ne 480 -160
+node s1 -180 160
+node s2 200 160
+node sw -480 160
+node se 480 160
+node top -180 -400
+node low 200 400
+
+road we ee lanes 2 speed 90 one-way
+road ew ww lanes 2 speed 90 one-way
+road nw n1 lanes 1 speed 50
+road n1 n2 lanes 1 speed 50
+road n2 ne lanes 1 speed 50
+road sw s1 lanes 1 speed 50
+road s1 s2 lanes 1 speed 50
+road s2 se lanes 1 speed 50
+road n2 s2 lanes 1 speed 40 bridge
+road top n1 lanes 1 speed 50
+road low s2 lanes 1 speed 50
+
+demand we ee 1180
+demand ew ww 1180
+demand nw sw 192
+demand sw nw 192
+demand top low 192
+demand low top 192
+demand ne se 162
+demand se ne 162
+demand nw se 103
+demand se nw 103
+demand sw ne 103
+demand ne sw 103
+
+block -122 235 -55 331
+block -528 -348 -472 -278
+block 518 -361 569 -270
+block 490 -143 586 -92
+block 425 196 523 274
+block 3 -348 101 -269
+block 435 62 532 133
+block 177 -282 271 -183
+block -182 182 -132 281

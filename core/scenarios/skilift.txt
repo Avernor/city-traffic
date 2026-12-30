@@ -1,0 +1,54 @@
+traffic-scenario 1
+# First snow. The whole town wants to go up to the lifts, and there is one place to turn off.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 900000 550000 350000
+
+node lifts 0 -320
+node p 0 -150
+node t 0 0
+node west -460 0
+node east 460 0
+node w -230 0
+node e 230 0
+node inn -230 260
+node farm 230 260
+node hut -250 -150
+node spa 250 -150
+
+road west w lanes 1 speed 50
+road w t lanes 1 speed 50
+road t e lanes 1 speed 50
+road e east lanes 1 speed 50
+road lifts p lanes 1 speed 50
+road p t lanes 1 speed 50
+road hut p lanes 1 speed 30
+road p spa lanes 1 speed 30
+road inn w lanes 1 speed 50
+road farm e lanes 1 speed 50
+
+demand west lifts 251
+demand lifts west 88
+demand east lifts 251
+demand lifts east 88
+demand inn lifts 103
+demand lifts inn 44
+demand farm lifts 103
+demand lifts farm 44
+demand west east 221
+demand east west 221
+demand hut east 59
+demand east hut 59
+demand spa west 59
+demand west spa 59
+
+block 352 -258 410 -172
+block 77 99 143 156
+block 13 21 64 95
+block -428 66 -330 165
+block 308 120 386 187
+block -326 -128 -262 -41
+block 330 -120 398 -63
+block -182 90 -130 170

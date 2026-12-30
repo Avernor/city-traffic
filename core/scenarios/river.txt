@@ -4,7 +4,7 @@ seed 17
 target 40
 delay-limit 110
 tools build demolish lanes lights one-way roundabout bridge
-budget 1800000 1200000 850000
+budget 900000 550000 350000
 node airfield -520 -260
 node hills -520 60
 node docks -520 340
@@ -30,22 +30,22 @@ road ne e lanes 1 speed 50
 road e se lanes 1 speed 50
 road w e lanes 1 speed 50 bridge
 
-demand airfield forest 170
-demand forest airfield 170
-demand airfield beach 60
-demand beach airfield 60
-demand hills beach 180
-demand beach hills 180
-demand docks mill 170
-demand mill docks 170
-demand docks forest 50
-demand forest docks 50
-demand hills mill 50
-demand mill hills 50
-demand airfield docks 70
-demand docks airfield 70
-demand forest mill 70
-demand mill forest 70
+demand airfield forest 119
+demand forest airfield 119
+demand airfield beach 42
+demand beach airfield 42
+demand hills beach 126
+demand beach hills 126
+demand docks mill 119
+demand mill docks 119
+demand docks forest 35
+demand forest docks 35
+demand hills mill 35
+demand mill hills 35
+demand airfield docks 49
+demand docks airfield 49
+demand forest mill 49
+demand mill forest 49
 
 water -70 -500 60 -500 90 -260 70 -60 80 160 60 340 90 560 -70 560 -90 340 -60 160 -80 -60 -60 -260
 block -320 -160 -220 -60

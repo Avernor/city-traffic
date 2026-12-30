@@ -1,0 +1,44 @@
+traffic-scenario 1
+# The border. Four lanes arrive at a border post with one. The guards will not move, but the road can.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes one-way
+budget 2400000 1500000 1000000
+
+node west -520 0
+node a -160 0
+node post 0 0
+node b 160 0
+node east 520 0
+node n -160 -300
+node s 160 300
+node cafe -160 300
+node shop 160 -300
+
+road west a lanes 2 speed 80
+road a post lanes 1 speed 20
+road post b lanes 1 speed 20
+road b east lanes 2 speed 80
+road n a lanes 1 speed 50
+road cafe a lanes 1 speed 50
+road shop b lanes 1 speed 50
+road s b lanes 1 speed 50
+
+demand west east 620
+demand east west 560
+demand n s 103
+demand s n 103
+demand cafe shop 103
+demand shop cafe 103
+
+block -60 12 60 60
+block -60 -60 60 -12
+block 377 140 435 226
+block 317 -163 408 -89
+block -461 187 -405 268
+block 212 -160 262 -86
+block -137 -152 -52 -88
+block -64 158 4 209
+block -388 -175 -303 -84
+block 271 138 351 203

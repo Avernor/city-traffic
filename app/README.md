@@ -1,12 +1,13 @@
 # The app
 
-Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/TASK-005-traffic-on-screen.md), [TASK-006](../docs/tasks/TASK-006-road-editing.md), [TASK-007](../docs/tasks/TASK-007-first-playable-junction.md).
+Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/TASK-005-traffic-on-screen.md), [TASK-006](../docs/tasks/TASK-006-road-editing.md), [TASK-007](../docs/tasks/TASK-007-first-playable-junction.md) to [TASK-010](../docs/tasks/TASK-010-whole-game-look.md).
 
 | File | Holds |
 | :- | :- |
 | `native/binding.cpp` | `TrafficCore`: runs the core and hands over cars, stop lines and road shapes as flat arrays, and passes on changes to the roads. Smooths lane changes for drawing |
 | `map_view.gd`, `road.gdshader`, `car.gdshader` | The map, and moving and zooming it |
-| `tools.gd` | The four tools: plan a change, show it with its price, make it, undo and redo |
+| `levels.gd`, `progress.gd` | The levels in playing order, and what the player has reached |
+| `tools.gd` | The road tools that a level allows: plan a change, show it with its price, make it, undo and redo |
 | `scenery.gd`, `ground`, `haze`, `raised` and `tree.gdshader` | Meadows, houses, trees and the clouds at the edge of the map |
 | `effects.gd`, `works.gdshader` | Short movements when roads change, floating prices, confetti |
 | `life.gd`, `weather.gd`, `water.gdshader` | Boats, birds, a balloon, snow and leaves, water |

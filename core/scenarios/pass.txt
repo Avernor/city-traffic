@@ -1,0 +1,47 @@
+traffic-scenario 1
+# The mountain pass. The road crawls up, over and down again. A tunnel would be nice.
+seed 7
+target 35
+delay-limit 100
+tools build demolish lanes tunnel bridge
+budget 2900000 1800000 1200000
+
+node valley -520 120
+node a -300 120
+node b 300 120
+node plain 520 120
+node hut 0 -260
+node lake -300 360
+node ski 300 360
+
+road valley a lanes 1 speed 50
+road b plain lanes 1 speed 50
+road a hut lanes 1 speed 30 via -280 -60 -160 -200
+road hut b lanes 1 speed 30 via 160 -200 280 -60
+road lake a lanes 1 speed 50
+road ski b lanes 1 speed 50
+
+demand valley plain 525
+demand plain valley 525
+demand lake plain 212
+demand plain lake 212
+demand ski valley 212
+demand valley ski 212
+demand lake ski 75
+demand ski lake 75
+
+block -210 20 -140 82
+block -120 -60 -50 2
+block -30 -140 40 -78
+block 60 -60 130 2
+block 140 20 210 82
+block -120 60 -50 122
+block -30 0 40 62
+block 60 60 130 122
+block -210 110 -140 172
+block 140 110 210 172
+block -30 130 40 192
+block 377 180 435 266
+block 317 -123 408 -49
+block -461 227 -405 308
+block -64 198 4 249

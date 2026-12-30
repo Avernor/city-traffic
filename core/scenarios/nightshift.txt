@@ -1,0 +1,65 @@
+traffic-scenario 1
+# Night at the docks. The container cranes never sleep. Neither do the drivers in the queue below them.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge
+budget 2800000 1750000 1150000
+
+node west -500 0
+node a -300 0
+node b -100 0 signal
+node c 100 0 signal
+node d 300 0
+node east 500 0
+node q1 -300 120
+node q2 -100 120
+node q3 100 120
+node q4 300 120
+node n1 -100 -300
+node n2 100 -300
+node dockw -480 120
+node docke 480 120
+
+road west a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b c lanes 1 speed 50
+road c d lanes 1 speed 50
+road d east lanes 1 speed 50
+road dockw q1 lanes 1 speed 30
+road q1 q2 lanes 1 speed 30
+road q2 q3 lanes 1 speed 30
+road q3 q4 lanes 1 speed 30
+road q4 docke lanes 1 speed 30
+road a q1 lanes 1 speed 50
+road d q4 lanes 1 speed 50
+road n1 b lanes 1 speed 50
+road n2 c lanes 1 speed 50
+
+demand dockw n2 150
+demand n2 dockw 150
+demand docke n1 150
+demand n1 docke 150
+demand west east 218
+demand east west 218
+demand dockw docke 80
+demand docke dockw 80
+demand west n1 69
+demand n1 west 69
+demand east n2 69
+demand n2 east 69
+demand n1 east 57
+demand east n1 57
+demand n2 west 57
+demand west n2 57
+
+block 397 -238 455 -152
+block 310 -269 387 -181
+block 232 -160 282 -86
+block -441 -157 -364 -61
+block 133 -253 215 -178
+block -155 33 -75 85
+block -238 -264 -178 -182
+block 93 29 183 90
+block -7 -263 48 -212
+water -600 160 600 160 600 420 -600 420

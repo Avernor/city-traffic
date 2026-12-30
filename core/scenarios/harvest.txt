@@ -1,0 +1,48 @@
+traffic-scenario 1
+# Harvest home. Tractors, trailers and the wine festival. Three farms share one lane to the barns.
+seed 7
+target 38
+delay-limit 100
+tools build demolish lanes lights one-way signs
+budget 1600000 1000000 650000
+
+node barns 420 0
+node c 200 0
+node b 0 0
+node a -200 0
+node hill -430 0
+node f1 -200 -290
+node f2 0 290
+node f3 200 -290
+node road 200 300
+
+road hill a lanes 1 speed 40
+road a b lanes 1 speed 40
+road b c lanes 1 speed 40
+road c barns lanes 1 speed 40
+road f1 a lanes 1 speed 50
+road f2 b lanes 1 speed 50
+road f3 c lanes 1 speed 50
+road road c lanes 1 speed 50
+
+demand hill barns 256
+demand barns hill 256
+demand f1 barns 208
+demand barns f1 208
+demand f2 barns 208
+demand barns f2 208
+demand f3 road 176
+demand road f3 176
+demand hill road 96
+demand road hill 96
+demand f1 f2 64
+demand f2 f1 64
+
+block -336 -130 -278 -44
+block -398 96 -310 194
+block -166 42 -88 109
+block -369 -249 -313 -179
+block 244 110 300 171
+block 111 173 179 260
+block -152 120 -100 200
+block 280 -172 355 -96

@@ -1,0 +1,59 @@
+traffic-scenario 1
+# Two gates, one queue. The lorries go in through one gate and out through the other, and meet themselves halfway.
+seed 7
+target 42
+delay-limit 100
+tools lanes one-way lights signs demolish
+budget 350000 200000 130000
+
+node w -250 -80
+node e 250 -80
+node sw -250 80
+node se 250 80
+node m 0 -80
+node s 0 80
+node gatein -250 -340
+node gateout 250 340
+node west -500 -80
+node east 500 -80
+node yard -500 80
+node port 500 80
+
+road w m lanes 1 speed 40
+road m e lanes 1 speed 40
+road e se lanes 1 speed 40
+road se s lanes 1 speed 40
+road s sw lanes 1 speed 40
+road sw w lanes 1 speed 40
+road m s lanes 1 speed 40
+road gatein w lanes 1 speed 50
+road gateout se lanes 1 speed 50
+road west w lanes 1 speed 50
+road east e lanes 1 speed 50
+road yard sw lanes 1 speed 50
+road port se lanes 1 speed 50
+
+demand west port 251
+demand port west 251
+demand yard east 251
+demand east yard 251
+demand gatein gateout 251
+demand gateout gatein 251
+demand gatein yard 74
+demand yard gatein 74
+demand east gateout 74
+demand gateout east 74
+
+block -232 -132 -18 -86
+block -232 -74 -18 -28
+block 18 -132 232 -86
+block 18 -74 232 -28
+block -232 28 -18 74
+block -232 86 -18 132
+block 18 28 232 74
+block 18 86 232 132
+block 397 -246 455 -160
+block 37 150 103 207
+block -441 89 -385 170
+block 310 -308 387 -220
+block -145 -279 -58 -223

@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 240000 150000 95000
+budget 650000 400000 240000
 
 node a -90 -90
 node b 90 -90
@@ -24,18 +24,18 @@ road east b lanes 1 speed 50
 road south c lanes 1 speed 50
 road west d lanes 1 speed 50
 
-demand north south 253
-demand south north 253
-demand east west 253
-demand west east 253
-demand north west 92
-demand west north 92
-demand south east 92
-demand east south 92
-demand north east 92
-demand east north 92
-demand south west 92
-demand west south 92
+demand north south 275
+demand south north 275
+demand east west 275
+demand west east 275
+demand north west 100
+demand west north 100
+demand south east 100
+demand east south 100
+demand north east 100
+demand east north 100
+demand south west 100
+demand west south 100
 
 block -80 -80 80 80
 block -142 -330 -96 -120

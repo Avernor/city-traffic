@@ -1,0 +1,2 @@
+# $65k, 35%
+lanes 0 4 two-way 2

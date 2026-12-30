@@ -9,6 +9,7 @@ signal jam # to see where it was worst
 const UI := preload("res://ui.gd")
 const Tools := preload("res://tools.gd")
 const Feel := preload("res://feel.gd")
+const Levels := preload("res://levels.gd")
 const PAINTS: Array[Color] = [Color("1f9d61"), Color("2f7de1"), Color("dc4b3e")]
 const DIFFICULTIES: Array[String] = ["Easy", "Normal", "Hard"]
 
@@ -63,6 +64,8 @@ func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, sta
 	story.custom_minimum_size.x = 500
 	lines.add_child(story)
 	say("Goal: %d%% congestion or less at rush hour." % target)
+	if what.has("new"):
+		say("New: " + Levels.TOOLS[what.new], UI.GOOD)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
 	say("You have all three stars here." if stars == 3 else "Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")

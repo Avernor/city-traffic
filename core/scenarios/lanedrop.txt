@@ -1,0 +1,42 @@
+traffic-scenario 1
+# Two into one. Two lanes become one, just before two villages want to get on.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge
+budget 750000 450000 270000
+
+node west -560 0
+node a -300 0
+node b -60 0
+node c 180 0
+node east 560 0
+node n -60 -300
+node s 180 300
+
+road west a lanes 2 speed 80
+road a b lanes 1 speed 60
+road b c lanes 1 speed 60
+road c east lanes 2 speed 80
+road n b lanes 1 speed 50
+road s c lanes 1 speed 50
+
+demand west east 713
+demand east west 598
+demand n west 92
+demand west n 92
+demand n east 92
+demand east n 92
+demand s west 92
+demand west s 92
+demand s east 92
+demand east s 92
+
+block 337 140 395 226
+block -269 -210 -171 -156
+block 277 -163 368 -89
+block -501 187 -445 268
+block 393 -108 480 -52
+block -504 62 -453 113
+block 431 181 515 231
+block 10 -157 106 -106

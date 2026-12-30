@@ -4,7 +4,7 @@ seed 5
 target 40
 delay-limit 100
 tools build demolish lanes lights
-budget 900000 600000 400000
+budget 1150000 700000 450000
 node city -560 180
 node office 560 180
 node exit 0 180
@@ -29,18 +29,18 @@ road birches ne lanes 1 speed 30
 road elms top lanes 1 speed 30
 road limes top lanes 1 speed 30
 
-demand city office 380
-demand office city 380
-demand oaks city 110
-demand oaks office 130
-demand elms city 120
-demand elms office 130
-demand limes city 130
-demand limes office 120
-demand birches city 130
-demand birches office 110
-demand city elms 40
-demand office limes 40
+demand city office 323
+demand office city 323
+demand oaks city 94
+demand oaks office 110
+demand elms city 102
+demand elms office 110
+demand limes city 110
+demand limes office 102
+demand birches city 110
+demand birches office 94
+demand city elms 34
+demand office limes 34
 
 block -90 80 -25 140
 block 25 80 90 140
