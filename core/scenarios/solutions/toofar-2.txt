@@ -1,2 +1,7 @@
-# $1377k, 23%
-build one-way 1 tunnel 200 -160 42 -38 15 160
+# $1397k, 25%
+lanes 200 209 two-way 2
+build two-way 1 bridge -314 -157 -105 160
+lanes -105 160 two-way 2
+lanes -105 160 two-way 2
+lanes 52 9 one-way 1 east
+demolish 200 160

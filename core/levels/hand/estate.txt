@@ -1,0 +1,51 @@
+traffic-scenario 1
+# A housing estate with a single way out onto a busy road.
+seed 5
+target 40
+delay-limit 100
+tools build demolish lanes lights
+budget 900000 600000 400000
+node city -560 180
+node office 560 180
+node exit 0 180
+node gatehouse 0 60
+node oaks -300 -60
+node elms -200 -300
+node limes 200 -300
+node birches 300 -60
+node nw -150 -60
+node ne 150 -60
+node top 0 -200
+
+road city exit lanes 1 speed 60
+road exit office lanes 1 speed 60
+road exit gatehouse lanes 1 speed 50
+road gatehouse nw lanes 1 speed 30 via -100 40
+road gatehouse ne lanes 1 speed 30 via 100 40
+road nw top lanes 1 speed 30 via -120 -170
+road ne top lanes 1 speed 30 via 120 -170
+road oaks nw lanes 1 speed 30
+road birches ne lanes 1 speed 30
+road elms top lanes 1 speed 30
+road limes top lanes 1 speed 30
+
+demand city office 380
+demand office city 380
+demand oaks city 110
+demand oaks office 130
+demand elms city 120
+demand elms office 130
+demand limes city 130
+demand limes office 120
+demand birches city 130
+demand birches office 110
+demand city elms 40
+demand office limes 40
+
+block -90 80 -25 140
+block 25 80 90 140
+block -60 -120 60 -20
+block -330 -30 -230 40
+block 230 -30 330 40
+block -300 -200 -220 -120
+block 220 -200 300 -120

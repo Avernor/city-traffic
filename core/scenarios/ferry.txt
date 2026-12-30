@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes bridge
-budget 3850000 2400000 1600000
+budget 3150000 1950000 1300000
 
 node west -440 -200
 node a -160 -200

@@ -1,10 +1,10 @@
 traffic-scenario 1
 # An island for two. The island lives from its visitors, and they all come over the same bridge at nine.
 seed 7
-target 42
+target 45
 delay-limit 100
 tools build demolish lanes lights bridge tunnel roundabout one-way signs
-budget 1000000 350000 220000
+budget 5000000 3100000 2050000
 
 node north -560 -180
 node south -560 180
@@ -25,18 +25,18 @@ road p beach lanes 1 speed 50
 road p e lanes 1 speed 50 bridge
 road e far lanes 1 speed 50
 
-demand north hotel 272
-demand hotel north 144
-demand south beach 272
-demand beach south 144
-demand north far 208
-demand far north 208
-demand south far 208
-demand far south 208
-demand far hotel 80
-demand hotel far 80
-demand far beach 80
-demand beach far 80
+demand north hotel 282
+demand hotel north 149
+demand south beach 282
+demand beach south 149
+demand north far 216
+demand far north 216
+demand south far 216
+demand far south 216
+demand far hotel 83
+demand hotel far 83
+demand far beach 83
+demand beach far 83
 
 block -98 -156 -5 -93
 block 418 -159 497 -91
@@ -53,14 +53,12 @@ water 240 -420 380 -420 380 420 240 420
 # More houses, which only fill the town.
 block -634 -81 -570 -23
 block -336 -132 -283 -94
-block 504 25 569 72
 block -430 176 -373 222
 block 18 184 75 238
 block -591 8 -543 52
 block -457 -247 -388 -204
-block 460 -55 500 -20
 block 1 -212 62 -168
-block 513 -70 555 -17
+block 531 17 568 67
 block 141 17 194 72
 block -503 242 -450 286
 block 532 -156 583 -91
@@ -68,8 +66,9 @@ block 27 -260 93 -224
 block 510 96 568 145
 block -331 84 -279 138
 block 156 -73 190 -17
-block 439 24 488 59
+block 520 -79 584 -18
+block 418 31 484 67
 block 191 93 225 131
+block 10 -150 60 -92
 block 168 -142 220 -94
 block -660 65 -608 111
-block 405 -75 441 -17

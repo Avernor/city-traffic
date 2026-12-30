@@ -1,2 +1,2 @@
-# $340k, 6%
-build two-way 1 -170 -330 170 -330
+# $340k, 5%, the way that the guide shows
+build two-way 1 -170 -190 170 -190

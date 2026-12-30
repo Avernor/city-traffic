@@ -219,6 +219,24 @@ void savedDesigns() {
   }
 }
 
+// Right angles are the hard ones, because rounding puts them on either side of a quarter turn.
+void roundaboutsAtAllAngles() {
+  for (int i = 1; i < 3000; i++) {
+    const double x = i % 61, y = 1 + i % 53, size = 300 / std::sqrt(x * x + y * y);
+    std::string text;
+    int n = 0;
+    for (const Vec2 out : {Vec2{x, y}, Vec2{-y, x}, Vec2{y, -x}, Vec2{-x, -y}}) {
+      if (n == 3 && i % 2) break;
+      const double far = size * (1 + 0.13 * n);  // So that opposite roads are not exact mirror images.
+      const std::string name = std::to_string(n++);
+      text += "node n" + name + " " + std::to_string(out.x * far) + " " + std::to_string(out.y * far) + "\n";
+    }
+    text += "node c 0 0\n";
+    for (int k = 0; k < n; k++) text += "road n" + std::to_string(k) + " c lanes 1 speed 50\n";
+    CHECK(Editor(parse(text)).planControl(n, Control::kRoundabout).problem.empty());
+  }
+}
+
 // A roundabout pushes the end of a bridge outwards, so its ramp must not come down on a road that it passed
 // over.
 void rampsAtRoundabouts() {
@@ -362,6 +380,7 @@ std::vector<Test> kindsTests() {
           {"roundabouts keep moving", roundaboutsKeepMoving},
           {"signs at junctions", signsAtJunctions},
           {"saved designs", savedDesigns},
+          {"roundabouts at all angles", roundaboutsAtAllAngles},
           {"ramps at roundabouts", rampsAtRoundabouts},
           {"no left turns in traffic", noLeftInTraffic},
           {"no left turns at the second of two close junctions", noLeftBehindJunction},
