@@ -86,7 +86,7 @@ class Traffic {
   void enterVehicles();
   void changeLanes();
   bool leadsOn(int lane, const std::vector<int>& route) const;
-  void changeLane(int id);
+  bool changeLane(int id, int other);
   void clearVehicles();
   void clearJunction(int node);
   void withdrawClearances(int link);
@@ -112,6 +112,8 @@ class Traffic {
   bool hasSpace(int lane, int more) const;
   bool hasSpace(int lane) const;
   int waitingBeside(int lane) const;
+  bool ringFull(int node, int toLane) const;
+  int towards(int lane, int nextLink) const;
   double roomToLeave(const Vehicle& vehicle, int lane, double x) const;
   double toLine(const Vehicle& vehicle) const { return network_.lanes[vehicle.lane].path.length - vehicle.x; }
   int destinationOf(const Vehicle& vehicle) const { return demandDestination_[trips_[vehicle.trip].demand]; }

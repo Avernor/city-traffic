@@ -53,6 +53,11 @@ class Parser {
       return limit(w, "expected: delay-limit SECONDS(1 to 3600)", 3600, s_.delayLimit);
     if (w[0] == "budget") return budget(w);
     if (w[0] == "block") return block(w);
+    if (w[0] == "water") return water(w);
+    if (w[0] == "tools") {
+      for (size_t i = 1; i < w.size(); i++) s_.tools.emplace_back(w[i]);
+      return "";
+    }
     if (w[0] == "node") return node(w);
     if (w[0] == "road") return road(w);
     if (w[0] == "demand") return demand(w);
@@ -118,28 +123,48 @@ class Parser {
     return "";
   }
 
+  std::string water(const Words& w) {
+    std::vector<Vec2> outline;
+    for (size_t i = 1; i + 1 < w.size(); i += 2)
+      if (const auto p = point(w[i], w[i + 1])) outline.push_back(*p);
+    if (w.size() < 7 || outline.size() * 2 + 1 != w.size()) return "expected: water X Y X Y X Y ...";
+    s_.waters.push_back(outline);
+    return "";
+  }
+
   std::string node(const Words& w) {
     const bool signal = w.size() == 5 && w[4] == "signal";
     const auto position = w.size() == 4 || signal ? point(w[2], w[3]) : std::nullopt;
     if (!position) return "expected: node NAME X Y [signal]";
     if (!names_.emplace(w[1], static_cast<int>(s_.network.nodes.size())).second)
       return "node \"" + std::string(w[1]) + "\" is defined twice";
-    s_.network.nodes.push_back({std::string(w[1]), *position, signal ? Control::kSignal : Control::kGiveWay});
+    Node node;
+    node.name = std::string(w[1]);
+    node.position = *position;
+    node.control = signal ? Control::kSignal : Control::kGiveWay;
+    s_.network.nodes.push_back(node);
     return "";
   }
 
   std::string road(const Words& w) {
     std::string expected =
-        "expected: road FROM TO lanes 1|2 speed KMH(10 to 90) [via X Y ...], with a node's name for each end";
+        "expected: road FROM TO lanes 1|2 speed KMH(10 to 90) [one-way] [bridge|tunnel] [via X Y ...], with "
+        "a "
+        "node's name for each end; one-way roads have up to 4 lanes";
     if (w.size() < 7 || w[3] != "lanes" || w[5] != "speed") return expected;
     Road road;
     if (std::string problem = ends(w, road.a, road.b); !problem.empty()) return problem;
-    const auto lanes = within(w[4], 1, 2), speed = within(w[6], 10, 90);
-    if (!lanes || !speed || (*lanes != 1 && *lanes != 2)) return expected;
+    size_t i = 7;
+    if (i < w.size() && w[i] == "one-way") road.flow = Flow::kForward, i++;
+    if (i < w.size() && (w[i] == "bridge" || w[i] == "tunnel"))
+      road.height = w[i++] == "bridge" ? Height::kBridge : Height::kTunnel;
+    const auto lanes = within(w[4], 1, road.flow == Flow::kTwoWay ? 2 : kMostLanes),
+               speed = within(w[6], 10, 90);
+    if (!lanes || !speed || *lanes != static_cast<double>(static_cast<int>(*lanes))) return expected;
     road.lanes = static_cast<int>(*lanes);
     road.speed = *speed / 3.6;
-    if (w.size() > 7 && (w[7] != "via" || w.size() < 10 || w.size() % 2 != 0)) return expected;
-    for (size_t i = 8; i < w.size(); i += 2) {
+    if (i < w.size() && (w[i] != "via" || w.size() < i + 3 || (w.size() - i) % 2 != 1)) return expected;
+    for (i++; i + 1 < w.size(); i += 2) {
       const auto p = point(w[i], w[i + 1]);
       if (!p) return expected;
       road.via.push_back(*p);
@@ -217,7 +242,7 @@ std::vector<Route> Scenario::missingRoutes() const {
     std::vector<int> open;
     bool connected = false;
     auto visit = [&](int link) {
-      if (seen[link]) return;
+      if (seen[link] || network.links[link].lanes == 0) return;
       seen[link] = true;
       open.push_back(link);
       connected = connected || network.links[link].to == route.to;

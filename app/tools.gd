@@ -193,7 +193,7 @@ func aim(at: Vector2) -> void:
 	elif tool == "lanes":
 		propose(core.plan_lanes(target, 3 - core.road_lanes(target)))
 	else:
-		propose(core.plan_lights(target, not core.has_lights(target)))
+		propose(core.plan_junction(target, 0 if core.has_lights(target) else 1, Vector2.ZERO, false))
 
 
 # Draws the stroke on, or pulls at one of its handles.

@@ -13,7 +13,7 @@ const CLANG_VERSION = 18; // Other versions format and warn differently.
 const STEP_LIMIT_MS = 0.4 / 2;
 
 const STANDARD_HEADERS = new Set(
-  "algorithm chrono cmath cstdint cstdio cstdlib cstring deque fstream functional limits map numeric optional queue set sstream string string_view tuple utility vector".split(" "),
+  "algorithm chrono cmath cstdint cstdio cstdlib cstring deque fstream functional limits locale map numeric optional queue set sstream string string_view tuple utility vector".split(" "),
 );
 // Results of these differ between systems, or between runs.
 const NOT_REPEATABLE =
