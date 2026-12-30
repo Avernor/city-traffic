@@ -20,8 +20,7 @@ struct Vehicle {
   int lane = -1;     // Current lane, or -1 inside a junction.
   int turn = -1;     // The turn it is making, or has been cleared to make.
   int leaving = -1;  // The turn its tail is still on after the front has entered a lane.
-  int ahead = -1;  // Vehicle that left the same lane just before it, while that one is still in the junction.
-  double x = 0;    // Front bumper, metres along the lane or turn.
+  double x = 0;      // Front bumper, metres along the lane or turn.
   double v = 0, a = 0;
   std::vector<int> route;   // Links from here to the destination. route[0] is the current link.
   int laneChangeAfter = 0;  // Step.
@@ -67,7 +66,6 @@ class Traffic {
   struct LaneState {
     std::vector<int> vehicles;  // Front first.
     std::vector<int> expected;  // Cleared to enter from a junction, in the order they will arrive.
-    int lastLeft = -1;          // Last vehicle to enter the junction from here, while it is still in there.
     int lastCleared = 0;        // Step at which a vehicle was last cleared to leave.
   };
   struct LinkState {
@@ -89,9 +87,12 @@ class Traffic {
   bool tryClear(int id);
   bool conflictFree(int id, const Turn& turn) const;
   bool mustGiveWay(const Vehicle& vehicle, const Turn& turn) const;
+  void leaveWrongLane(int id);
   void takeMissedTurn(int id);
   void accelerate();
   double acceleration(int id, int leader) const;
+  template <class Visit>
+  void visitDeparted(int lane, int turn, double x, Visit visit) const;
   void move();
   void enterJunction(int id);
   void enterLane(int id);
@@ -132,6 +133,7 @@ class Traffic {
   std::vector<std::vector<double>> cost_;  // [destination][link]: seconds after the end of the link.
   std::vector<std::vector<int>> next_;     // [destination][link]: link to take next, or -1.
   std::vector<double> emptyRoadTime_;
+  std::vector<std::vector<int>> turnsInto_;  // For each link.
   std::vector<char> blocked_;
   double ringSince_ = -1;
   Counts counts_;

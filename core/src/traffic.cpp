@@ -32,7 +32,7 @@ constexpr double kStopBeforeLine = 1.0;
 constexpr double kGiveWayGap =
     5.0;  // Seconds until the next vehicle with priority arrives. Gives gaps of 6 to 7 s.
 constexpr double kLightBraking = 4.0;  // Drivers who can stop for amber at this rate do.
-constexpr double kGreen = 30, kLeftGreen = 6, kAmber = 3, kAllRed = 2;
+constexpr double kGreen = 30, kLeftGreen = 6, kAmber = 4, kAllRed = 1;  // Enough amber for 90 km/h.
 constexpr double kMissedTurnWait = 10;
 
 // Routes.
@@ -85,6 +85,7 @@ Traffic::Traffic(const Scenario& scenario, double step, double demandEnd)
       lanes_(network_.lanes.size()),
       links_(network_.links.size()),
       inJunction_(network_.nodes.size()),
+      turnsInto_(network_.links.size()),
       blocked_(network_.links.size(), 0) {
   for (size_t l = 0; l < links_.size(); l++)
     links_[l].time = network_.links[l].length / network_.links[l].speed;
@@ -100,6 +101,8 @@ Traffic::Traffic(const Scenario& scenario, double step, double demandEnd)
     demandGate_.push_back(static_cast<int>(gate - gates_.begin()));
     if (gate == gates_.end()) gates_.push_back({out, {}});
   }
+  for (size_t t = 0; t < network_.turns.size(); t++)
+    turnsInto_[network_.turns[t].toLink].push_back(static_cast<int>(t));
   cost_.resize(destinationLink_.size());
   next_.resize(destinationLink_.size());
   for (size_t d = 0; d < cost_.size(); d++) updateRoutes(static_cast<int>(d));
@@ -192,10 +195,16 @@ void Traffic::enterVehicles() {
       vehicle.lane = best;
       vehicle.route = route;
       vehicle.v = link.speed;
+      // On a short road, slow enough to stop at its end. This is lookAhead() solved for the speed.
+      if (route.size() > 1) {
+        const double t = kHeadway, room = std::max(0.0, link.length - kMinGap);
+        vehicle.v = std::min(
+            vehicle.v, (std::sqrt(t * t + 4 * room / kSpeedDifferenceScale) - t) * kSpeedDifferenceScale / 2);
+      }
       auto& list = lanes_[best].vehicles;
       if (!list.empty()) {
         const double ahead = vehicles_[list.back()].v, room = bestGap - kMinGap;
-        vehicle.v = std::min({link.speed, room / kHeadway, std::sqrt(ahead * ahead + 2 * kBraking * room)});
+        vehicle.v = std::min({vehicle.v, room / kHeadway, std::sqrt(ahead * ahead + 2 * kBraking * room)});
       }
       list.push_back(id);
       trips_[trip].entered = time();
@@ -208,10 +217,12 @@ void Traffic::enterVehicles() {
 // ---------------------------------------------------------------- Lane changes
 
 void Traffic::changeLanes() {
+  const int second = std::max(1, static_cast<int>(1 / dt_ + 0.5));  // Everyone looks once a second.
   for (size_t id = 0; id < vehicles_.size(); id++) {
     const Vehicle& v = vehicles_[id];
-    if (v.trip < 0 || v.lane < 0 || v.turn >= 0 || v.leaving >= 0) continue;
-    if (network_.links[v.route[0]].lanes == 2 && every(1, v.trip)) changeLane(static_cast<int>(id));
+    if ((steps_ + v.trip) % second != 0 || v.trip < 0 || v.lane < 0 || v.turn >= 0 || v.leaving >= 0)
+      continue;
+    if (network_.links[v.route[0]].lanes == 2) changeLane(static_cast<int>(id));
   }
 }
 
@@ -232,14 +243,21 @@ void Traffic::changeLane(int id) {
   const auto place = std::find_if(to.begin(), to.end(), [&](int o) { return vehicles_[o].x <= me.x; });
   const double limit = forced ? kForcedBraking : kSafeBraking;
   const double line = toLine(me);
-  auto term = [&](const Vehicle* leader) {
+  bool room = true;
+  auto term = [&](int lane, const Vehicle* leader) {
     if (leader) return followTerm(me.v, leader->x - kVehicleLength - me.x, leader->v);
-    return !last && line < lookAhead(me.v) ? followTerm(me.v, line + kMinGap - kStopBeforeLine, 0) : 0;
+    double worst =
+        !last && line < lookAhead(me.v) ? followTerm(me.v, line + kMinGap - kStopBeforeLine, 0) : 0;
+    visitDeparted(lane, -1, -line, [&](double gap, double speed) {
+      worst = std::max(worst, followTerm(me.v, gap, speed));
+      if (lane == other && gap < 1) room = false;
+    });
+    return worst;
   };
   const Vehicle* newLeader = place == to.begin() ? nullptr : &vehicles_[*(place - 1)];
   if (newLeader && newLeader->x - kVehicleLength - me.x < 1) return;
-  const double newTerm = term(newLeader);
-  if (newTerm > limit + kAcceleration) return;
+  const double newTerm = term(other, newLeader);
+  if (!room || newTerm > limit + kAcceleration) return;
 
   double followerLoss = 0;
   if (place != to.end() || !expected.empty()) {
@@ -256,7 +274,7 @@ void Traffic::changeLane(int id) {
         newLeader ? followTerm(follower.v, newLeader->x - kVehicleLength - followerX, newLeader->v) : 0;
     followerLoss = std::max(0.0, after - before);
   }
-  const double oldTerm = term(mine == from.begin() ? nullptr : &vehicles_[*(mine - 1)]);
+  const double oldTerm = term(me.lane, mine == from.begin() ? nullptr : &vehicles_[*(mine - 1)]);
   if (!forced && oldTerm - newTerm - kPoliteness * followerLoss < kChangeGain) return;
 
   to.insert(place, id);
@@ -329,7 +347,7 @@ void Traffic::clearJunction(int node) {
       const auto turn = std::find_if(turns.begin(), turns.end(),
                                      [&](int t) { return network_.turns[t].toLink == vehicle.route[1]; });
       if (turn == turns.end())
-        takeMissedTurn(*next);
+        leaveWrongLane(*next);
       else if (!blocked_[link] && light(*turn) == Light::kGreen)
         candidates.emplace_back(network_.turns[*turn].rank, lanes_[lane].lastCleared, lane, *next);
     }
@@ -429,10 +447,31 @@ bool Traffic::mustGiveWay(const Vehicle& vehicle, const Turn& turn) const {
   return false;
 }
 
+// First in a lane that does not go the right way. If the first driver in the other lane has the same problem,
+// they trade places: neither could ever move otherwise.
+void Traffic::leaveWrongLane(int id) {
+  Vehicle& me = vehicles_[id];
+  if (me.v > 0.1 || toLine(me) > 5) return;
+  const Link& link = network_.links[me.route[0]];
+  for (int lane = link.firstLane; lane < link.firstLane + link.lanes; lane++) {
+    if (lane == me.lane || lanes_[lane].vehicles.empty() || !network_.serves(lane, me.route[1])) continue;
+    Vehicle& other = vehicles_[lanes_[lane].vehicles.front()];
+    if (other.v > 0.1 || toLine(other) > 5 || other.turn >= 0 || other.leaving >= 0 || me.leaving >= 0 ||
+        other.route.size() < 2 || network_.serves(lane, other.route[1]) ||
+        !network_.serves(me.lane, other.route[1]))
+      continue;
+    std::swap(lanes_[lane].vehicles.front(), lanes_[me.lane].vehicles.front());
+    std::swap(me.lane, other.lane);
+    std::swap(me.x, other.x);
+    me.waitingSteps = other.waitingSteps = 0;
+    return;
+  }
+  takeMissedTurn(id);
+}
+
 // A driver who never got into the right lane takes another turn instead of holding everyone up.
 void Traffic::takeMissedTurn(int id) {
   Vehicle& vehicle = vehicles_[id];
-  if (vehicle.v > 0.1 || toLine(vehicle) > 5) return;
   if (++vehicle.waitingSteps * dt_ < kMissedTurnWait) return;
   const int destination = destinationOf(vehicle);
   int best = -1;
@@ -464,6 +503,30 @@ void Traffic::accelerate() {
       if (vehicles_[id].lane < 0) vehicles_[id].a = acceleration(id, -1);
 }
 
+// Visits the vehicles that left a lane for the junction and still have their tail where they share the path
+// of `turn`, or in the lane itself if turn is -1. x: my position, relative to the start of the junction.
+template <class Visit>
+void Traffic::visitDeparted(int lane, int turn, double x, Visit visit) const {
+  const int node = network_.links[network_.lanes[lane].link].to;
+  const Junction& junction = network_.junctions[node];
+  for (int id : inJunction_[node]) {
+    const Vehicle& other = vehicles_[id];
+    if (other.lane == lane) continue;  // Cleared, but still in the lane.
+    const int otherTurn =
+        other.leaving >= 0 && network_.turns[other.leaving].node == node ? other.leaving : other.turn;
+    if (network_.turns[otherTurn].fromLane != lane) continue;
+    const double front = along(other, otherTurn);
+    if (front < 0 || front <= x) continue;
+    double shared = 0;
+    if (turn == otherTurn)
+      shared = kNever;
+    else if (turn >= 0)
+      shared = std::max(0.0, junction.conflictEnd[network_.turns[turn].indexInNode * junction.turns.size() +
+                                                  network_.turns[otherTurn].indexInNode]);
+    if (front - kVehicleLength < shared) visit(front - kVehicleLength - x, other.v);
+  }
+}
+
 double Traffic::acceleration(int id, int leader) const {
   const Vehicle& me = vehicles_[id];
   double wantedSpeed = network_.links[me.route[0]].speed;
@@ -473,23 +536,6 @@ double Traffic::acceleration(int id, int leader) const {
     if (distance < lookAhead(me.v)) follow(distance + kMinGap - kStopBeforeLine, 0);
   };
 
-  // The vehicle that left my lane before me, while its tail is still where our paths are together.
-  auto followDeparted = [&](int otherId, double x) {
-    if (otherId < 0) return;
-    const Vehicle& other = vehicles_[otherId];
-    const int turn = other.lane < 0 ? other.turn : other.leaving;
-    double shared = 0;
-    if (me.turn == turn) {
-      shared = kNever;
-    } else if (me.turn >= 0) {
-      const Junction& junction = network_.junctions[network_.turns[turn].node];
-      shared = junction.conflictEnd[network_.turns[me.turn].indexInNode * junction.turns.size() +
-                                    network_.turns[turn].indexInNode];
-    }
-    const double tail = along(other, turn) - kVehicleLength;
-    if (tail < shared) follow(tail - x, other.v);
-  };
-
   const size_t left =
       me.route.size() - (me.lane >= 0 && me.turn >= 0 ? 1 : 0);  // Links from the next one on.
   if (me.lane >= 0) {
@@ -497,7 +543,7 @@ double Traffic::acceleration(int id, int leader) const {
     if (leader >= 0) {
       follow(vehicles_[leader].x - kVehicleLength - me.x, vehicles_[leader].v);
     } else {
-      followDeparted(lanes_[me.lane].lastLeft, -line);
+      visitDeparted(me.lane, me.turn, -line, follow);
     }
     if (me.turn < 0) {
       if (me.route.size() > 1 || blocked_[me.route[0]]) stopAt(line);
@@ -508,7 +554,7 @@ double Traffic::acceleration(int id, int leader) const {
     }
   } else {
     wantedSpeed = network_.turns[me.turn].speed;
-    followDeparted(me.ahead, me.x);
+    visitDeparted(network_.turns[me.turn].fromLane, me.turn, me.x, follow);
   }
 
   if (me.turn >= 0) {
@@ -546,7 +592,7 @@ void Traffic::move() {
     while (!list.empty() && toLine(vehicles_[list.front()]) <= 0) {
       const int id = list.front();
       Vehicle& vehicle = vehicles_[id];
-      if (vehicle.route.size() == 1 && !blocked_[vehicle.route[0]]) {
+      if (vehicle.route.size() == 1) {  // Even if just blocked: then it was too close to stop.
         arrive(id);
       } else if (vehicle.turn >= 0) {
         enterJunction(id);
@@ -575,8 +621,6 @@ void Traffic::enterJunction(int id) {
   if (vehicle.leaving >= 0) leaveJunction(id);
   LaneState& lane = lanes_[vehicle.lane];
   vehicle.x = -toLine(vehicle);
-  vehicle.ahead = lane.lastLeft;
-  lane.lastLeft = id;
   lane.vehicles.erase(lane.vehicles.begin());
   vehicle.lane = -1;
   vehicle.route.erase(vehicle.route.begin());
@@ -598,11 +642,7 @@ void Traffic::leaveJunction(int id) {
   Vehicle& vehicle = vehicles_[id];
   const Turn& turn = network_.turns[vehicle.leaving];
   eraseValue(inJunction_[turn.node], id);
-  if (lanes_[turn.fromLane].lastLeft == id) lanes_[turn.fromLane].lastLeft = -1;
-  for (int other : inJunction_[turn.node])
-    if (vehicles_[other].ahead == id) vehicles_[other].ahead = -1;
   vehicle.leaving = -1;
-  vehicle.ahead = -1;
 }
 
 void Traffic::arrive(int id) {
@@ -650,9 +690,8 @@ void Traffic::updateRoutes(int destination) {
     const auto [atEnd, link] = open.top();
     open.pop();
     if (atEnd > cost[link]) continue;
-    for (int t : network_.junctions[network_.links[link].from].turns) {
+    for (int t : turnsInto_[link]) {
       const Turn& turn = network_.turns[t];
-      if (turn.toLink != link) continue;
       const double total = turnTime(t) + links_[link].time + atEnd;
       if (total >= cost[turn.fromLink]) continue;
       cost[turn.fromLink] = total;
@@ -689,32 +728,35 @@ void Traffic::reconsiderRoutes() {
 }
 
 // A lane is stuck if its first vehicle finds no space beyond the junction and every lane it could use is
-// stuck too. Whatever is left after removing the lanes that can still move contains a closed ring.
+// stuck too. A first vehicle in the wrong lane is stuck if the lane beside it is. Whatever is left after
+// removing the lanes that can still move contains a closed ring.
 void Traffic::findGridlock() {
   std::vector<char> stuck(lanes_.size(), 0);
   auto options = [&](size_t lane, auto test) {
     const Vehicle& front = vehicles_[lanes_[lane].vehicles.front()];
-    bool any = false;
-    for (int t : network_.lanes[lane].turns) {
-      const Turn& turn = network_.turns[t];
-      if (turn.toLink != front.route[1]) continue;
-      if (!test(turn.toLane)) return false;
-      any = true;
+    if (!network_.serves(static_cast<int>(lane), front.route[1])) {
+      const Link& link = network_.links[front.route[0]];
+      for (int beside = link.firstLane; beside < link.firstLane + link.lanes; beside++)
+        if (beside != static_cast<int>(lane) && !test(beside, true)) return false;
+      return true;
     }
-    return any;
+    const auto& turns = network_.lanes[lane].turns;
+    return std::all_of(turns.begin(), turns.end(), [&](int t) {
+      return network_.turns[t].toLink != front.route[1] || test(network_.turns[t].toLane, false);
+    });
   };
   for (size_t l = 0; l < lanes_.size(); l++) {
     if (lanes_[l].vehicles.empty() || blocked_[network_.lanes[l].link]) continue;
     const Vehicle& front = vehicles_[lanes_[l].vehicles.front()];
     stuck[l] = front.route.size() > 1 && front.turn < 0 && front.v < 0.5 &&
-               options(l, [&](int to) { return !hasSpace(to); });
+               options(l, [&](int to, bool beside) { return beside || !hasSpace(to); });
   }
   bool any = false;
   for (bool changed = true; changed;) {
     changed = any = false;
     for (size_t l = 0; l < lanes_.size(); l++) {
       if (!stuck[l]) continue;
-      if (options(l, [&](int to) { return stuck[to] != 0; }))
+      if (options(l, [&](int to, bool) { return stuck[to] != 0; }))
         any = true;
       else
         stuck[l] = 0, changed = true;

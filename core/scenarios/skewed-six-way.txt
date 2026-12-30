@@ -1,0 +1,28 @@
+traffic-scenario 1
+# Found by testing random networks: two cars from one lane touched on their way to neighbouring roads.
+seed 54
+node c 0.0 0.0 signal
+node cg0 138.1 266.3
+road cg0 c lanes 2 speed 30
+node cg1 39.2 -144.8
+road cg1 c lanes 2 speed 20
+node cg2 147.2 28.9
+road cg2 c lanes 2 speed 30
+node cg3 -48.3 -194.1
+road cg3 c lanes 2 speed 50
+node cg4 1.7 300.0
+road cg4 c lanes 1 speed 10
+node cg5 102.4 -109.6
+road cg5 c lanes 1 speed 70
+demand cg5 cg0 40
+demand cg0 cg3 200
+demand cg4 cg3 100
+demand cg2 cg3 40
+demand cg0 cg1 100
+demand cg1 cg3 100
+demand cg3 cg5 200
+demand cg4 cg1 100
+demand cg5 cg1 100
+demand cg5 cg4 100
+demand cg2 cg1 200
+demand cg5 cg2 100

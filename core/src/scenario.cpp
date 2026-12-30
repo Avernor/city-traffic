@@ -142,6 +142,7 @@ class Parser {
 
 std::string Scenario::load(std::string_view text) {
   *this = {};
+  if (text.substr(0, 3) == "\xEF\xBB\xBF") text.remove_prefix(3);  // Some Windows editors add this mark.
   Parser parser(*this);
   bool versioned = false;
   for (int lineNumber = 1; !text.empty(); lineNumber++) {

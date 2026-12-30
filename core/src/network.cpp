@@ -127,6 +127,15 @@ std::string Network::buildLinks() {
     const Vec2 first = unit(line[1] - line[0]), final = unit(line[last - 1] - line[last]);
     line[0] = line[0] + first * startBack;
     line[last] = line[last] + final * endBack;
+    // Offsetting a line to a lane shortens the pieces on the inside of a bend. None may shrink to nothing.
+    std::vector<double> shift(line.size(), 0);
+    for (size_t i = 1; i < last; i++) {
+      const Vec2 before = unit(line[i] - line[i - 1]), after = unit(line[i + 1] - line[i]);
+      shift[i] = road.lanes * kLaneWidth * std::abs(cross(before, after)) / (1 + dot(before, after));
+    }
+    for (size_t i = 1; i <= last; i++)
+      if (norm(line[i] - line[i - 1]) < shift[i] + shift[i - 1] + 1)
+        return name + ": bends too sharply too close to a junction or to another bend";
     for (int direction = 0; direction < 2; direction++) {
       const int link = static_cast<int>(links.size());
       links.push_back({direction ? road.b : road.a, direction ? road.a : road.b,

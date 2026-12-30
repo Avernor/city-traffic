@@ -4,14 +4,11 @@
   "checks": {
     "format": "node core/check.mjs format",
     "lint": "node core/check.mjs lint",
-    "typecheck": {
-      "skip": "the C++ compiler checks types in build"
-    },
+    "typecheck": { "skip": "the C++ compiler checks types in build" },
     "architecture": "node core/check.mjs architecture",
-    "dependencies": {
-      "skip": "the core has none, and architecture enforces that"
-    },
+    "dependencies": { "skip": "the core has none, and architecture enforces that" },
     "unit": "node core/check.mjs unit",
+    "app": "node app/test.mjs",
     "integration": "node core/check.mjs integration",
     "build": "node core/check.mjs build",
     "performance": "node core/check.mjs performance"

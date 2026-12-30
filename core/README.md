@@ -33,13 +33,15 @@ required west east                              # Must always stay connected.
 
 ## How traffic behaves
 - Traffic drives on the right (an assumption, not yet confirmed by the Product Owner).
-- A driver passes the stop line only with clearance: the road beyond has space for it and for everyone cleared before it, and no crossing path is in use. Cleared vehicles wait only for vehicles cleared earlier, so nobody gets stuck inside a junction. Gridlock can still form around a block, and is reported.
+- A driver passes the stop line only with clearance: the road beyond has space for it and for everyone cleared before it, and no crossing path is in use. Cleared vehicles wait only for vehicles cleared earlier, so nobody gets stuck inside a junction. Gridlock can still form around a block, and is reported once it has lasted a minute.
 - At a give-way junction the straightest pair of roads has priority; between equals, more lanes win, then the higher speed limit.
 - At a signal, opposite roads share a 30 s green in which left turns wait for oncoming traffic, followed by 6 s for left turns only.
-- With several lanes, the kerb lane turns right, the inner lane turns left, and both go straight on.
+- With several lanes, the kerb lane turns right, the inner lane turns left, and both go straight on. A driver first in line in the wrong lane trades places with one beside them in the same position, or takes another turn after 10 s.
 - Trips are drawn from the seed in five-minute blocks and never depend on the roads.
 
 ## Known limits
 - Lane changes happen in one step, without a sideways movement to draw.
 - Drivers start to deal with a junction only on the road that leads to it, so roads shorter than about 60 m between junctions slow traffic down.
+- Most drivers do not look for another way after they set off, so they wait behind a road closed with `setBlocked` until it opens.
+- With a 70 km/h main road, side-road drivers want a gap of 7.1 to 7.7 s instead of 6 to 7 s.
 - Roads that cross without a node do not notice each other.

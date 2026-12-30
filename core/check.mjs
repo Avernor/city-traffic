@@ -9,8 +9,8 @@ const core = dirname(fileURLToPath(import.meta.url));
 const build = join(dirname(core), "build", "core");
 const windows = process.platform === "win32";
 const CLANG_VERSION = 18; // Other versions format and warn differently.
-// The roadmap allows 0.4 ms on the reference phone, assumed three times slower than a PC (decision 0002).
-const STEP_LIMIT_MS = 0.4 / 3;
+// The roadmap allows 0.4 ms on the reference phone, which took about twice as long as a server in TASK-003.
+const STEP_LIMIT_MS = 0.4 / 2;
 
 const STANDARD_HEADERS = new Set(
   "algorithm chrono cmath cstdint cstdio cstdlib cstring deque fstream functional limits map numeric optional queue sstream string string_view tuple utility vector".split(" "),

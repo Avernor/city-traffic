@@ -79,8 +79,11 @@ class Watched {
       if (i >= before.size() || before[i].trip != v.trip) continue;
       const Vehicle& old = before[i];
       rule(old.v - v.v <= 8 * dt + 1e-9, "braked harder than a car can");
+      if (old.lane >= 0 && old.route[0] == v.route[0] && old.route != v.route)
+        (old.v < 0.1 ? missedTurns : changedRoutes)++;
       if (old.lane >= 0 && (v.lane < 0 || network.lanes[v.lane].link != network.lanes[old.lane].link)) {
         entries[old.route[0]].push_back(traffic.time());
+        laneEntries[old.lane]++;
         rule(lights[v.lane < 0 ? v.turn : v.leaving] != Light::kRed, "ran a red light");
       }
     }
@@ -103,6 +106,8 @@ class Watched {
 
   // Seconds at which vehicles passed the end of each link.
   std::map<int, std::vector<double>> entries;
+  std::map<int, int> laneEntries;  // Vehicles that passed the end of each lane.
+  int missedTurns = 0, changedRoutes = 0;
   double longestInside = 0;
 
  private:
@@ -112,6 +117,21 @@ class Watched {
     for (const Vehicle& v : traffic.vehicles())
       if (v.trip >= 0 && (v.lane < 0 || v.leaving >= 0))
         byNode[network.turns[v.lane < 0 ? v.turn : v.leaving].node].push_back(&v);
+    // Between a junction and the lanes before and after it.
+    for (const Vehicle& v : traffic.vehicles()) {
+      if (v.trip < 0 || (v.lane >= 0 && v.leaving < 0)) continue;
+      const Turn& turn = network.turns[v.lane < 0 ? v.turn : v.leaving];
+      const double front = v.lane < 0 ? v.x : turn.path.length + v.x;
+      const auto& behind = traffic.laneVehicles(turn.fromLane);
+      if (!behind.empty())
+        check(network.lanes[turn.fromLane].path.length + front - kVehicleLength >=
+                  traffic.vehicles()[behind[0]].x,
+              "a car overlaps the tail of the car leaving its lane");
+      const auto& beyond = traffic.laneVehicles(turn.toLane);
+      if (v.lane < 0 && !beyond.empty())
+        check(traffic.vehicles()[beyond.back()].x - kVehicleLength >= v.x - turn.path.length,
+              "a car overlaps the last car in the lane it enters");
+    }
     for (const auto& [node, list] : byNode) {
       for (size_t i = 0; i < list.size(); i++) {
         for (size_t j = i + 1; j < list.size(); j++) {
@@ -157,37 +177,43 @@ void rejectsBadScenarios() {
   bad("traffic-scenario 2\n");
   bad("node a 0 0\n");
   const std::string head = "traffic-scenario 1\nnode a 0 0\nnode b 100 0\nnode c 200 0\n";
-  CHECK(s.load(head + "road a b lanes 1 speed 50 # comment\r\n").empty());
-  for (const char* line : {"node a 5 5",
-                           "node d 1",
-                           "node d 1e3 0",
-                           "node d 0x1 0",
-                           "node d nan 0",
-                           "node d 1. 0",
-                           "node d - 0",
-                           "node d 1234567890123456 0",
-                           "node d 0 0 lights",
-                           "road a a lanes 1 speed 50",
-                           "road a z lanes 1 speed 50",
-                           "road a b lanes 3 speed 50",
-                           "road a b lanes 1.5 speed 50",
-                           "road a b lanes 1 speed 0",
-                           "road a b lanes 1 speed 50 via 50",
-                           "road a b lanes 1 speed 50 via",
-                           "road a b lanes 1",
-                           "seed 1.5",
-                           "seed -1",
-                           "demand a b",
-                           "demand a b -1",
-                           "demand a a 5",
-                           "required a",
-                           "teleport a b",
-                           "demand a c 10",                                         // c has no road
-                           "node d 0 0\nroad a d lanes 1 speed 50",                 // no length
-                           "node d 5 0\nroad a d lanes 1 speed 50",                 // too short
-                           "road a b lanes 1 speed 50 via 100 100 0 1",             // turns back on itself
-                           "road a b lanes 1 speed 50\nroad a c lanes 1 speed 50",  // on top of each other
-                           "node d 0 100 signal\nroad a d lanes 1 speed 50"})       // signal at a dead end
+  CHECK(s.load("\xEF\xBB\xBF" + head + "road a b lanes 1 speed 50 # comment\r\n").empty());
+  // A bend right next to the junction, on the inside of which the lane would run backwards.
+  const std::string bend = head + "node s 100 -200\nroad a b lanes 1 speed 50\nroad b c lanes 1 speed 50\n";
+  bad(bend + "node d 200 8\nroad d b lanes 1 speed 50 via 100 8\n");
+  for (const char* line :
+       {"node a 5 5",
+        "node d 1",
+        "node d 1e3 0",
+        "node d 0x1 0",
+        "node d nan 0",
+        "node d 1. 0",
+        "node d - 0",
+        "node d 1234567890123456 0",
+        "node d 0 0 lights",
+        "road a a lanes 1 speed 50",
+        "road a z lanes 1 speed 50",
+        "road a b lanes 3 speed 50",
+        "road a b lanes 1.5 speed 50",
+        "road a b lanes 1 speed 0",
+        "road a b lanes 1 speed 50 via 50",
+        "road a b lanes 1 speed 50 via",
+        "road a b lanes 1",
+        "seed 1.5",
+        "seed -1",
+        "demand a b",
+        "demand a b -1",
+        "demand a a 5",
+        "required a",
+        "teleport a b",
+        "demand a c 10",                               // c has no road
+        "node d 0 0\nroad a d lanes 1 speed 50",       // no length
+        "node d 5 0\nroad a d lanes 1 speed 50",       // too short
+        "road a b lanes 1 speed 50 via 100 100 0 1",   // turns back on itself
+        "road a b lanes 1 speed 50 via 50 40 50 -40",  // bends too tight for its width
+        "node d 60 8\nnode e 60 100\nroad b d lanes 1 speed 50\nroad d e lanes 1 speed 50 via 60 11 110 11",
+        "road a b lanes 1 speed 50\nroad a c lanes 1 speed 50",  // on top of each other
+        "node d 0 100 signal\nroad a d lanes 1 speed 50"})       // signal at a dead end
     bad(head + line + "\n");
 }
 
@@ -393,14 +419,87 @@ void laneDropMerges() {
   checkBetween("vehicles an hour through the merge", flow, 1000, 2200);
 }
 
-void slowLeaderIsOvertaken() {
-  // Two lanes to a signal: both must be used although every trip goes the same way.
-  Watched w(parse("node a 0 0\nnode m 400 0 signal\nnode b 800 0\nroad a m lanes 2 speed 50\nroad m b lanes "
-                  "2 speed 50\n"
-                  "demand a b 1200\n"),
+void bothLanesAreUsed() {
+  Watched w(parse("node a 0 0\nnode m 400 0 signal\nnode b 800 0\nroad a m lanes 2 speed 50\n"
+                  "road m b lanes 2 speed 50\ndemand a b 1200\n"),
             0.2, 1200);
   w.run(1500);
   CHECK(w.traffic.counts().arrived == w.traffic.counts().due);
+  CHECK(w.laneEntries[0] > 120 && w.laneEntries[1] > 120);
+}
+
+// The front cars of both lanes can each need the other lane, with no other way to their destination.
+void forkInTheWrongLane() {
+  for (const char* control : {"", " signal"}) {
+    for (int lanes : {1, 2}) {
+      Watched w(
+          parse("node w -500 0\nnode m -" + std::to_string(lanes == 1 ? 40 : 200) + " 0\nnode c 0 0" +
+                control + "\nnode n 0 -300\nnode s 0 300\nroad w m lanes " + std::to_string(lanes) +
+                " speed 50\nroad m c lanes 2 speed 50\nroad c n lanes 1 speed 50\nroad c s lanes 1 speed 50\n"
+                "demand w n 200\ndemand w s 200\n"),
+          0.2, 1800);
+      w.run(3600);
+      CHECK(w.traffic.counts().due == 200 && w.traffic.counts().arrived == 200);
+    }
+  }
+}
+
+// Two ways round a block. Whichever way most drivers on the long road in are taking is closed.
+void routesAdapt() {
+  const Scenario s = parse(
+      "node w -6000 0\nnode m 40 0\nnode n 40 -100\nnode s 40 100\nnode b 400 0\nnode e 700 0\n"
+      "road w m lanes 1 speed 50\nroad m n lanes 1 speed 50\nroad m s lanes 1 speed 50\n"
+      "road n b lanes 1 speed 50\nroad s b lanes 1 speed 50\nroad b e lanes 2 speed 50\ndemand w e 750\n");
+  Watched w(s, 0.2, 2400);
+  const int north = linkBetween(s.network, "m", "n"), south = linkBetween(s.network, "m", "s");
+  w.run(1200);
+  CHECK(w.entries[north].size() > 40 && w.entries[south].size() > 40);  // Drivers spread over both.
+  CHECK(w.missedTurns == 0);
+  int balance = 0;
+  for (int id : w.traffic.laneVehicles(0)) balance += w.traffic.vehicles()[id].route[1] == north ? 1 : -1;
+  const int closed = balance > 0 ? north : south;
+  const int before = w.changedRoutes;
+  w.traffic.setBlocked(closed, true);
+  w.run(1200);
+  std::printf("    %d drivers changed route on the way\n", w.changedRoutes - before);
+  CHECK(w.changedRoutes > before);
+  w.traffic.setBlocked(closed, false);
+  w.run(1200);
+  CHECK(w.traffic.counts().arrived == w.traffic.counts().due);
+}
+
+// Two short lanes that fill up while the light is red leave some drivers first in line in the wrong one,
+// beside drivers who are in the right one. They take the long way round.
+void missedTurn() {
+  const Scenario s = parse(
+      "node w -500 0\nnode m -40 0\nnode c 0 0 signal\nnode n 0 -80\nnode s 0 80\nnode b 300 0\n"
+      "node gn 0 -600\nnode gs 0 600\nroad w m lanes 1 speed 50\nroad m c lanes 2 speed 50\n"
+      "road c n lanes 1 speed 50\nroad c s lanes 1 speed 50\nroad n b lanes 1 speed 50\nroad s b lanes 1 "
+      "speed 50\n"
+      "road n gn lanes 1 speed 50\nroad s gs lanes 1 speed 50\ndemand w gn 300\ndemand w gs 300\n");
+  Watched w(s, 0.2, 1800);
+  w.run(3600);
+  std::printf("    missed turns: %d\n", w.missedTurns);
+  CHECK(w.missedTurns > 0);
+  CHECK(w.traffic.counts().arrived == w.traffic.counts().due);
+}
+
+// Braking distances at the highest speed limit, on roads too short for it, and at an exit that closes
+// suddenly.
+void fastRoadsStopInTime() {
+  const std::string start = "node b 700 0\nnode c 0 0 signal\nroad c b lanes 1 speed 90\n";
+  for (const char* length : {"30", "60", "700"}) {
+    Watched w(parse(start + "node a -" + length + " 0\nroad a c lanes 1 speed 90\ndemand a b 400\n"), 0.2,
+              3600);
+    w.run(4000);
+    CHECK(w.traffic.counts().arrived == 400);
+  }
+  Watched w(parse(start + "node a -700 0\nroad a c lanes 1 speed 90\ndemand a b 600\n"), 0.2, 1200);
+  for (int i = 0; i < 60; i++) {
+    w.traffic.setBlocked(0, i % 2 == 0);
+    w.run(17.4);
+  }
+  CHECK(w.traffic.counts().arrived > 50);
 }
 
 void missingRoads() {
@@ -459,8 +558,9 @@ struct Expected {
 };
 const Expected kExpected[] = {
     {"crossing.txt", 0.2, "2097640bfd0c4d54"},
-    {"town.txt", 0.2, "b3a041e79f6097ed"},
-    {"town.txt", 0.5, "1f59298c9715fe73"},
+    {"town.txt", 0.2, "65386ba45dace027"},
+    {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
+    {"town.txt", 0.5, "77301d29659995c4"},
 };
 
 void scenarioFiles(const std::string& folder) {
@@ -472,7 +572,7 @@ void scenarioFiles(const std::string& folder) {
     const std::string problem = s.load(text.str());
     check(problem.empty(), std::string(e.file) + ": " + problem);
     if (!problem.empty()) continue;
-    CHECK(s.missingRoutes().empty());
+    if (!s.required.empty()) CHECK(s.missingRoutes().empty());
     Watched w(s, e.step, 1200);
     w.run(1800);
     char checksum[17];
@@ -501,7 +601,11 @@ int main(int argc, char** argv) {
              {"quiet roads serve everyone", quietRoadsServeEveryone},
              {"heavy traffic breaks no rule", heavyTrafficBreaksNoRule},
              {"two lanes into one", laneDropMerges},
-             {"both lanes are used", slowLeaderIsOvertaken},
+             {"both lanes are used", bothLanesAreUsed},
+             {"a fork with cars in the wrong lane", forkInTheWrongLane},
+             {"routes adapt", routesAdapt},
+             {"missed turn", missedTurn},
+             {"fast roads stop in time", fastRoadsStopInTime},
              {"missing roads", missingRoads},
              {"gridlock is reported", ringGridlockIsReported},
              {"same input, same result", repeatable}};
