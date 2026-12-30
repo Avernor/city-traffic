@@ -9,7 +9,7 @@ Snapshot of 2026-12-30.
 - The traffic core of milestone 2 is in [core/](../core/README.md). It is done: [results](tasks/TASK-002-traffic-core.md).
 - Milestone 3, the congestion formula and the rush-hour test, is in the core too: [results](tasks/TASK-004-rush-hour-test.md). The app does not show it yet.
 - Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. The Product Owner accepted it: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
-- Milestone 5: roads can be changed in the app with four tools, cost, undo and redo, while the traffic runs. Open: the trial on the reference phone: [TASK-006](tasks/TASK-006-road-editing.md).
+- Milestone 5: roads can be changed in the app with four tools, cost, undo and redo, while the traffic runs. It is done, and within budget on the reference phone: [TASK-006](tasks/TASK-006-road-editing.md).
 
 ## Verification
 `node scripts/verify.mjs` passes on Linux. CI runs it on Linux (x86 and ARM) and Windows. Format and lint cover the core only, on Linux. The app check runs the Godot tests of the app where Godot is installed.
@@ -23,5 +23,5 @@ Snapshot of 2026-12-30.
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. Milestone 6: the first playable prototype, once milestone 5 is tried on the phone. Order and dependencies: [ROADMAP.md](ROADMAP.md).
+1. Milestone 6: the first playable prototype. Order and dependencies: [ROADMAP.md](ROADMAP.md).
 2. When the prototype scenario is designed (milestone 6): removing the traffic light must not be a free win, see [core/README.md](../core/README.md).
