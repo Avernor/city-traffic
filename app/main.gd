@@ -8,6 +8,8 @@ const Level := preload("res://level.gd")
 const Dial := preload("res://dial.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
+const Title := preload("res://title.gd")
+const Clouds := preload("res://clouds.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -38,7 +40,8 @@ var menu := UI.panel()
 var menu_button := UI.tile("Menu", toggle_menu, "menu")
 var pause_button := UI.tile("Pause", toggle_pause, "pause")
 var speed_button := UI.tile("1×", next_speed, "fast")
-var sound_button := UI.button("", switch_sound)
+var sound_button := UI.button("", switch_sound.bind("sound"))
+var music_button := UI.button("", switch_sound.bind("music"))
 var tools: Tools
 var test: PhoneTest
 var paused := false
@@ -48,6 +51,7 @@ var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
 
 
 func _ready() -> void:
+	add_child(Feel.new())
 	Engine.max_fps = 60 # saves battery
 	for control: Control in [map, panel]:
 		add_child(control)
@@ -73,7 +77,6 @@ func _ready() -> void:
 	row.add_child(gauge)
 	row.add_child(texts)
 	info.add_child(row)
-	add_child(Feel.new())
 	info.position = Vector2(12, 12)
 	panel.add_child(info)
 	tools = Tools.new(map)
@@ -99,6 +102,7 @@ func _ready() -> void:
 		column.add_child(UI.button(MAPS[key], open.bind(key), "", UI.YELLOW if key == "junction" else UI.PAPER))
 	show_sound()
 	column.add_child(sound_button)
+	column.add_child(music_button)
 	column.add_child(UI.button("Test this phone (about 1 minute)", start_test))
 	column.add_child(UI.button("Close", toggle_menu))
 	for button: Control in column.get_children():
@@ -121,6 +125,26 @@ func _ready() -> void:
 	add_child(timer)
 	timer.start(1.0)
 	clear_camera_hole()
+	if get_tree().current_scene == self:
+		show_title()
+	else: # in a test
+		open("junction")
+
+
+func show_title() -> void:
+	open("junction")
+	panel.hide()
+	map.bubbles.hide()
+	var title := Title.new(map)
+	add_child(title)
+	title.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	title.started.connect(Clouds.over.bind(self, leave_title.bind(title), map.scenery.noise))
+
+
+func leave_title(title: Control) -> void:
+	title.queue_free()
+	panel.show()
+	map.bubbles.show()
 	open("junction")
 
 
@@ -134,10 +158,12 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 func open(key: String) -> void:
 	menu.hide()
 	level.hide()
-	map.world.modulate = Color.WHITE
+	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
+	map.scenery.choose(key)
+	Feel.music(map.scenery.look_of.tune)
 	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
@@ -190,7 +216,7 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
-	map.world.modulate = Color.WHITE
+	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
@@ -225,7 +251,7 @@ func press_test() -> void:
 func run_test() -> void:
 	map.core.run(TEST_PACE)
 	test_steps += TEST_PACE
-	map.world.modulate = DAWN.lerp(Color.WHITE, minf(map.core.time() / 900.0, 1.0))
+	map.world.modulate = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
@@ -274,6 +300,7 @@ func _process(delta: float) -> void:
 
 func show_status() -> void:
 	var core := map.core
+	Feel.mood(0.35 + core.congestion_now() / 90.0, test_steps >= 0, 0.0 if paused else core.driving() / 150.0)
 	gauge.visible = not budgets.is_empty()
 	purse.visible = gauge.visible and test_steps < 0
 	if budgets:
@@ -340,13 +367,14 @@ func toggle_menu() -> void:
 	UI.pop(menu)
 
 
-func switch_sound() -> void:
-	Feel.switch()
+func switch_sound(what: String) -> void:
+	Feel.switch(what)
 	show_sound()
 
 
 func show_sound() -> void:
 	sound_button.text = "Sound and vibration: %s" % ("on" if Feel.on else "off")
+	music_button.text = "Music: %s" % ("on" if Feel.music_on else "off")
 
 
 func start_test() -> void:

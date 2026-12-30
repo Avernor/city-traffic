@@ -93,6 +93,9 @@ class TrafficCore : public RefCounted {
 		}
 		if (scenario.network.roadCount(link.from) == 1) p.visible = float(smooth(v.x / kFade));
 		if (scenario.network.roadCount(link.to) == 1) p.visible *= float(smooth((lane.path.length - v.x) / kFade));
+		// In a tunnel only a hint of it is seen through the ground.
+		if (scenario.network.roads[lane.link / 2].height == traffic::Height::kTunnel)
+			p.visible *= float(1 - 0.65 * smooth(std::min(v.x, lane.path.length - v.x) / kFade));
 		return p;
 	}
 
