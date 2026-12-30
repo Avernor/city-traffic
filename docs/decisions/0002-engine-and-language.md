@@ -4,12 +4,12 @@
 - Date: 2026-12-30
 
 ## Context
-Android first, iOS possible later, 2D, about 1,000 simulated vehicles, headless automated tests. The rush-hour test in [0004](0004-congestion-and-victory.md) runs 7,500 steps at once.
+Android first, iOS possible later, 2D, about 1,000 simulated vehicles, headless automated tests. The rush-hour test in [0004](0004-congestion-and-victory.md) runs up to 12,000 steps at once.
 
 Measured on one x86 server with the same car-following kernel (identical results): GDScript in Godot 4.8 took 0.36 ms per step for 1,000 vehicles, C++ took 0.005 ms, about 70 times less. No phone has been measured.
 
 ## Alternatives
-- **All GDScript:** simplest build. Probably enough for live play, too slow for a quick rush-hour test (estimated 30 s or more on a phone) and for automated balance searches.
+- **All GDScript:** simplest build. Probably enough for live play, too slow for a quick rush-hour test (estimate: 0.36 ms kernel × 4 for the full simulation × 12,000 steps is about 17 s on the server, and a phone is assumed to be about 3 times slower) and for automated balance searches.
 - **C# in Godot:** the Godot 4.8 documentation calls Android and iOS support experimental.
 - **Rust core:** safer memory, but its Godot binding has a shorter mobile record.
 - **Unity 6:** mature on mobile. Kept as the fallback; the C++ core would carry over.
