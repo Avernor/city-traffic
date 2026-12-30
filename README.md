@@ -1,6 +1,6 @@
 # City Traffic
 
-A traffic management game, in planning. No engine is chosen and there is no game code yet.
+A traffic management game, in planning. There is no game code yet.
 
 Development runs through Claude Code. After cloning, with Node.js 22 or newer:
 

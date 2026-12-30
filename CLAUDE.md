@@ -1,8 +1,8 @@
 # City Traffic
 
-A traffic management game. **No engine, language or game design has been chosen yet**: see `docs/VISION.md`. Do not assume one.
+A traffic management game. The Product Owner approved Godot 4.8 with a separate C++ traffic core that must not reference Godot. Rules, budgets and prototype scope are still being agreed: see `docs/VISION.md` and `docs/decisions/`.
 
-The repository is the source of truth, not past conversations. This repository is public: never commit secrets or personal details.
+The repository is the source of truth, not past conversations. Never commit secrets or personal details.
 
 ## Roles
 - The Product Owner decides product vision and major architecture.
@@ -12,7 +12,7 @@ The repository is the source of truth, not past conversations. This repository i
 ## Mandatory tools (every agent, every session)
 - **Ponytail**: apply the `ponytail` skill to all coding, review and design work.
 - **RTK**: prefix supported shell commands with `rtk` (`rtk git status`, `rtk grep`, `rtk test <cmd>`). A hook does this automatically where hooks run; project cloud threads do not run hooks, so type it there. When exact output matters (reviewing a full diff, a surprising result), use `rtk bypass <cmd>`.
-- **Find Skills**: before substantial work, check `docs/SKILLS.md`, then use the `find-skills` skill if nothing fits. Read a skill's source first. Installing one needs the Product Owner's approval, and gets a row in `docs/SKILLS.md`.
+- **Find Skills**: before substantial work, check `docs/SKILLS.md`, then use the `find-skills` skill if nothing fits. Read a skill's source first. The Technical Lead may install a well-sourced, text-only skill at a pinned commit; one that runs scripts, uses the network or adds a dependency needs the Product Owner's approval. Every install gets a row in `docs/SKILLS.md`.
 - Never claim a tool is active without checking: `node scripts/setup.mjs` reports the real state and how to fix it.
 
 ## Commands

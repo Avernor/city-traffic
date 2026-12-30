@@ -1,11 +1,11 @@
 ---
 id: TASK-001
-status: in-progress
+status: done
 owner: implementer
 ---
 # TASK-001: Repository hygiene check
 
-<!-- status: in-progress, ready, in-progress, review, blocked or done. `verify` checks these sections, and that a done task has a review and a verification. -->
+<!-- status: draft, ready, in-progress, review, blocked or done. `verify` checks these sections, and that a done task has a review and a verification. -->
 
 ## Objective
 `verify` fails when a secret, an oversized file, generated output or a merge conflict marker is about to enter the repository.
@@ -35,13 +35,13 @@ None.
 Ponytail, RTK. No other skill in `docs/SKILLS.md` applies.
 
 ## Acceptance criteria
-- [ ] A file larger than 10 MiB is a problem unless Git LFS tracks it (`git check-attr filter`)
-- [ ] Any path with a folder named `node_modules`, `.godot`, `Library`, `Temp`, `DerivedData`, `.gradle` or `__pycache__` is a problem
-- [ ] A private key block, an AWS access key id, a GitHub token, a Google API key, or an `.env` file other than `.env.example` is a problem
-- [ ] A line starting with `<<<<<<< ` or `>>>>>>> ` in a text file is a problem
-- [ ] Binary files, an empty file and a clean text file give no problem
-- [ ] `verify` and `verify --fast` both run the check, and pass on this repository
-- [ ] Each rule has a test that fails without it
+- [x] A file larger than 10 MiB is a problem unless Git LFS tracks it (`git check-attr filter`)
+- [x] Any path with a folder named `node_modules`, `.godot`, `Library`, `Temp`, `DerivedData`, `.gradle` or `__pycache__` is a problem
+- [x] A private key block, an AWS access key id, a GitHub token, a Google API key, or an `.env` file other than `.env.example` is a problem
+- [x] A line starting with `<<<<<<< ` or `>>>>>>> ` in a text file is a problem
+- [x] Binary files, an empty file and a clean text file give no problem
+- [x] `verify` and `verify --fast` both run the check, and pass on this repository
+- [x] Each rule has a test that fails without it
 
 ## Verification
 `node scripts/verify.mjs`, plus independent attempts by the reviewer and the QA engineer to get each kind of file past the check.
@@ -50,5 +50,13 @@ Ponytail, RTK. No other skill in `docs/SKILLS.md` applies.
 One branch with focused commits, and a short report.
 
 ## Results
-Review: pending
-Verification: pending
+Review: PASSED at 9029025, by an agent that did not write it. The first review, at 9471b3c, was sent back.
+Verification: PASSED on Linux with `node scripts/verify.mjs`. QA tested 9471b3c with 85 scenarios through real commits; the reviewer repeated QA's failing cases on 9029025.
+
+The reviewer and QA independently found the same fault in the first version: a staged `.env` that was then deleted from disk got past the hook. It was fixed, along with a slowdown when many files are modified.
+
+Known limits:
+- `verify` stops with a stack trace, and blocks the commit, if a staged folder was replaced by a file of the same name.
+- A staged link named like a cache folder passes if the link is then deleted from disk.
+- A large file whose Git LFS filter is not active passes, because the check reads the attribute.
+- Secrets inside binary files, or in UTF-16 text without a byte-order mark, are not found.

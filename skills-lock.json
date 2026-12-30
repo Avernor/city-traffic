@@ -9,6 +9,42 @@
       "source": "vercel-labs/skills",
       "sourceType": "github"
     },
+    "godot-export": {
+      "commit": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "computedHash": "c700039477255922e50936f46c1ff2ac9ca65eee59bb3f1f38403b97b7b2b5dd",
+      "installMode": "copy",
+      "ref": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "skillPath": "skills/godot/godot-export/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "godot-gdscript": {
+      "commit": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "computedHash": "ceef46876e8a080866d1207f52c4311c3e0982a89ad302d3135563465f90a81b",
+      "installMode": "copy",
+      "ref": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "skillPath": "skills/godot/godot-gdscript/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "godot-gdscript-headless-testing": {
+      "commit": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "computedHash": "bb7a9a2c93501b7f8ff21c8f0f89d0973531453f33aa5e1806c28a67336480ea",
+      "installMode": "copy",
+      "ref": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "skillPath": "skills/godot/godot-gdscript-headless-testing/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
+    "performance-optimization": {
+      "commit": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "computedHash": "a879f5955e9513726289759e6c79b888c733ceafbe0a3f94c4297812ef16949c",
+      "installMode": "copy",
+      "ref": "87a50afff22be42be0deb8f60c85fac1189794e4",
+      "skillPath": "skills/disciplines/performance-optimization/SKILL.md",
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github"
+    },
     "ponytail": {
       "commit": "4b36f09c2754e7663f93afe1ee8b79b684e59356",
       "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
