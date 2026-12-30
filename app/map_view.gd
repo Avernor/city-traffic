@@ -41,6 +41,8 @@ var standing := PackedByteArray() # the trees
 var speed := Vector2.ZERO # screen units a second, of a map that was thrown
 var moved_at := 0 # when the finger last moved it, in ms
 var flight: Tween
+var still := false # nothing moves by itself, so that a paused game need not be drawn again
+var wind := 0.0 # seconds
 var shields: Array[Control] = [] # touches that start on these are not for the map
 
 
@@ -292,8 +294,11 @@ func to_screen(at: Vector2) -> Vector2:
 	return world.position + at * world.scale
 
 
-# A map that was thrown slides on.
+# The wind, and a map that was thrown slides on.
 func _process(delta: float) -> void:
+	if not still:
+		wind += delta
+		scenery.breathe(wind)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)

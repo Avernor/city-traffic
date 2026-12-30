@@ -102,7 +102,7 @@ func _ready() -> void:
 	map.pressed.connect(press)
 	map.dragged.connect(aim)
 	map.released.connect(release)
-	map.gave_up.connect(clear)
+	map.gave_up.connect(let_go)
 	map.marks.draw.connect(draw_marks)
 	map.looked.connect(place_answer)
 	choose("")
@@ -137,6 +137,17 @@ func clear() -> void:
 	plan = {}
 	target = -1
 	felt = ""
+	show_answer()
+
+
+# The finger did not finish. A new stroke is forgotten, but a dot that was pulled stays where it got to.
+func let_go() -> void:
+	if held < 0:
+		clear()
+		return
+	working = false
+	held = -1
+	even_out()
 	show_answer()
 
 
@@ -240,6 +251,7 @@ func even_out() -> void:
 	even[0] = plan.joins[0]
 	even[-1] = plan.joins[-1]
 	stroke = even
+	reached = 0.01 # the ends have found their place
 
 
 func propose(what: Dictionary) -> void:
@@ -279,6 +291,7 @@ func agree() -> void:
 
 
 func step_back(undo: bool) -> void:
+	map.give_up()
 	var before := Effects.survey(core)
 	if core.undo() if undo else core.redo():
 		Feel.play("undo", 0.0, 1.0 if undo else 1.25)

@@ -244,6 +244,12 @@ func clear_roads(core: TrafficCore, was_standing := PackedByteArray()) -> Dictio
 	return {"standing": hidden, "gone": gone}
 
 
+# Lets the wind blow.
+func breathe(now: float) -> void:
+	(haze.material as ShaderMaterial).set_shader_parameter("now", now)
+	(trees.material as ShaderMaterial).set_shader_parameter("now", now)
+
+
 # The camera has moved.
 func look(middle: Vector2, zoom: float) -> void:
 	for m in tall:

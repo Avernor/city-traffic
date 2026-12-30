@@ -51,3 +51,6 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 - **Balance with curves:** a throwaway search over 10,264 designs with curved and straight roads, four runs of about a minute, Hard's budget. The cheapest win costs $323k, and it loses for the other two demand seeds tried. The cheapest known win before was $382k with straight roads. Budgets are unchanged.
+- **Review:** by an agent that did not write it. It fuzzed about 36,000 strokes without a hang, crash or wrong undo, and found the old and new code agree on every straight road in the level. It found four faults in the app: a paused game kept drawing, changing the width could move the ends of a road, undo in the middle of a stroke caused errors, and a second finger while pulling a dot threw the plan away. All are fixed, with tests for the last three. The fixes were tested, not reviewed again.
+- **Pause:** 60 frames a second while playing, none while paused, measured on Linux.
+- **UNVERIFIED:** speed on the reference phone, sound and vibration on a phone.

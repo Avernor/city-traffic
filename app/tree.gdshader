@@ -4,6 +4,7 @@ render_mode skip_vertex_transform;
 
 uniform vec2 middle;
 uniform float lean = 0.002;
+uniform float now = 0.0; // seconds. TIME would keep a paused game drawing
 uniform bool shadow = false;
 varying vec2 kind;
 
@@ -14,7 +15,7 @@ void vertex() {
 	if (shadow) {
 		VERTEX += vec2(0.26, 0.34) * size;
 	} else {
-		VERTEX += (MODEL_MATRIX[3].xy - middle) * 7.0 * lean + vec2(sin(TIME * 1.3 + kind.r * 40.0), cos(TIME * 1.1 + kind.r * 30.0)) * 0.012 * size;
+		VERTEX += (MODEL_MATRIX[3].xy - middle) * 7.0 * lean + vec2(sin(now * 1.3 + kind.r * 40.0), cos(now * 1.1 + kind.r * 30.0)) * 0.012 * size;
 	}
 }
 

@@ -320,6 +320,7 @@ func show_level_status() -> void:
 
 func set_paused(on: bool) -> void:
 	paused = on
+	map.still = on
 	pause_button.text = "Play" if on else "Pause"
 	pause_button.icon = load("res://icons/%s.svg" % ("play" if on else "pause"))
 	OS.low_processor_usage_mode = on # draws only when something changes
