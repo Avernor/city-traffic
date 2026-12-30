@@ -85,6 +85,7 @@ static func money(amount: float) -> String:
 # Picks up a tool, or puts it down.
 func choose(key: String) -> void:
 	tool = "" if key == tool else key
+	map.give_up()
 	map.drawing = tool != ""
 	for name in buttons:
 		buttons[name].modulate = Color(0.55, 1.0, 0.75) if name == tool else Color.WHITE

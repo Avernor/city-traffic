@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -81,7 +82,9 @@ class Watched {
       if (old.lane >= 0 && (v.lane < 0 || network.lanes[v.lane].link != network.lanes[old.lane].link)) {
         entries[old.route[0]].push_back(traffic.time());
         laneEntries[old.lane]++;
-        rule(lights[v.lane < 0 ? v.turn : v.leaving] != Light::kRed, "ran a red light");
+        // Lights that have just been added may start on red for someone who was already cleared to go.
+        rule(excused.count(v.trip) || lights[v.lane < 0 ? v.turn : v.leaving] != Light::kRed,
+             "ran a red light");
       }
     }
     check(active == traffic.inNetwork(), "a vehicle disappeared or was duplicated");
@@ -102,6 +105,13 @@ class Watched {
   }
 
   void changeRoads(const Network& next) {
+    std::vector<bool> added;
+    for (size_t n = 0; n < network.nodes.size(); n++)
+      added.push_back(n < next.nodes.size() && network.nodes[n].control != next.nodes[n].control);
+    excused.clear();
+    for (const Vehicle& v : traffic.vehicles())
+      if (v.trip >= 0 && v.lane >= 0 && v.turn >= 0 && added[network.turns[v.turn].node])
+        excused.insert(v.trip);
     traffic.changeRoads(next);
     network = next;
     entries.clear();
@@ -156,6 +166,7 @@ class Watched {
   Network network;
   double dt;
   std::map<int, double> insideFor;
+  std::set<int> excused;
 };
 
 inline int linkBetween(const Network& n, const std::string& from, const std::string& to) {

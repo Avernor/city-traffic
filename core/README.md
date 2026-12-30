@@ -52,7 +52,8 @@ Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory
 - Roads that lead off the map cannot be demolished, so every place with demand keeps exactly one road.
 - The cost compares the finished design with the original roads, whatever happened in between. A widened original road costs less than a new one. The prices in `editing.hpp` are provisional.
 - Traffic lights go when a junction is left with fewer than three roads, and pieces of one road that no longer meet anything are joined again.
-- Cars on unchanged roads and junctions notice nothing. The rest keep their place, or close up where the road has less room. Cars in a changed junction jump to the start of the road they were taking. Cars that lose their road, their way or their space are taken away and counted as `stranded`.
+- Cars on unchanged roads and junctions notice nothing, and every car keeps its planned way as long as roads still lead there. The rest keep their place, or close up where the road has less room. Cars in a changed junction jump to the start of the road they were taking. Cars that lose their road, their way or their space are taken away and counted as `stranded`.
+- New traffic lights may start on red. A car that is already too close to stop then still goes.
 
 ## How traffic behaves
 - Traffic drives on the right (an assumption, not yet confirmed by the Product Owner).

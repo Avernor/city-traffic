@@ -21,7 +21,8 @@ Vec2 closest(Vec2 a, Vec2 b, Vec2 p) {
 // How far along a to b it crosses c to d, from 0 to 1, or a negative number.
 double crossing(Vec2 a, Vec2 b, Vec2 c, Vec2 d) {
   const double area = cross(b - a, d - c);
-  if (area == 0) return -1;
+  // Pieces of one straight line are parallel but for rounding.
+  if (std::abs(area) <= 1e-9 * norm(b - a) * norm(d - c)) return -1;
   const double t = cross(c - a, d - c) / area, u = cross(c - a, b - a) / area;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? t : -1;
 }

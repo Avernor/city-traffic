@@ -29,7 +29,7 @@ Budgets and difficulty levels, build area, the rush-hour test in the app and fin
 Milestones 1 and 2 (done). Built on TASK-004, which owns the rest of `core/`.
 
 ## Files
-`core/src/editing.*`, `core/tests/editing_tests.cpp`, `Traffic::changeRoads`, `app/`, this file. At the end, its own lines in the other documents.
+`core/src/editing.*`, `core/src/geometry.hpp` (moved out of `network`), a shortcut in `Network::findConflicts`, `core/tests/watched.hpp` (moved out of `tests.cpp`), `core/tests/editing_tests.cpp`, `Traffic::changeRoads`, `app/`, this file. At the end, its own lines in the other documents.
 
 ## Tools and skills
 `ponytail`, `rtk`, `godot-gdscript`, `godot-gdscript-headless-testing`, `godot-export`.
@@ -38,7 +38,7 @@ Milestones 1 and 2 (done). Built on TASK-004, which owns the rest of `core/`.
 - [ ] Undo restores the exact network and cost, and redo the exact change, after every one of thousands of random edits
 - [ ] Random edits never leave a network that does not build, and never break a rule of traffic that is running on it
 - [ ] Every car on a demolished road is counted as stranded, and cars that planned to use it take another way or are counted as stranded. Trips always add up
-- [ ] An edit far away changes nothing for a car: same place, speed and route
+- [ ] An edit far away changes nothing for a car: same place, speed and way, as long as roads still lead along it
 - [ ] Costs match values worked out by hand, and an undone or demolished new road costs nothing
 - [ ] A refused edit changes nothing and says why
 - [ ] A design made with the editor can be given to the rush-hour test

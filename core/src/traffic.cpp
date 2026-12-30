@@ -936,18 +936,38 @@ void Traffic::changeRoads(const Network& next) {
     destinationLink_[demandDestination_[i]] = network_.junctions[demand_[i].to].approaches[0];
   }
   planRoutes();
+  std::vector<std::vector<std::pair<double, int>>> pieces(old.links.size());  // What each road is now.
   for (size_t m = 0; m < links_.size(); m++) {
     const Link& now = network_.links[m];
-    const int l =
-        source[m] >= 0 ? source[m] : findPlace(network_, static_cast<int>(m), now.length / 2, old).link;
+    Place place;
+    place.link = source[m];
+    if (source[m] < 0) place = findPlace(network_, static_cast<int>(m), now.length / 2, old);
+    const int l = place.link;
     if (l < 0) continue;
+    pieces[l].emplace_back(place.x, static_cast<int>(m));
     const double share = now.length / old.links[l].length;
     links_[m].count = oldLinks[l].count * share;
     links_[m].speedSum = oldLinks[l].speedSum * share;
     links_[m].time = expectedTime(now, links_[m]);
   }
+  for (auto& list : pieces) std::sort(list.begin(), list.end());
   for (size_t d = 0; d < cost_.size(); d++) updateRoutes(static_cast<int>(d));
 
+  // Completes a route with the roads that are now where the planned ones were. False if they do not connect.
+  auto keepPlan = [&](const std::vector<int>& planned, std::vector<int>& route, int last) {
+    std::vector<int> all;
+    for (int l : planned)
+      for (const auto& piece : pieces[l]) all.push_back(piece.second);
+    const auto here = std::find(all.begin(), all.end(), route[0]);
+    if (here != all.end()) all.erase(all.begin(), here + 1);
+    all.insert(all.begin(), route[0]);
+    for (size_t i = 1; i < all.size(); i++)
+      if (all[i] == (all[i - 1] ^ 1) || network_.links[all[i - 1]].to != network_.links[all[i]].from)
+        return false;
+    if (all.back() != last) return false;
+    route = all;
+    return true;
+  };
   auto strand = [&](int id) {
     vehicles_[id] = {};
     freeSlots_.push_back(id);
@@ -986,10 +1006,7 @@ void Traffic::changeRoads(const Network& next) {
       disturbed[vehicle.lane] = 1;
     }
     // Whoever can still drive as planned does.
-    if (std::all_of(planned.begin(), planned.end(), [&](int l) { return link[l] >= 0; })) {
-      for (size_t i = 1; i < planned.size(); i++) vehicle.route.push_back(link[planned[i]]);
-      continue;
-    }
+    if (keepPlan(planned, vehicle.route, destinationLink_[destinationOf(vehicle)])) continue;
     const bool cleared = vehicle.lane >= 0 && vehicle.turn >= 0;
     const int from = cleared ? network_.turns[vehicle.turn].toLink : vehicle.route[0];
     if (cost_[destinationOf(vehicle)][from] == kNever) {

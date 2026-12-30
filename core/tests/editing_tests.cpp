@@ -139,6 +139,10 @@ void crossingsBecomeJunctions() {
   CHECK(plan.line.size() == 5);
   CHECK(editor.network().nodes.size() == 11 + 5);
   CHECK(editor.network().roads.size() == 12 + 3 + 4);
+  // Rounding must not make the pieces of one long road cross each other.
+  Editor slanted(parse(kTown));
+  make(slanted, slanted.planRoad({536.32458686828613, -34.32129442691803},
+                                 {-309.63529586791992, -377.75450348854065}, 1, 20));
   // Close to a junction, the new road goes through it. A diagonal through a and d touches both.
   Editor other(parse(kTown));
   plan = other.planRoad({-150, -140}, {400, 420}, 1, 5);
@@ -164,6 +168,8 @@ void farAwayNothingChanges() {
   other.run(600);
   // A cul-de-sac on the road to the south.
   make(editor, editor.planRoad({0, 350}, {-200, 350}, 1, 5));
+  // On the way of many, who must not choose another one.
+  make(editor, editor.planLanes(roadAt(editor.network(), {0, 420}), 2));
   edited.changeRoads(editor.network());
   const Network& old = s.network;
   int followed = 0;
@@ -174,18 +180,49 @@ void farAwayNothingChanges() {
     const Vec2 p = other.traffic.position(a, 0), q = edited.traffic.position(b, 0);
     if (p.y > 200) continue;
     followed++;
-    CHECK(same(p, q) && a.v == b.v && a.route.size() + 1 >= b.route.size());
+    CHECK(same(p, q) && a.v == b.v);
     CHECK((a.turn < 0) == (b.turn < 0) && (a.leaving < 0) == (b.leaving < 0) && (a.lane < 0) == (b.lane < 0));
-    if (a.route.size() == b.route.size())
-      for (size_t k = 0; k < a.route.size(); k++)
-        CHECK(same(old.nodes[old.links[a.route[k]].to].position,
-                   editor.network().nodes[editor.network().links[b.route[k]].to].position));
+    std::vector<int> before, after;  // The junctions on the way, without the new one.
+    for (int l : a.route) before.push_back(old.links[l].to);
+    for (int l : b.route)
+      if (const int n = editor.network().links[l].to; n < static_cast<int>(old.nodes.size()))
+        after.push_back(n);
+    CHECK(before == after);
   }
   std::printf("    %d cars followed\n", followed);
   CHECK(followed > 25);
   CHECK(edited.traffic.counts().stranded == 0);
   edited.run(300);
   CHECK(edited.traffic.counts().stranded == 0);
+}
+
+// What is known about the roads survives a change somewhere else.
+void jamsAndClosuresStay() {
+  const Scenario s = parse(
+      "node w -3000 0\nnode m 40 0\nnode n 40 -100\nnode s 40 100\nnode b 400 0\nnode e 900 0\n"
+      "road w m lanes 1 speed 50\nroad m n lanes 1 speed 50\nroad m s lanes 1 speed 50\n"
+      "road n b lanes 1 speed 50\nroad s b lanes 1 speed 50\nroad b e lanes 2 speed 50\ndemand w e 750\n");
+  for (const char* closed : {"n", "s"}) {
+    Editor editor(s);
+    Watched w(s);
+    w.traffic.setBlocked(linkBetween(s.network, "m", closed), true);
+    w.run(1200);
+    make(editor, editor.planRoad({650, 0}, {650, 200}, 1, 5));
+    w.changeRoads(editor.network());
+    const int link = linkBetween(editor.network(), "m", closed), last = w.traffic.counts().entered;
+    int wrong = 0, entered = 0;
+    for (int i = 0; i < 100; i++) {
+      w.step();
+      for (const Vehicle& v : w.traffic.vehicles()) {
+        if (v.trip < last || i % 10) continue;
+        entered++;
+        wrong += std::count(v.route.begin(), v.route.end(), link) > 0;
+      }
+    }
+    check(entered > 0 && wrong == 0, "new drivers head for the jam");
+    w.run(60);
+    check(w.entries[link].empty(), "a closed road opened");
+  }
 }
 
 void demolishedRoad() {
@@ -405,6 +442,7 @@ std::vector<Test> editingTests() {
           {"impossible changes are refused", refusals},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
           {"a change far away is not noticed", farAwayNothingChanges},
+          {"jams and closures stay", jamsAndClosuresStay},
           {"cars on a demolished road", demolishedRoad},
           {"a queue on a narrowed road", queueOnNarrowedRoad},
           {"random changes can be undone", randomEditsCanBeUndone},
