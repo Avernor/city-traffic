@@ -15,6 +15,7 @@ static func over(on: Control, change: Callable, noise: Texture2D) -> void:
 	var look := clouds.material as ShaderMaterial
 	look.set_shader_parameter("noise", noise)
 	look.set_shader_parameter("room", on.size)
+	clouds.z_index = 4 # also over the list of levels
 	on.add_child(clouds)
 	clouds.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var close := func(t: float) -> void: look.set_shader_parameter("closed", t)

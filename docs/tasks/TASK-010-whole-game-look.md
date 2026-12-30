@@ -16,7 +16,9 @@ The Product Owner went to bed on 2026-12-30 with the words "keep working until t
 - Water with beaches, bridges with their shadow, tunnels, one-way arrows, roundabouts, and a wash that shows slow roads.
 - Boats, birds and a balloon. They only decorate.
 - Music in three layers that follow the traffic, a hum of cars, birds and a sound for each star, with switches for sound and music.
-- Title screen, clouds between places, and a guide on the first level.
+- Title screen, clouds between places, the levels as stops along a winding road, and a guide on the first level.
+- The loop of watching, fixing, testing and winning: happy drivers after a good change, a rush-hour test with drums near the goal, stars that fly in, and "Show me the jam" after a failed test. The Product Owner asked for a loop that is "satisfying and exciting".
+- Four more kinds of places for the 50 levels: snow, desert, autumn and night.
 - Fewer calls to the graphics chip, and decoration that is left out by itself when a phone cannot keep up.
 
 ## Non-goals
@@ -31,7 +33,7 @@ Levels, tools, budgets, rules and progress. Any purchase or publication.
 The road kinds in the core (one way, bridge, tunnel, roundabout).
 
 ## Files
-In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
+In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
 
 ## Tools and skills
 `ponytail`, `rtk`, `godot-gdscript`, `performance-optimization`.
@@ -54,5 +56,8 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 - **Drawing calls** at the crossroads: 305 before, 147 after, close by; 210 before, 52 after, zoomed out. Boats and birds add up to about 50.
+- **Reviews:** two, by agents that did not write it. The first found 10 faults and the second 13, among them a tunnel drawn as a shadow, a back button that closed the app, and paused snow that kept drawing. All are fixed. The fixes were tested, not reviewed again.
+- **Rush-hour test:** the shown test gives exactly the result of the core on all six levels that existed then.
+- **Pause:** nothing is drawn while the game is paused or the list of levels is open, measured on Linux.
 - **Music:** two tunes of 80 and 91 seconds, measured for level and clean loops, not heard by anyone yet.
 - **UNVERIFIED:** speed, sound and vibration on a phone.

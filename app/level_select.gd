@@ -140,16 +140,13 @@ class Stop:
 	func settle() -> void:
 		sign_button.size = Vector2(SIGN, SIGN)
 		sign_button.position = Vector2(STEP - SIGN, 0) / 2 + Vector2(0, middle() - SIGN / 2)
-		sign_button.pivot_offset = sign_button.size / 2
+		way.size = size # what has no size is not drawn once its corner is off the screen
+		words.size = size
 		for part: Control in [self, way, words]:
 			part.queue_redraw()
 
 	func middle() -> float:
 		return height(from + STEP / 2, size.y)
-
-	func _process(_delta: float) -> void:
-		if is_next and is_visible_in_tree():
-			sign_button.scale = Vector2.ONE * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.005))
 
 	func _draw() -> void:
 		random.seed = number * 77

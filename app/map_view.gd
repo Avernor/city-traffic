@@ -77,8 +77,8 @@ var flight: Tween
 var still := false: # nothing moves by itself, so that a paused game need not be drawn again
 	set(on):
 		still = on
-		weather.speed_scale = 0.0 if on else 1.0
-		weather.set_process_internal(not on)
+		weather.visible = not on and weather.emitting # even particles that stand still would be drawn again
+var locked := false # while a card stands beside the map
 var wind := 0.0 # seconds
 var detail := 0 # what is left out to keep up, see Scenery.simplify
 var slow := 0 # frames that came late, of the last WATCHED
@@ -520,7 +520,7 @@ func to_screen(at: Vector2) -> Vector2:
 
 # The wind, and a map that was thrown slides on.
 func _process(delta: float) -> void:
-	loads_age += delta
+	loads_age += 0.0 if still else delta
 	if show_loads and loads_age > 1.0:
 		wash(core.road_loads())
 	if not still:
@@ -545,7 +545,7 @@ func _input(event: InputEvent) -> void:
 		var at: Vector2 = make_input_local(event).position
 		if not event.pressed:
 			lift(event.index, event.canceled)
-		elif is_visible_in_tree() and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
+		elif is_visible_in_tree() and not locked and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
 			stop()
 			if drawing and fingers.is_empty():
 				stroke = event.index

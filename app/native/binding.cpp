@@ -208,6 +208,7 @@ class TrafficCore : public RefCounted {
 public:
 	// Returns what is wrong with the scenario, or an empty string.
 	String load(const String &text) {
+		freed.clear();
 		traffic.reset();
 		editor.reset();
 		plan = {};
@@ -270,13 +271,14 @@ public:
 		return out;
 	}
 
-	// Where the drivers are who have had enough: one in three of them, so that the map stays readable.
+	// Where drivers got going after a long wait, since the last time this was asked.
 	PackedVector2Array relieved() {
 		PackedVector2Array out;
 		for (Vector2 p : freed) out.push_back(p);
 		freed.clear();
 		return out;
 	}
+	// Where the drivers are who have had enough: one in three of them, so that the map stays readable.
 	PackedVector2Array fed_up() const {
 		PackedVector2Array out;
 		if (!traffic) return out;

@@ -4,10 +4,10 @@ shader_type canvas_item;
 // 0 close by, 1 when the whole city is on screen: cars get wider and their brake lights longer, to stay readable.
 global uniform vec4 light : source_color; // of the day
 uniform float far = 0.0;
-// 0: draws the cars on the ground, 1: on bridges, 2: in tunnels. The opacity of a car is higher by twice this.
 // 1 at night, when the headlights shine.
 uniform float night = 0.0;
 const float BEAM = 13.0; // metres
+// 0: draws the cars on the ground, 1: on bridges, 2: in tunnels. The opacity of a car is higher by twice this.
 uniform int height = 0;
 
 const float ROOM = 1.5; // metres around the car, for its shadow and its glow
