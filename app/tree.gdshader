@@ -3,6 +3,10 @@ render_mode skip_vertex_transform;
 // A tree from above. COLOR: r = which tree, g = which green. Leans like the houses (raised.gdshader).
 
 uniform vec2 middle;
+uniform vec3 dark_a : source_color = vec3(0.24, 0.52, 0.33);
+uniform vec3 light_a : source_color = vec3(0.42, 0.70, 0.40);
+uniform vec3 dark_b : source_color = vec3(0.36, 0.56, 0.27);
+uniform vec3 light_b : source_color = vec3(0.62, 0.76, 0.34);
 uniform float lean = 0.002;
 uniform float now = 0.0; // seconds. TIME would keep a paused game drawing
 uniform bool shadow = false;
@@ -31,8 +35,8 @@ void fragment() {
 	if (shadow) {
 		COLOR = vec4(0.10, 0.22, 0.24, 0.26 * whole);
 	} else {
-		vec3 dark = mix(vec3(0.24, 0.52, 0.33), vec3(0.36, 0.56, 0.27), kind.g);
-		vec3 light = mix(vec3(0.42, 0.70, 0.40), vec3(0.62, 0.76, 0.34), kind.g);
+		vec3 dark = mix(dark_a, dark_b, kind.g);
+		vec3 light = mix(light_a, light_b, kind.g);
 		vec3 color = mix(dark, mix(dark, light, 0.55), 1.0 - smoothstep(0.78, 0.78 + edge, crown(p + vec2(0.12, 0.15), turn + 1.0)));
 		color = mix(color, light, 1.0 - smoothstep(0.46, 0.46 + edge, crown(p + vec2(0.24, 0.30), turn + 2.0)));
 		COLOR = vec4(color, whole);

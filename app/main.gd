@@ -136,11 +136,12 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 func open(key: String) -> void:
 	menu.hide()
 	level.hide()
-	map.world.modulate = Color.WHITE
+	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
-	Feel.music("morning" if key in ["junction", "town"] else "harbour")
+	map.scenery.choose(key)
+	Feel.music(map.scenery.look_of.tune)
 	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
@@ -193,7 +194,7 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
-	map.world.modulate = Color.WHITE
+	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
@@ -228,7 +229,7 @@ func press_test() -> void:
 func run_test() -> void:
 	map.core.run(TEST_PACE)
 	test_steps += TEST_PACE
-	map.world.modulate = DAWN.lerp(Color.WHITE, minf(map.core.time() / 900.0, 1.0))
+	map.world.modulate = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():

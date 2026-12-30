@@ -65,7 +65,7 @@ func _ready() -> void:
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
 	effects.noise = scenery.noise
-	for layer: Node2D in [scenery.ground, scenery.yards, roads, scenery.tree_shadows, bars, cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
+	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, scenery.yards, roads, scenery.tree_shadows, bars, cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
 		world.add_child(layer)
 	bubbles.draw.connect(draw_bubbles)
 	add_child(world)
