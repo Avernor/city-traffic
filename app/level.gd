@@ -65,7 +65,7 @@ func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, sta
 	say("Goal: %d%% congestion or less at rush hour." % target)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
-	say("Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")
+	say("You have all three stars here." if stars == 3 else "Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")
 	for i in budgets.size():
 		var button := UI.button("%s\n%s" % [DIFFICULTIES[i], Tools.money(budgets[i])], chosen.emit.bind(i), "", PAINTS[i])
 		button.custom_minimum_size = Vector2(158, 96)
