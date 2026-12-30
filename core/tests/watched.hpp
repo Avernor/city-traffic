@@ -56,6 +56,7 @@ class Watched {
     const auto& now = traffic.vehicles();
 
     int active = 0;
+    std::vector<int> ended;  // Passed the line, or lost the clearance.
     for (size_t i = 0; i < now.size(); i++) {
       const Vehicle& v = now[i];
       if (v.trip < 0) continue;
@@ -72,6 +73,7 @@ class Watched {
         const auto& next = network.lanes[v.lane].turns;
         rule(v.turn < 0 || std::find(next.begin(), next.end(), v.turn) != next.end(), "impossible turn");
       }
+      if (v.lane < 0 || v.turn < 0) ended.push_back(v.trip);
       insideFor[v.trip] = v.lane < 0 || v.leaving >= 0 ? insideFor[v.trip] + dt : 0;
       longestInside = std::max(longestInside, insideFor[v.trip]);
       if (i >= before.size() || before[i].trip != v.trip) continue;
@@ -87,6 +89,7 @@ class Watched {
              "ran a red light");
       }
     }
+    for (int trip : ended) excused.erase(trip);
     check(active == traffic.inNetwork(), "a vehicle disappeared or was duplicated");
     const Counts& c = traffic.counts();
     check(c.due == c.arrived + active + traffic.waitingOutside() + c.stranded, "trips do not add up");
@@ -105,13 +108,14 @@ class Watched {
   }
 
   void changeRoads(const Network& next) {
-    std::vector<bool> added;
-    for (size_t n = 0; n < network.nodes.size(); n++)
-      added.push_back(n < next.nodes.size() && network.nodes[n].control != next.nodes[n].control);
-    excused.clear();
-    for (const Vehicle& v : traffic.vehicles())
-      if (v.trip >= 0 && v.lane >= 0 && v.turn >= 0 && added[network.turns[v.turn].node])
-        excused.insert(v.trip);
+    for (const Vehicle& v : traffic.vehicles()) {
+      if (v.trip < 0 || v.lane < 0 || v.turn < 0) continue;
+      const Node& node = network.nodes[network.turns[v.turn].node];
+      // By place, because the number of a new junction can change.
+      for (const Node& now : next.nodes)
+        if (gapBetween(now.position, node.position) == 0 && now.control != node.control)
+          excused.insert(v.trip);
+    }
     traffic.changeRoads(next);
     network = next;
     entries.clear();

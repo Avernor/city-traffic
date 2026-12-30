@@ -196,6 +196,30 @@ void farAwayNothingChanges() {
   CHECK(edited.traffic.counts().stranded == 0);
 }
 
+// In heavy traffic the planned way is often not the best one any more. Widening one road is no reason to
+// change it, not even for those who will use that road.
+void plansStay() {
+  const Scenario s = parse(grid(6, 110, " signal", 1, 150));
+  Editor editor(s);
+  Traffic traffic(s);
+  traffic.run(4501);
+  auto ways = [&](const Network& n) {
+    std::map<int, std::vector<int>> way;
+    for (const Vehicle& v : traffic.vehicles())
+      if (v.trip >= 0)
+        for (int l : v.route) way[v.trip].push_back(n.links[l].to);
+    return way;
+  };
+  const auto before = ways(s.network);
+  make(editor, editor.planLanes(roadAt(s.network, {375, 300}), 2));
+  traffic.changeRoads(editor.network());
+  int changed = 0;
+  const auto after = ways(editor.network());
+  for (const auto& [trip, way] : after) changed += way != before.at(trip);
+  std::printf("    %d of %d cars changed their way\n", changed, static_cast<int>(after.size()));
+  CHECK(after.size() > 200 && changed == 0);
+}
+
 // What is known about the roads survives a change somewhere else.
 void jamsAndClosuresStay() {
   const Scenario s = parse(
@@ -206,7 +230,7 @@ void jamsAndClosuresStay() {
     Editor editor(s);
     Watched w(s);
     w.traffic.setBlocked(linkBetween(s.network, "m", closed), true);
-    w.run(1200);
+    w.run(1201);  // Not when the roads are measured anyway.
     make(editor, editor.planRoad({650, 0}, {650, 200}, 1, 5));
     w.changeRoads(editor.network());
     const int link = linkBetween(editor.network(), "m", closed), last = w.traffic.counts().entered;
@@ -442,6 +466,7 @@ std::vector<Test> editingTests() {
           {"impossible changes are refused", refusals},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
           {"a change far away is not noticed", farAwayNothingChanges},
+          {"cars keep their planned way", plansStay},
           {"jams and closures stay", jamsAndClosuresStay},
           {"cars on a demolished road", demolishedRoad},
           {"a queue on a narrowed road", queueOnNarrowedRoad},

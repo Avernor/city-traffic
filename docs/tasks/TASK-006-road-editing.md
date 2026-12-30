@@ -1,6 +1,6 @@
 ---
 id: TASK-006
-status: in-progress
+status: review
 owner: thread "Build road editing tools"
 ---
 # TASK-006: Road editing with cost and undo
@@ -35,14 +35,14 @@ Milestones 1 and 2 (done). Built on TASK-004, which owns the rest of `core/`.
 `ponytail`, `rtk`, `godot-gdscript`, `godot-gdscript-headless-testing`, `godot-export`.
 
 ## Acceptance criteria
-- [ ] Undo restores the exact network and cost, and redo the exact change, after every one of thousands of random edits
-- [ ] Random edits never leave a network that does not build, and never break a rule of traffic that is running on it
-- [ ] Every car on a demolished road is counted as stranded, and cars that planned to use it take another way or are counted as stranded. Trips always add up
-- [ ] An edit far away changes nothing for a car: same place, speed and way, as long as roads still lead along it
-- [ ] Costs match values worked out by hand, and an undone or demolished new road costs nothing
-- [ ] A refused edit changes nothing and says why
-- [ ] A design made with the editor can be given to the rush-hour test
-- [ ] All four tools, cancel, undo and redo work by touch in the app (headless test)
+- [x] Undo restores the exact network and cost, and redo the exact change, after every one of thousands of random edits
+- [x] Random edits never leave a network that does not build, and never break a rule of traffic that is running on it
+- [x] Every car on a demolished road is counted as stranded, and cars that planned to use it take another way or are counted as stranded. Trips always add up
+- [x] An edit far away changes nothing for a car: same place, speed and way, as long as roads still lead along it
+- [x] Costs match values worked out by hand, and an undone or demolished new road costs nothing
+- [x] A refused edit changes nothing and says why
+- [x] A design made with the editor can be given to the rush-hour test
+- [x] All four tools, cancel, undo and redo work by touch in the app (headless test)
 - [ ] On the largest map a preview takes 50 ms or less and a change 100 ms or less. Phone readings count, PC readings are only a hint
 - [ ] The Product Owner has edited roads on the reference phone and says what works and what does not
 
@@ -53,5 +53,5 @@ Milestones 1 and 2 (done). Built on TASK-004, which owns the rest of `core/`.
 Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
-Review: pending
-Verification: pending
+Review: PASSED on 798e727, by an agent that did not write it. A first review of b73a764 found five faults, all fixed. The second found three weak tests, strengthened afterwards; the reviewed product code is unchanged since.
+Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and app 0.2 is built, signed and aligned for 16 KB pages. UNVERIFIED: the phone, both its speed and the Product Owner's trial. On the PC, a road through the city took 7 ms to preview and 32 ms to build and show.
