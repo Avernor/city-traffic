@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 2900000 1800000 1200000
+budget 1950000 1200000 650000
 
 node we -560 14
 node ww -560 -14
@@ -52,43 +52,43 @@ demand south north 135
 demand nw se 54
 demand se nw 54
 
-block 337 -306 395 -220
-block 250 -368 327 -280
-block -504 295 -453 346
-block -306 100 -242 193
-block -104 199 -36 250
-block -340 274 -249 330
-block 373 141 441 228
+house 337 -306 395 -220
+house 250 -368 327 -280
+house -504 295 -453 346
+house -306 100 -242 193
+house -104 199 -36 250
+house -340 274 -249 330
+house 373 141 441 228
 block 73 -335 155 -260
 
 # More houses, which only fill the town.
-block -169 287 -91 323
-block 96 281 133 325
-block -274 -285 -196 -235
-block 257 147 307 198
-block 93 199 130 235
-block -68 -266 -30 -201
-block -161 -287 -91 -247
-block 31 34 91 70
-block -73 347 -22 409
-block -71 -403 -31 -334
-block -255 -188 -214 -148
-block 98 354 133 401
-block -172 -217 -96 -151
-block 26 281 68 342
-block 70 -76 139 -35
-block 191 222 248 279
-block 170 160 240 202
-block 277 223 322 266
-block -136 41 -87 78
-block -181 183 -125 240
-block 18 -419 63 -372
-block 17 226 64 266
-block 101 -237 157 -198
-block -256 -111 -220 -77
-block -151 350 -92 407
-block 18 -264 56 -230
-block 170 69 217 109
-block -139 129 -81 163
-block 98 -399 140 -344
-block -131 -380 -93 -344
+house -169 287 -91 323
+house 96 281 133 325
+house -274 -285 -196 -235
+house 257 147 307 198
+house 93 199 130 235
+house -68 -266 -30 -201
+house -161 -287 -91 -247
+house 31 34 91 70
+house -73 347 -22 409
+house -71 -403 -31 -334
+house -255 -188 -214 -148
+house 98 354 133 401
+house -172 -217 -96 -151
+house 26 281 68 342
+house 70 -76 139 -35
+house 191 222 248 279
+house 170 160 240 202
+house 277 223 322 266
+house -136 41 -87 78
+house -181 183 -125 240
+house 18 -419 63 -372
+house 17 226 64 266
+house 101 -237 157 -198
+house -256 -111 -220 -77
+house -151 350 -92 407
+house 18 -264 56 -230
+house 170 69 217 109
+house -139 129 -81 163
+house 98 -399 140 -344
+house -131 -380 -93 -344

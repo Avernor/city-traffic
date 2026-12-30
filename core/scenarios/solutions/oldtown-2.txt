@@ -1,9 +1,5 @@
-# $178k, 25%
+# $80k, 35%
 lanes -100 -110 one-way 2 west
 lanes 100 -110 one-way 2 west
 lanes -100 110 one-way 2 east
 lanes 100 110 one-way 2 east
-lanes -310 -55 one-way 2 west
-lanes -310 55 one-way 2 east
-lanes 310 -55 one-way 2 west
-lanes 310 55 one-way 2 east

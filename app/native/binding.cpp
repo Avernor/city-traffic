@@ -181,6 +181,9 @@ class TrafficCore : public RefCounted {
 		Dictionary d;
 		d["problem"] = String(plan.problem.c_str());
 		d["cost"] = plan.cost - editor->cost();
+		PackedVector2Array obstacle;  // The outline of the building or water in the way, or nothing.
+		for (traffic::Vec2 p : plan.obstacle) obstacle.push_back(screen(p));
+		d["obstacle"] = obstacle;
 		d["line"] = line;
 		d["joins"] = joins;
 		d["speed"] = Math::round(plan.speed * 3.6);  // km/h
@@ -498,6 +501,16 @@ public:
 	bool can_redo() const { return editor && editor->canRedo(); }
 	double cost() const { return editor ? editor->cost() : 0; }
 	int routes_cut_off() const { return cut_off; }
+	// The first of those routes: "from" and "to" are names, "from_at" and "to_at" places. Empty if there is none.
+	Dictionary cut_off_pair() const {
+		Dictionary d;
+		const auto missing = scenario.missingRoutes();
+		if (missing.empty()) return d;
+		const auto &from = scenario.network.nodes[missing[0].from], &to = scenario.network.nodes[missing[0].to];
+		d["from"] = String(from.name.c_str()), d["from_at"] = screen(from.position);
+		d["to"] = String(to.name.c_str()), d["to_at"] = screen(to.position);
+		return d;
+	}
 
 	// The level: money for Easy, Normal and Hard (empty in free play), and the most congestion for a win.
 	PackedFloat64Array budgets() const {
@@ -510,6 +523,17 @@ public:
 	TypedArray<Rect2> blocks() const {
 		TypedArray<Rect2> out;
 		for (const traffic::Block &b : original.blocks) out.push_back(Rect2(screen({ b.x1, b.y1 }), screen({ b.x2 - b.x1, b.y2 - b.y1 })));
+		return out;
+	}
+
+	// The houses that the roads, and the plan if there is a good one, need the place of. Each costs HOUSE_COST.
+	TypedArray<Rect2> bought(bool with_plan) const {
+		TypedArray<Rect2> out;
+		if (!editor) return out;
+		for (int i : with_plan && plan.problem.empty() && !plan.line.empty() ? plan.bought : editor->bought()) {
+			const traffic::Block &b = original.blocks[i];
+			out.push_back(Rect2(screen({ b.x1, b.y1 }), screen({ b.x2 - b.x1, b.y2 - b.y1 })));
+		}
 		return out;
 	}
 
@@ -663,10 +687,12 @@ protected:
 		ClassDB::bind_method(D_METHOD("can_redo"), &TrafficCore::can_redo);
 		ClassDB::bind_method(D_METHOD("cost"), &TrafficCore::cost);
 		ClassDB::bind_method(D_METHOD("routes_cut_off"), &TrafficCore::routes_cut_off);
+		ClassDB::bind_method(D_METHOD("cut_off_pair"), &TrafficCore::cut_off_pair);
 		ClassDB::bind_method(D_METHOD("budgets"), &TrafficCore::budgets);
 		ClassDB::bind_method(D_METHOD("target"), &TrafficCore::target);
 		ClassDB::bind_method(D_METHOD("congestion_now"), &TrafficCore::congestion_now);
 		ClassDB::bind_method(D_METHOD("blocks"), &TrafficCore::blocks);
+		ClassDB::bind_method(D_METHOD("bought", "with_plan"), &TrafficCore::bought);
 		ClassDB::bind_method(D_METHOD("start_test", "budget"), &TrafficCore::start_test);
 		ClassDB::bind_method(D_METHOD("test_over"), &TrafficCore::test_over);
 		ClassDB::bind_method(D_METHOD("test_result"), &TrafficCore::test_result);

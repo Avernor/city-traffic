@@ -52,7 +52,7 @@ class Parser {
     if (w[0] == "delay-limit")
       return limit(w, "expected: delay-limit SECONDS(1 to 3600)", 3600, s_.delayLimit);
     if (w[0] == "budget") return budget(w);
-    if (w[0] == "block") return block(w);
+    if (w[0] == "block" || w[0] == "house") return block(w);
     if (w[0] == "water") return water(w);
     if (w[0] == "tools") {
       for (size_t i = 1; i < w.size(); i++) s_.tools.emplace_back(w[i]);
@@ -118,8 +118,9 @@ class Parser {
   std::string block(const Words& w) {
     const auto from = w.size() == 5 ? point(w[1], w[2]) : std::nullopt;
     const auto to = w.size() == 5 ? point(w[3], w[4]) : std::nullopt;
-    if (!from || !to || from->x >= to->x || from->y >= to->y) return "expected: block LEFT TOP RIGHT BOTTOM";
-    s_.blocks.push_back({from->x, from->y, to->x, to->y});
+    if (!from || !to || from->x >= to->x || from->y >= to->y)
+      return "expected: " + std::string(w[0]) + " LEFT TOP RIGHT BOTTOM";
+    s_.blocks.push_back({from->x, from->y, to->x, to->y, w[0] == "house"});
     return "";
   }
 

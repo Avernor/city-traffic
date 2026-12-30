@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes lights
-budget 2200000 1350000 900000
+budget 2100000 1300000 850000
 
 node oak -400 -140
 node elm -400 140
@@ -38,44 +38,44 @@ demand north oak 144
 demand elm south 144
 demand south elm 144
 
-block -306 -39 -248 47
-block 90 183 147 264
-block -348 -274 -278 -223
-block 62 -271 155 -208
+house -306 -39 -248 47
+house 90 183 147 264
+house -348 -274 -278 -223
+house 62 -271 155 -208
 block -17 -64 68 0
-block 100 -4 193 60
-block -340 180 -267 261
-block -166 -63 -102 -13
-block 191 -295 270 -228
+house 100 -4 193 60
+house -340 180 -267 261
+house -166 -63 -102 -13
+house 191 -295 270 -228
 
 # More houses, which only fill the town.
-block 58 -117 112 -75
-block -86 208 -52 277
-block -291 -198 -243 -164
-block -29 -216 48 -172
-block 355 232 392 276
-block 239 249 317 291
-block -98 -320 -45 -256
-block -23 237 22 293
-block 308 172 380 211
-block -269 -285 -212 -244
-block -29 -315 46 -246
-block -265 -106 -189 -67
-block -27 158 7 194
-block -269 69 -225 123
-block -258 300 -224 360
-block -416 158 -378 195
-block -113 -1 -61 45
-block -1 71 38 123
-block 372 -280 426 -237
-block -182 285 -143 336
-block -218 -8 -175 48
-block -203 -274 -163 -232
-block 157 231 212 300
-block 305 -208 375 -174
-block -177 210 -138 245
-block 32 9 73 45
-block -223 -200 -183 -157
-block -278 -330 -211 -295
-block 285 -279 336 -235
-block 44 232 79 273
+house 58 -117 112 -75
+house -86 208 -52 277
+house -291 -198 -243 -164
+house -29 -216 48 -172
+house 355 232 392 276
+house 239 249 317 291
+house -98 -320 -45 -256
+house -23 237 22 293
+house 308 172 380 211
+house -269 -285 -212 -244
+house -29 -315 46 -246
+house -265 -106 -189 -67
+house -27 158 7 194
+house -269 69 -225 123
+house -258 300 -224 360
+house -416 158 -378 195
+house -113 -1 -61 45
+house -1 71 38 123
+house 372 -280 426 -237
+house -182 285 -143 336
+house -218 -8 -175 48
+house -203 -274 -163 -232
+house 157 231 212 300
+house 305 -208 375 -174
+house -177 210 -138 245
+house 32 9 73 45
+house -223 -200 -183 -157
+house -278 -330 -211 -295
+house 285 -279 336 -235
+house 44 232 79 273

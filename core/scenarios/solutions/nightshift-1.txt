@@ -1,6 +1,3 @@
-# $612k, 40%
+# $484k, 41%
 build one-way 1 224 -3 -46 -93 -296 1
 lanes 100 0 two-way 2
-build two-way 1 -207 0 -100 -69
-lanes -100 -69 two-way 1
-lanes 300 120 two-way 1

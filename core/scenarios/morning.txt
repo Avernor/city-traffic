@@ -1,0 +1,58 @@
+traffic-scenario 1
+# Everyone to work. In the morning the whole village drives east, on one lane. The other lane is nearly empty, and so is the back road.
+seed 7
+target 40
+delay-limit 100
+tools lanes one-way lights demolish
+budget 150000 90000 60000
+
+node village -430 0
+node works 430 0
+node a -200 0
+node b 200 0
+node farm 0 -360
+node m 0 -150
+
+road village a lanes 2 speed 50
+road b works lanes 2 speed 50
+road a b lanes 1 speed 40
+road a m lanes 1 speed 40 via -190 -80 -140 -140
+road m b lanes 1 speed 40 via 140 -140 190 -80
+road farm m lanes 1 speed 50
+
+demand village works 2090
+demand works village 380
+demand farm works 114
+demand works farm 57
+
+block -170 -42 170 -6
+block -170 6 170 42
+house -336 -265 -278 -179
+house -186 -306 -95 -232
+house -398 -152 -310 -54
+house 154 -328 205 -237
+house 244 -145 300 -84
+
+# More houses, which only fill the town.
+house -377 98 -307 162
+house -205 92 -170 139
+house -65 -271 -22 -218
+house -168 -210 -100 -172
+house 17 -365 59 -323
+house -2 95 42 133
+house -73 92 -21 143
+house 353 -90 406 -20
+house 379 20 431 85
+house 277 -63 321 -23
+house 259 20 307 79
+house -385 21 -349 58
+house 181 91 217 152
+house 94 -245 144 -191
+house 351 -144 408 -103
+house 86 103 162 154
+house 377 96 438 155
+house -284 104 -234 138
+house 87 -116 138 -82
+house 230 -214 296 -159
+house 101 -320 143 -259
+house 17 -299 74 -242

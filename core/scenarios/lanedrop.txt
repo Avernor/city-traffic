@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge
-budget 900000 550000 350000
+budget 600000 350000 200000
 
 node west -560 0
 node a -300 0
@@ -32,27 +32,27 @@ demand west s 92
 demand s east 92
 demand east s 92
 
-block 337 140 395 226
-block -269 -210 -171 -156
-block 277 -163 368 -89
-block -501 187 -445 268
-block 393 -108 480 -52
-block -504 62 -453 113
-block 431 181 515 231
-block 10 -157 106 -106
+house 337 140 395 226
+house -269 -210 -171 -156
+house 277 -163 368 -89
+house -501 187 -445 268
+house 393 -108 480 -52
+house -504 62 -453 113
+house 431 181 515 231
+house 10 -157 106 -106
 
 # More houses, which only fill the town.
-block -225 17 -190 63
-block 107 139 158 202
-block -128 -240 -85 -179
-block 115 276 163 321
-block 11 166 89 227
-block 33 -243 71 -205
-block 272 235 318 270
-block -43 -209 16 -168
+house -225 17 -190 63
+house 107 139 158 202
+house -128 -240 -85 -179
+house 115 276 163 321
+house 11 166 89 227
+house 33 -243 71 -205
+house 272 235 318 270
+house -43 -209 16 -168
 block 32 -87 91 -44
-block -256 92 -209 146
-block -43 -276 -1 -237
-block -96 91 -59 159
-block -275 -71 -213 -24
-block -159 -155 -105 -91
+house -256 92 -209 146
+house -43 -276 -1 -237
+house -96 91 -59 159
+house -275 -71 -213 -24
+house -159 -155 -105 -91

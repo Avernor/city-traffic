@@ -1,4 +1,3 @@
 # $125k, 41%
 lanes 0 115 two-way 2
-junction 170 -125 give-way
 junction 0 5 lights

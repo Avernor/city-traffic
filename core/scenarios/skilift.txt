@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 900000 550000 350000
+budget 1000000 600000 400000
 
 node lifts 0 -320
 node p 0 -150
@@ -44,40 +44,45 @@ demand east hut 59
 demand spa west 59
 demand west spa 59
 
-block 352 -258 410 -172
-block 77 99 143 156
-block 13 21 64 95
+block -46 -128 -6 -22
+block 6 -128 46 -22
+house 352 -258 410 -172
+house 77 99 143 156
+house 13 21 64 95
 block -428 66 -330 165
-block 308 120 386 187
-block -326 -128 -262 -41
-block 330 -120 398 -63
-block -182 90 -130 170
+house 308 120 386 187
+house -326 -128 -262 -41
+house 330 -120 398 -63
+house -182 90 -130 170
 
 # More houses, which only fill the town.
-block -404 -148 -368 -92
-block 248 64 287 98
-block -297 66 -255 124
-block 203 -133 242 -85
-block -196 -232 -120 -175
-block 136 -217 190 -170
-block 166 96 211 134
-block 78 54 138 90
-block 425 -140 466 -92
-block 255 188 299 249
-block 406 20 482 88
-block 321 206 399 257
-block -138 225 -84 276
-block 255 111 289 160
-block -285 207 -250 248
-block 431 -69 487 -21
-block -200 -312 -122 -247
-block -462 -80 -391 -23
-block 169 144 212 188
-block -94 -307 -53 -241
-block -259 -286 -214 -243
-block -369 214 -328 267
-block -469 -154 -423 -91
-block -210 186 -151 252
-block 335 17 383 76
-block -292 152 -249 198
-block -479 17 -441 67
+house 63 233 139 270
+house -404 -148 -368 -92
+house -297 66 -255 124
+house -141 -133 -104 -89
+house 166 96 211 134
+house 78 54 138 90
+house 158 216 213 259
+house 425 -140 466 -92
+house 255 188 299 249
+house -141 -64 -81 -30
+house 406 20 482 88
+house 211 -298 256 -242
+house 321 206 399 257
+house -138 225 -84 276
+house -117 17 -67 75
+house -162 17 -126 63
+house 255 111 289 160
+house -285 207 -250 248
+house 431 -69 487 -21
+house -462 -80 -391 -23
+house 194 -212 238 -167
+house -39 91 2 158
+house 169 144 212 188
+house -369 214 -328 267
+house -469 -154 -423 -91
+house -154 -208 -108 -173
+house -210 186 -151 252
+house 96 -325 140 -273
+house -292 152 -249 198
+house -479 17 -441 67

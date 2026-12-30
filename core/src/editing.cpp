@@ -118,6 +118,15 @@ bool touches(const Piece& piece, const std::vector<Vec2>& outline, double needed
   return false;
 }
 
+bool touches(const Piece& piece, const Block& b, double needed) {
+  if (std::max(piece.from.x, piece.to.x) + needed < b.x1 ||
+      std::min(piece.from.x, piece.to.x) - needed > b.x2 ||
+      std::max(piece.from.y, piece.to.y) + needed < b.y1 ||
+      std::min(piece.from.y, piece.to.y) - needed > b.y2)
+    return false;
+  return touches(piece, {{b.x1, b.y1}, {b.x2, b.y1}, {b.x2, b.y2}, {b.x1, b.y2}}, needed);
+}
+
 // The cubic curve from `from` to `to` that comes closest to a stroke, in pieces of about kPiece.
 std::vector<Vec2> smoothCurve(const std::vector<Vec2>& stroke, Vec2 from, Vec2 to) {
   constexpr int kSamples = 32;
@@ -482,14 +491,16 @@ Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool 
 }
 
 // What stands where a road should go, or an empty string.
-std::string Editor::blocked(const Network& network, int road) const {
+std::string Editor::blocked(const Network& network, int road, std::vector<Vec2>& by) const {
   const double needed = network.roads[road].halfWidth() + kRoadGap;
   const auto pieces = piecesOf(network, road);
   for (const Piece& piece : pieces) {
     if (piece.sunk && !piece.ground) continue;
     for (const Block& b : blocks_)
-      if (touches(piece, {{b.x1, b.y1}, {b.x2, b.y1}, {b.x2, b.y2}, {b.x1, b.y2}}, needed))
+      if (!b.forSale && touches(piece, b, needed)) {
+        by = {{b.x1, b.y1}, {b.x2, b.y1}, {b.x2, b.y2}, {b.x1, b.y2}};
         return "a building is in the way";
+      }
   }
   for (const auto& water : waters_) {
     if (network.roads[road].height != Height::kGround) {
@@ -498,7 +509,10 @@ std::string Editor::blocked(const Network& network, int road) const {
       continue;
     }
     for (const Piece& piece : pieces)
-      if (touches(piece, water, needed)) return "water is in the way, so a bridge is needed";
+      if (touches(piece, water, needed)) {
+        by = water;
+        return "water is in the way, so a bridge is needed";
+      }
   }
   return "";
 }
@@ -510,7 +524,7 @@ Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) co
   auto check = [&](const Network& network, const std::vector<int>& roads) {
     const int count = static_cast<int>(network.roads.size());
     for (int r : roads) {
-      plan.problem = blocked(network, r);
+      plan.problem = blocked(network, r, plan.obstacle);
       if (!plan.problem.empty()) return false;
       for (int other = 0; other < count; other++) {
         if (other == r || !tooClose(network, r, other)) continue;
@@ -537,7 +551,8 @@ Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) co
   if (!check(built, rings)) return plan;
   plan.problem = withoutName(built.build());
   if (!plan.problem.empty()) return plan;
-  plan.cost = costOf(design);
+  plan.bought = boughtFor(design, built);
+  plan.cost = costOf(design, plan.bought.size());
   plan.design = std::move(design);
   plan.built = std::move(built);
   return plan;
@@ -591,8 +606,28 @@ void Editor::tidy(Design& design) const {
   }
 }
 
-double Editor::costOf(const Design& design) const {
-  double cost = 0;
+// The houses in the way of all roads that are new or wider than they were.
+std::vector<int> Editor::boughtFor(const Design& design, const Network& built) const {
+  std::vector<int> out;
+  if (std::none_of(blocks_.begin(), blocks_.end(), [](const Block& b) { return b.forSale; })) return out;
+  std::vector<bool> gone(blocks_.size(), false);
+  for (size_t r = 0; r < built.roads.size(); r++) {
+    const int origin = r < design.origin.size() ? design.origin[r] : -1;
+    if (origin >= 0 && built.roads[r].allLanes() <= original_.roads[origin].allLanes()) continue;
+    const double needed = built.roads[r].halfWidth() + kRoadGap;
+    for (const Piece& piece : piecesOf(built, static_cast<int>(r))) {
+      if (piece.sunk && !piece.ground) continue;
+      for (size_t b = 0; b < blocks_.size(); b++)
+        if (blocks_[b].forSale && !gone[b] && touches(piece, blocks_[b], needed)) gone[b] = true;
+    }
+  }
+  for (size_t b = 0; b < gone.size(); b++)
+    if (gone[b]) out.push_back(static_cast<int>(b));
+  return out;
+}
+
+double Editor::costOf(const Design& design, size_t houses) const {
+  double cost = kHouseCost * static_cast<double>(houses);
   std::vector<double> gone;
   for (size_t r = 0; r < original_.roads.size(); r++)
     gone.push_back(measure(centreLine(original_, static_cast<int>(r))));
@@ -669,6 +704,7 @@ uint64_t Editor::fingerprint() const {
   for (const Block& b : blocks_) {
     point({b.x1, b.y1});
     point({b.x2, b.y2});
+    add(b.forSale);
   }
   for (const auto& water : waters_)
     for (Vec2 p : water) point(p);

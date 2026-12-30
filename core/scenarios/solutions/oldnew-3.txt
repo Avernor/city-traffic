@@ -1,6 +1,0 @@
-# $870k, 36%
-lanes -80 130 two-way 2
-lanes -440 130 two-way 2
-lanes -253 -130 two-way 2
-lanes 150 -44 one-way 4 east
-lanes 150 -75 two-way 2

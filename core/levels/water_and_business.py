@@ -60,7 +60,7 @@ l.n(stadium=(0, 0), a=(0, -170), b=(170, 0), nw=(-400, -170), ne=(400, -170), se
 l.r('stadium', 'a').path('nw a c ne').r('c', 'd').path('sw e d se').r('e', 's')
 del l.nodes['b']
 l.d('stadium', 'nw', 190, 20).d('stadium', 'ne', 190, 20).d('stadium', 'se', 170, 20).d('stadium', 's', 120, 20).d('stadium', 'sw', 120, 20).d('nw', 'ne', 100).d('sw', 'se', 100)
-l.block(-140, -110, -40, 110).houses(8)
+l.block(-140, -110, -40, 110).tight('stadium', 'a', depth=30, end=22).houses(8)
 
 l = L('shift', 'Change of shift', 'industry', 'The early shift goes home, the late shift arrives, and both want the same gate.', O, target=42, most=1500000)
 l.n(works=(0, -300), gate=(0, -120), steel=(-240, -300), glass=(240, -300), w=(-240, -120), e=(240, -120), west=(-460, 100), east=(460, 100), a=(-240, 100), b=(0, 100), c=(240, 100), south=(0, 340))
@@ -81,7 +81,7 @@ l.d('west', 'east', 230).d('n', 's', 110).d('n2', 's2', 110).d('n', 'east', 50).
 del l.nodes['clinic']; l.nodes['clinic'] = (0, 0)
 l.block(-90, 20, 90, 120).houses(8)
 
-l = L('school', 'The school run', 'estate', 'Parents drop the children, turn around and go back the way they came.', O, target=42, most=1300000)
+l = L('school', 'The school run', 'estate', 'Parents drop the children, turn around and go back the way they came.', '=lanes lights build demolish one-way', target=42, most=1300000)
 l.n(school=(0, -230), a=(0, -60), b=(0, 120), west=(-440, 120), east=(440, 120), south=(0, 360), l1=(-220, -60), l2=(-220, 120), r1=(220, -60), r2=(220, 120), home=(-440, -60), park=(440, -60))
 l.r('school', 'a').r('a', 'b').path('west l2 b r2 east').r('b', 'south').r('home', 'l1').r('l1', 'l2').r('park', 'r1').r('r1', 'r2')
 l.d('west', 'school', 150).d('east', 'school', 150).d('south', 'school', 110).d('home', 'school', 60).d('park', 'school', 60).d('west', 'east', 110).houses(9)
@@ -114,22 +114,25 @@ for i in (0, 2, 4, 5): l.r('r%d' % i, 'c')
 l.lights('c')
 l.d('g5', 'g0', 130).d('g5', 'g4', 130).d('g5', 'g2', 90).d('g0', 'g3', 80).d('g1', 'g4', 80).d('g4', 'g0', 80).d('g3', 'g5', 80).houses(9)
 
-l = L('airport', 'Final call', 'airport', 'Runways on both sides, one road in the middle, and the plane leaves in twenty minutes.', '=lanes lights tunnel build demolish signs roundabout', target=42, most=3500000)
+l = L('airport', 'Final call', 'airport', 'Runways on both sides, one road in the middle, and the plane leaves in twenty minutes.', '=lanes lights tunnel build demolish one-way', target=42, most=3500000)
 l.n(terminal=(0, -250), a=(0, -60), cargo=(-260, -60), hotel=(260, -60), city=(0, 380), m=(0, 200), west=(-480, 200), east=(480, 200))
 l.path('terminal a m city').path('cargo a hotel').path('west m east')
 l.block(-420, 0, -30, 130).block(30, 0, 420, 130)
 l.d('city', 'terminal', 210).d('west', 'terminal', 140).d('east', 'terminal', 140).d('city', 'cargo', 60).d('east', 'hotel', 60).d('west', 'cargo', 60).d('west', 'east', 160).houses(6)
 
-l = L('pass', 'The mountain pass', 'snow', 'The road crawls up, over and down again. And the lake road joins right where it starts to climb.', '=build demolish lanes tunnel bridge', target=35, most=4000000)
-l.n(valley=(-520, 120), a=(-300, 120), b=(300, 120), plain=(520, 120), hut=(0, -260), lake=(-300, 360), ski=(300, 360))
-l.r('valley', 'a').r('b', 'plain').r('a', 'hut', 1, 30, via=((-280, -60), (-160, -200))).r('hut', 'b', 1, 30, via=((160, -200), (280, -60))).r('lake', 'a').r('ski', 'b')
-for x, y in ((-210, 20), (-120, -60), (-30, -140), (60, -60), (140, 20), (-120, 60), (-30, 0), (60, 60), (-210, 110), (140, 110), (-30, 130)): l.block(x, y, x+70, y+62)
+l = L('pass', 'The mountain pass', 'snow', 'The road crawls up, over and down again. A tunnel would be shorter, but it is not cheap.', '=build demolish lanes tunnel bridge', target=40, most=4500000)
+l.n(valley=(-440, 120), a=(-200, 120), b=(200, 120), plain=(440, 120), hut=(0, -260), lake=(-200, 360), ski=(200, 360))
+l.r('valley', 'a').r('b', 'plain').r('a', 'hut', 1, 30, via=((-190, -60), (-110, -200))).r('hut', 'b', 1, 30, via=((110, -200), (190, -60))).r('lake', 'a').r('ski', 'b')
+for x, y in ((-160, -40), (-75, -120), (10, -120), (95, -40), (-160, 40), (-75, -40), (10, -40), (95, 40), (-75, 40), (10, 40), (-120, 120), (-35, 120), (50, 120)): l.block(x, y, x+66, y+62)
+l.ideas = ['build two-way 1 tunnel -200 120 200 120\n', 'build two-way 1 tunnel -200 120 200 120\nlanes -300 120 two-way 2\nlanes 300 120 two-way 2\n', 'build two-way 2 tunnel -200 120 200 120\n']
 l.d('valley', 'plain', 420).d('lake', 'plain', 170).d('ski', 'valley', 170).d('lake', 'ski', 60).houses(4)
-l.start = 70; l.scales = [1.25]
+l.start = 70; l.scales = [1.0, 1.1, 1.2, 1.3]; l.patience = 2
 
-l = L('ribbon', 'Ribbon town', 'desert', 'One endless road, ten little side roads, and everybody turns off somewhere.', O, target=48, most=3000000); l.big = True; l.patience = 2; l.start = 78; l.scales = [1.41, 1.45, 1.49]
+l = L('ribbon', 'Ribbon town', 'desert', 'One endless road, ten little side roads, and everybody turns off somewhere.', O, target=48, most=3000000); l.big = True; l.patience = 2; l.start = 78; l.scales = [1.3, 1.36, 1.41]; l.ideas = ['build two-way 1 -400 100 -80 100 240 100\n', 'build two-way 1 -400 100 -80 100 240 100\nbuild two-way 1 -240 -100 80 -100 400 -100\n']
 l.n(west=(-560, 0), east=(560, 0)); N = []
 for i, x in enumerate(range(-400, 401, 160)):
     l.n(**{'m%d' % i: (x, 0), 'x%d' % i: (x, -230 if i % 2 else 230)}).r('m%d' % i, 'x%d' % i); N.append('m%d' % i)
 l.path('west '+' '.join(N)+' east')
-l.d('west', 'east', 270).d('x0', 'x3', 70).d('x1', 'x4', 70).d('x2', 'x5', 70).d('x0', 'east', 50).d('x5', 'west', 50).d('x1', 'x5', 50).d('x2', 'west', 40).houses(9)
+l.d('west', 'east', 270).d('x0', 'x3', 70).d('x1', 'x4', 70).d('x2', 'x5', 70).d('x0', 'east', 50).d('x5', 'west', 50).d('x1', 'x5', 50).d('x2', 'west', 40)
+for a, b in (('m1', 'm2'), ('m2', 'm3'), ('m3', 'm4')): l.tight(a, b, depth=40, end=20)
+l.houses(9)

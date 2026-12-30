@@ -9,7 +9,7 @@ def ring(l, p, n, r, turn=0, cx=0, cy=0, flat=1.0):
     return l
 
 # ---- Seasons
-l = L('shortcut', 'The clever short cut', 'autumn', 'A lane behind the vineyard saves everybody a minute. It also brings everybody to the same two narrow ends.', '=demolish lanes lights signs', target=40, most=700000); l.scales = [0.83]; l.start = 66; l.patience = 2
+l = L('shortcut', 'The clever short cut', 'autumn', 'A lane behind the vineyard brings everybody to the same two narrow ends. The farmer wants it closed, but then where would they all go?', '=demolish lanes lights signs', target=40, most=700000); l.scales = [0.83]; l.start = 66; l.patience = 2
 l.n(west=(-480, 0), a=(-280, 0), up=(0, -200), low=(0, 200), b=(280, 0), east=(480, 0), farm=(0, -400), cellar=(0, 400))
 l.r('west', 'a').r('a', 'up', 1, 40).r('up', 'b', 1, 70, via=((200, -170),)).r('a', 'low', 1, 70, via=((-200, 170),)).r('low', 'b', 1, 40).r('up', 'low', 1, 60).r('b', 'east').r('farm', 'up').r('cellar', 'low')
 l.d('west', 'east', 1200, 500).d('farm', 'east', 200, 120).d('cellar', 'west', 200, 120).houses(8)
@@ -28,7 +28,7 @@ l.d('nw', 'se', 340).d('sw', 'ne', 340).d('nw', 'ne', 50).d('sw', 'se', 50).hous
 l = L('skilift', 'First snow', 'snow', 'The whole town wants to go up to the lifts, and there is one place to turn off.', O, target=42, most=1500000)
 l.n(lifts=(0, -320), p=(0, -150), t=(0, 0), west=(-460, 0), east=(460, 0), w=(-230, 0), e=(230, 0), inn=(-230, 260), farm=(230, 260), hut=(-250, -150), spa=(250, -150))
 l.path('west w t e east').path('lifts p t').path('hut p spa', speed=30).r('inn', 'w').r('farm', 'e')
-l.d('west', 'lifts', 170, 60).d('east', 'lifts', 170, 60).d('inn', 'lifts', 70, 30).d('farm', 'lifts', 70, 30).d('west', 'east', 150).d('hut', 'east', 40).d('spa', 'west', 40).houses(8)
+l.d('west', 'lifts', 170, 60).d('east', 'lifts', 170, 60).d('inn', 'lifts', 70, 30).d('farm', 'lifts', 70, 30).d('west', 'east', 150).d('hut', 'east', 40).d('spa', 'west', 40).tight('p', 't', depth=40, end=22).houses(8)
 
 l = L('frozen', 'The frozen lake', 'snow', 'The road around the lake is the only one. In winter nobody dares to cross the ice.', '=build demolish lanes lights bridge', target=40, most=3500000)
 ring(l, 'k', 6, 250, 0, flat=0.75); ring(l, 'g', 6, 450, 0, flat=0.8)
@@ -44,18 +44,19 @@ l.d('g0', 'g2', 120).d('g1', 'g3', 120).d('g2', 'g4', 120).d('g3', 'g0', 120).d(
 l = L('border', 'The border', 'desert', 'Four lanes arrive at a border post with one. Everybody waits, and the side roads wait longest.', '=build demolish lanes one-way', target=40, most=2500000)
 l.n(west=(-520, 0), a=(-160, 0), post=(0, 0), b=(160, 0), east=(520, 0), n=(-160, -300), s=(160, 300), cafe=(-160, 300), shop=(160, -300))
 l.r('west', 'a', 2, 80).r('a', 'post', 1, 20).r('post', 'b', 1, 20).r('b', 'east', 2, 80).r('n', 'a').r('cafe', 'a').r('shop', 'b').r('s', 'b')
-l.block(-60, 12, 60, 60).block(-60, -60, 60, -12)
+l.block(-60, 5, 60, 60).block(-60, -60, 60, -5)
+l.patience = 2; l.ideas = ['build two-way 1 -300 0 -200 100 0 130 200 100 300 0\n', 'build two-way 2 -300 0 -200 100 0 130 200 100 300 0\n', 'build one-way 2 -300 0 -200 100 0 130 200 100 300 0\nlanes -30 0 one-way 2 west\n']
 l.d('west', 'east', 420, 380).d('n', 's', 70).d('cafe', 'shop', 70).houses(8)
 
 # ---- Harbour and night
 l = L('nightshift', 'Night at the docks', 'night', 'The container cranes never sleep. Neither do the drivers in the queue below them.', O+' bridge', target=42, most=2200000)
 l.water((-600, 160), (600, 160), (600, 420), (-600, 420))
-l.n(west=(-500, 0), a=(-300, 0), b=(-100, 0), c=(100, 0), d=(300, 0), east=(500, 0), q1=(-300, 120), q2=(-100, 120), q3=(100, 120), q4=(300, 120), n1=(-100, -300), n2=(100, -300), dockw=(-480, 120), docke=(480, 120))
-l.path('west a b c d east').path('dockw q1 q2 q3 q4 docke', speed=30).r('a', 'q1').r('d', 'q4').r('n1', 'b').r('n2', 'c').lights('b', 'c')
-l.d('dockw', 'n2', 130).d('docke', 'n1', 130).d('west', 'east', 190).d('dockw', 'docke', 70).d('west', 'n1', 60).d('east', 'n2', 60).d('n1', 'east', 50).d('n2', 'west', 50).houses(9)
+l.n(west=(-500, 0), a=(-300, 0), b=(-100, 0), c=(100, 0), d=(300, 0), east=(500, 0), q1=(-300, 120), q2=(-100, 120), q3=(100, 120), q4=(300, 120), n1=(-100, -300), n2=(100, -300), docks=(-480, 120), wharf=(480, 120))
+l.path('west a b c d east').path('docks q1 q2 q3 q4 wharf', speed=30).r('a', 'q1').r('d', 'q4').r('n1', 'b').r('n2', 'c').lights('b', 'c')
+l.d('docks', 'n2', 130).d('wharf', 'n1', 130).d('west', 'east', 190).d('docks', 'wharf', 70).d('west', 'n1', 60).d('east', 'n2', 60).d('n1', 'east', 50).d('n2', 'west', 50).houses(9)
 l.scales = [1.25, 1.3]; l.start = 76; l.patience = 2
 
-l = L('neon', 'Neon street', 'night', 'Bars on both sides, taxis in both directions, and no room for another street.', '=one-way signs lights lanes demolish roundabout', target=42, most=1000000); l.patience = 3; l.start = 80; l.scales = [1.47, 1.48, 1.495]; l.ideas = [''.join('lanes %d %d one-way 2 %s\n' % (x, y, w) for x in (-120, 120) for y, w in ((-70, a), (70, b)))+e for a, b in (('west', 'east'), ('east', 'west')) for e in ('', 'junction 0 -70 no-left\n')]
+l = L('neon', 'Neon street', 'night', 'Bars on both sides, taxis in both directions, and no room for another street.', '=one-way signs lights lanes demolish', target=39, most=1000000); l.patience = 3; l.start = 80; l.scales = [1.45, 1.47, 1.48, 1.495]; l.ideas = [''.join('lanes %d %d one-way 2 %s\n' % (x, y, w) for x in (-120, 120) for y, w in ((-70, a), (70, b)))+e for a, b in (('west', 'east'), ('east', 'west')) for e in ('', 'junction 0 -70 no-left\n')]
 l.grid('n', (-240, 0, 240), (-70, 70), speed=30).n(west=(-460, -70), east=(460, -70), port=(-460, 70), opera=(460, 70), club=(0, -330), casino=(0, 330))
 l.r('west', 'n00').r('n20', 'east').r('port', 'n01').r('n21', 'opera').r('club', 'n10').r('casino', 'n11')
 l.d('west', 'east', 230).d('port', 'opera', 230).d('club', 'casino', 90).d('west', 'opera', 50).d('port', 'east', 50).d('club', 'port', 50).d('casino', 'east', 50)
@@ -69,10 +70,11 @@ for i, x in enumerate(xs): l.n(**{'p%d' % i: (x, 0), 'h%d' % i: (x, -170)}).r('p
 l.path('west p0 p1 p2 p3 east').path('h0 h1', speed=30).path('h2 h3', speed=30).n(hill=(-110, -400), station=(110, -400)).r('hill', 'h1').r('station', 'h2')
 l.d('west', 'east', 320).d('hill', 'station', 140).d('hill', 'east', 80).d('station', 'west', 80).d('west', 'hill', 40).houses(8)
 
-l = L('container', 'Two gates, one queue', 'industry', 'The lorries go in through one gate and out through the other, and meet themselves halfway.', '=lanes one-way lights signs demolish', target=42, most=800000)
-l.n(w=(-250, -80), e=(250, -80), sw=(-250, 80), se=(250, 80), m=(0, -80), s=(0, 80), gatein=(-250, -340), gateout=(250, 340), west=(-500, -80), east=(500, -80), yard=(-500, 80), port=(500, 80))
-l.path('w m e se s sw w', speed=40).r('m', 's', speed=40).r('gatein', 'w').r('gateout', 'se').r('west', 'w').r('east', 'e').r('yard', 'sw').r('port', 'se')
-l.d('west', 'port', 170).d('yard', 'east', 170).d('gatein', 'gateout', 170).d('gatein', 'yard', 50).d('east', 'gateout', 50).tight('w', 'm').tight('m', 'e').tight('sw', 's').tight('s', 'se').houses(5, gap=5)
+l = L('container', 'Two gates, one queue', 'industry', 'The lorries go in through one gate and out through the other, and meet themselves halfway.', '=lanes one-way lights demolish build', target=42, most=1500000)
+l.n(w=(-250, -80), e=(250, -80), sw=(-250, 80), se=(250, 80), m=(0, -80), s=(0, 80), gate=(-250, -340), depot=(250, 340), west=(-500, -80), east=(500, -80), yard=(-500, 80), port=(500, 80))
+l.path('w m e se s sw w', speed=40).r('m', 's', speed=40).r('gate', 'w').r('depot', 'se').r('west', 'w').r('east', 'e').r('yard', 'sw').r('port', 'se')
+l.d('west', 'port', 170).d('yard', 'east', 170).d('gate', 'depot', 170).d('gate', 'yard', 50).d('east', 'depot', 50).tight('w', 'm').tight('m', 'e').tight('sw', 's').tight('s', 'se').houses(5, gap=5)
+l.scales = [1.4, 1.5, 1.56, 1.65]
 
 # ---- Fast roads
 l = L('clover', 'Half a clover leaf', 'motorway', 'Two fast roads cross on two levels, and a single ramp joins them. Whoever wants to turn has to take it.', O+' bridge', target=42, most=3000000)
@@ -108,15 +110,16 @@ l = L('downtown', 'Downtown', 'centre', 'Sixteen crossings, and all sixteen are 
 city(l, (-300, -100, 100, 300), (-300, -100, 100, 300), speed=50)
 l.lights('n11', 'n21', 'n12', 'n22'); l.patience = 4; l.big = True; l.start = 80; l.scales = [1.7, 1.8, 1.9]
 for a, b, v in (('w1', 'e1', 180), ('w2', 'e2', 180), ('t1', 'u1', 160), ('t2', 'u2', 160), ('w0', 'u3', 60), ('t0', 'e3', 60), ('t3', 'w3', 60), ('e0', 'u0', 60), ('w1', 'u2', 60), ('t2', 'e2', 60)): l.d(a, b, v)
+for a, b in (('n01', 'n11'), ('n11', 'n21'), ('n21', 'n31'), ('n21', 'n22'), ('n22', 'n23')): l.tight(a, b, depth=40, end=26)
 l.houses(20, gap=14, size=(60, 90))
 
 l = L('boulevard', 'The grand boulevard', 'centre', 'Four lanes, five traffic lights, and red at every single one.', O, target=44, most=2200000)
 l.n(west=(-620, 0), east=(620, 0)); N = []
 for i, x in enumerate((-400, -200, 0, 200, 400)): l.n(**{'b%d' % i: (x, 0), 't%d' % i: (x, -270), 'u%d' % i: (x, 270)}).r('t%d' % i, 'b%d' % i).r('b%d' % i, 'u%d' % i).lights('b%d' % i); N.append('b%d' % i)
-l.patience = 4; l.start = 74; l.scales = [0.7, 0.85, 1.0]; l.ideas = [''.join('junction %d 0 %s\n' % (x, c) for x, c in zip((-400, -200, 0, 200, 400), k)) for k in (['give-way']*5, ['give-way', 'lights longer 1 0', 'give-way', 'lights longer 1 0', 'give-way'], ['give-way', 'roundabout', 'give-way', 'roundabout', 'give-way'], ['give-way', 'lights', 'give-way', 'roundabout', 'give-way'])]
+l.patience = 4; l.start = 74; l.scales = [1.12, 1.2]; l.ideas = [''.join('junction %d 0 %s\n' % (x, c) for x, c in zip((-400, -200, 0, 200, 400), k)) for k in (['give-way']*5, ['give-way', 'lights longer 1 0', 'give-way', 'lights longer 1 0', 'give-way'], ['give-way', 'roundabout', 'give-way', 'roundabout', 'give-way'], ['give-way', 'lights', 'give-way', 'roundabout', 'give-way'])]
 l.path('west '+' '.join(N)+' east', 2)
 l.d('west', 'east', 620, 620)
-for i, v in enumerate((50, 230, 60, 250, 70)): l.d('t%d' % i, 'u%d' % i, v)
+for i, v in enumerate((130, 230, 140, 250, 150)): l.d('t%d' % i, 'u%d' % i, v)
 l.d('t0', 'east', 50).d('u4', 'west', 50).d('t2', 'west', 50).d('u2', 'east', 50).houses(12)
 
 l = L('citadel', 'Inside the walls', 'oldtown', 'Four gates in a wall that has stood for eight hundred years. All roads lead through the middle.', '=build demolish lanes one-way lights signs roundabout', target=42, most=2200000)
@@ -147,10 +150,13 @@ for i in range(8):
 l.lights('i0', 'i2', 'i4', 'i6'); l.patience = 5; l.big = True; l.start = 74; l.scales = [0.9, 1.0, 1.1]; l.ideas = ['build two-way 2 %d %d %d %d\n' % (*l.nodes['o5'], *l.nodes['o6'])]
 for i in range(4): l.d('g%d' % i, 'g%d' % (i+4), 150)
 for i in range(8): l.d('g%d' % i, 'g%d' % ((i+3) % 8), 45, 45)
+for k in (0, 2, 4, 6): l.tight('o%d' % k, 'i%d' % k, depth=40, end=50)
 l.block(-90, -90, 90, 90).houses(16)
 
 l = L('games', 'Opening ceremony', 'centre', 'Tonight the whole world is watching, and the whole world is stuck in front of the arena.', O+' bridge tunnel', target=45, most=6000000)
 city(l, (-360, -120, 120, 360), (-200, 0, 200), speed=50, skip='n10-n20 n11-n21')
 l.patience = 4; l.big = True; l.start = 75; l.scales = [1.4, 1.5, 1.6]; l.n(arena=(0, 90), plaza=(0, 0)).r('arena', 'plaza', 2, 30).r('plaza', 'n11', 1, 30).r('plaza', 'n21', 1, 30).block(-80, 40, -16, 150).block(16, 40, 80, 150).lights('n11', 'n21')
 for g, v in (('w1', 130), ('e1', 130), ('t0', 80), ('t3', 80), ('u0', 80), ('u3', 80), ('t1', 60), ('u2', 60)): l.d(g, 'arena', v, 30)
-l.d('w0', 'e0', 120).d('w2', 'e2', 130).d('t1', 'u1', 90).d('t2', 'u2', 90).d('w0', 'u3', 50).d('w2', 't3', 50).houses(16)
+l.d('w0', 'e0', 120).d('w2', 'e2', 130).d('t1', 'u1', 90).d('t2', 'u2', 90).d('w0', 'u3', 50).d('w2', 't3', 50)
+for a, b in (('n00', 'n10'), ('n20', 'n30'), ('n12', 'n22')): l.tight(a, b, depth=40, end=26)
+l.houses(16)

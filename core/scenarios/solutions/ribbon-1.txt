@@ -1,14 +1,5 @@
-# $1250k, 16%
-lanes -400 115 two-way 2
+# $1165k, 41%
 lanes -240 -115 two-way 2
-lanes -80 115 two-way 2
-lanes 80 -115 two-way 2
-lanes 240 115 two-way 2
-lanes 400 -115 two-way 2
-lanes -480 0 two-way 2
-lanes -320 0 two-way 2
-lanes -160 0 two-way 2
-lanes 0 0 two-way 2
-lanes 160 0 two-way 2
-lanes 320 0 two-way 2
-lanes 480 0 two-way 2
+build two-way 2 -240 -100 89 -101 395 -98
+demolish 80 -56
+lanes 335 0 one-way 2 north

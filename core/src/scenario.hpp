@@ -19,9 +19,10 @@ struct Route {
   int from = 0, to = 0;
 };
 
-// A building, which no new or wider road may touch. x1 < x2 and y1 < y2.
+// A building, which no new or wider road may touch, unless it is for sale. x1 < x2 and y1 < y2.
 struct Block {
   double x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+  bool forSale = false;
 };
 
 struct Scenario {

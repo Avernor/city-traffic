@@ -39,12 +39,18 @@ l.roads = [(m.get(a, a), m.get(b, b), *r) for a, b, *r in l.roads]; l.demand = [
 
 # ---- Old streets
 O = 'one-way roundabout signs'
+l = L('morning', 'Everyone to work', 'village', 'In the morning the whole village drives east, on one lane. The other lane is nearly empty, and so is the back road.', '=lanes one-way lights demolish', target=40, most=600000)
+l.n(village=(-430, 0), works=(430, 0), a=(-200, 0), b=(200, 0), farm=(0, -360), m=(0, -150))
+l.r('village', 'a', 2).r('b', 'works', 2).r('a', 'b', 1, 40).r('a', 'm', 1, 40, via=((-190, -80), (-140, -140))).r('m', 'b', 1, 40, via=((140, -140), (190, -80))).r('farm', 'm')
+l.d('village', 'works', 1100, 200).d('farm', 'works', 60, 30).tight('a', 'b', depth=36, end=30).houses(5); l.scales = [1.75, 1.9, 2.05, 2.2]; l.ideas = ['lanes 0 0 one-way 2 east\n']
+
 l = L('wrongway', 'Wrong way round', 'oldtown', 'Both one-way streets lead east. Whoever wants to go west has to take the back lane.', '=demolish lanes lights one-way signs', target=38, most=900000); l.start = 70; l.scales = [1.35, 1.45, 1.55]; l.patience = 2
-l.n(west=(-440, 0), east=(440, 0), a=(-240, 0), b=(240, 0), n1=(-120, -110), n2=(120, -110), s1=(-120, 110), s2=(120, 110), abbey=(120, -330), docks=(-120, 330))
-l.r('west', 'a', 2).r('b', 'east', 2).r('a', 'n1', 2, one=True).r('n1', 'n2', 2, one=True).r('n2', 'b', 2, one=True).r('a', 'b', 1, 30)
-l.r('a', 's1', 2, one=True).r('s1', 's2', 2, one=True).r('s2', 'b', 2, one=True).r('abbey', 'n2').r('docks', 's1')
+l.n(west=(-440, 0), east=(440, 0), a=(-240, 0), b=(240, 0), n=(120, -110), s=(-120, 110), abbey=(120, -330), docks=(-120, 330))
+l.r('west', 'a', 2).r('b', 'east', 2).r('a', 'n', 2, one=True, via=((-120, -110),)).r('n', 'b', 2, one=True).r('a', 'b', 1, 30)
+l.r('a', 's', 2, one=True).r('s', 'b', 2, one=True, via=((120, 110),)).r('abbey', 'n').r('docks', 's')
 l.d('west', 'east', 380, 980).d('abbey', 'east', 50, 60).d('docks', 'east', 50, 60)
-l.tight('n1', 'n2').tight('s1', 's2').tight('a', 'b', depth=30, end=60).houses(8, gap=3)
+for y in (-110, 110): l.block(-95, y-55, 95, y-11).block(-95, y+11, 95, y+45)
+l.tight('a', 'b', depth=30, end=60).houses(8, gap=3)
 
 l = L('noleft', 'Everyone turns left', 'junction', 'One driver waits to turn left, and twenty wait behind.', '=demolish lanes lights signs build', target=42, most=900000)
 l.n(west=(-400, 0), east=(400, 0), north=(0, -330), south=(0, 330), c=(0, 0), ne=(170, -170), t1=(170, 0), t2=(0, -170)).lights('c')
@@ -63,11 +69,12 @@ l.r('palace', 'c', 2).r('c', 'garden', 2).path('market d c e bridge').r('tower',
 l.d('market', 'bridge', 560, 560).d('palace', 'garden', 330).d('tower', 'market', 40).d('gate', 'bridge', 40).d('tower', 'gate', 20)
 l.tight('market', 'd', end=30).tight('d', 'c', end=22).tight('c', 'e', end=22).tight('e', 'bridge', end=30).houses(5, gap=5)
 
-l = L('square', 'Cathedral square', 'oldtown', 'Four streets, four corners, and a cathedral that nobody will move.', O+' ', target=42, most=1200000)
+l = L('square', 'Cathedral square', 'oldtown', 'Four streets, four corners, and a cathedral that nobody will move. What if everyone drove round it the same way?', '=one-way lights lanes', target=42, most=700000)
 l.n(a=(-90, -90), b=(90, -90), c=(90, 90), d=(-90, 90), north=(-90, -360), east=(400, -90), south=(90, 360), west=(-400, 90))
 l.path('a b c d a', speed=40).r('north', 'a').r('east', 'b').r('south', 'c').r('west', 'd')
 l.d('north', 'south', 220).d('east', 'west', 220).d('north', 'west', 80).d('south', 'east', 80).d('north', 'east', 80).d('south', 'west', 80)
-l.block(-80, -80, 80, 80).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
+l.block(-83, -83, 83, 83).block(-60, -150, 60, -97).block(-60, 97, 60, 150).block(-150, -60, -97, 60).block(97, -60, 150, 60).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
+l.scales = [1.2, 1.3, 1.4, 1.5]; l.ideas = [''.join('lanes %d %d one-way 2 %s\n' % t for t in ((-90, 0, 'south'), (90, 0, 'north'), (0, 90, 'east'), (0, -90, 'west')))]
 
 l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. There is no room for a new road, only for new rules.', '=lanes lights one-way signs demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2
 xs = (-170, 0, 170); g = lambda i, j: 'n%d%d' % (i, j)

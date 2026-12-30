@@ -1,4 +1,3 @@
-# $234k, 47%
-junction 0 70 give-way no-left
-lanes -220 -70 two-way 2
-demolish 0 70
+# $24k, 42%
+lanes 0 -70 one-way 2 south
+junction -8 70 give-way no-left
