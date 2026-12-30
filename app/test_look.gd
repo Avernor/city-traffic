@@ -293,8 +293,10 @@ func edges() -> void:
 	for zoom: float in [1.6, 4.0]:
 		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			map.place(zoom, way * 1e5)
-			check("a map that is thrown stops at its edge", map.land.grow(1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
+			check("a map that is thrown stops at its edge", map.land.grow(MapView.CLOUDS + 1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
 	app.tools.choose("build")
+	app.tools.press(map.land.position - Vector2(90, -100))
+	check("nor starts there", map.land.has_point(app.tools.stroke[0]))
 	app.tools.press(map.land.end - Vector2(200, 60))
 	app.tools.aim(map.land.end + Vector2(900, -60))
 	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))

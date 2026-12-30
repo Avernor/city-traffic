@@ -225,6 +225,8 @@ func press(at: Vector2) -> void:
 
 func aim(at: Vector2) -> void:
 	draw_to(at)
+	for i in stroke.size(): # nothing is built beyond the land
+		stroke[i] = stroke[i].clamp(map.land.position + Vector2(RIM, RIM), map.land.end - Vector2(RIM, RIM))
 	reached = reach()
 	propose(plan_road())
 
@@ -357,7 +359,6 @@ func make(choice: Dictionary) -> void:
 
 # Draws the stroke on, or pulls at one of its handles.
 func draw_to(at: Vector2) -> void:
-	at = at.clamp(map.land.position + Vector2(RIM, RIM), map.land.end - Vector2(RIM, RIM))
 	if held < 0:
 		var gap := SPACING / map.world.scale.x
 		stroke[-1] = at

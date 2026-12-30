@@ -25,7 +25,6 @@ func _init(map: MapView, kind: String, key: String, before: float, after: float)
 	left.clip_contents = true
 	left.mouse_filter = MOUSE_FILTER_IGNORE
 	old.scenery.choose(kind, key)
-	old.set_process_input(false)
 	left.add_child(old)
 	grip.mouse_default_cursor_shape = CURSOR_HSIZE
 	grip.gui_input.connect(func(event: InputEvent) -> void:
@@ -43,7 +42,11 @@ func _init(map: MapView, kind: String, key: String, before: float, after: float)
 func start(text: String) -> void:
 	old.size = size
 	old.open(text)
+	old.set_process_input(false)
 	old.weather.hide()
+	old.light = now.light
+	old.detail = now.detail
+	old.scenery.simplify(now.detail)
 	for map: MapView in [old, now]:
 		map.core.start_test(INF)
 		for i in 30: # in parts, because that is how the drawing learns who has been waiting for long

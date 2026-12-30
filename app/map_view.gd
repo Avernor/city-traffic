@@ -26,6 +26,7 @@ const FRICTION := 5.0 # of a map that was thrown: the share of its speed it lose
 const MOST_BUBBLES := 24
 const WIDE := 2.3 # of a phone: width for each height
 const EDGE := 75.0 # metres
+const CLOUDS := 40.0 # metres beyond the land that a finger can pull into sight, because a road may lie along its edge
 const HOPE := 45.0 # seconds after a change in which happy faces are its reward. Later they would praise a jam
 const RELIEF := 1.3 # seconds a happy face is seen
 const WATCHED := 180 # frames
@@ -475,9 +476,9 @@ func wide() -> float:
 	return maxf(filling() * 1.1, 1.6)
 
 
-# The nearest middle of the screen that shows nothing beyond the land.
-func inside(middle: Vector2, zoom: float) -> Vector2:
-	var free := land.grow_individual(-size.x / 2 / zoom, -size.y / 2 / zoom, -size.x / 2 / zoom, -size.y / 2 / zoom).abs()
+# The nearest middle of the screen that shows no more than `beyond` metres outside the land.
+func inside(middle: Vector2, zoom: float, beyond := 0.0) -> Vector2:
+	var free := land.grow(beyond).grow_individual(-size.x / 2 / zoom, -size.y / 2 / zoom, -size.x / 2 / zoom, -size.y / 2 / zoom).abs()
 	return middle.clamp(free.position, free.end)
 
 
@@ -551,7 +552,7 @@ func show_at(zoom: float, origin: Vector2, beyond := false) -> void:
 	world.scale = Vector2(zoom, zoom)
 	var middle := (size / 2 - origin) / zoom
 	if not beyond:
-		middle = inside(middle, zoom)
+		middle = inside(middle, zoom, CLOUDS)
 	world.position = size / 2 - middle * zoom
 	marks.queue_redraw() # some marks keep their size on the screen
 	bubbles.queue_redraw()
