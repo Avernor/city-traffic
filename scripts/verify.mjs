@@ -28,7 +28,7 @@ if (git.status !== 0) {
 }
 const files = [...new Set(git.stdout.split("\0"))].filter((f) => f && existsSync(join(root, f)));
 
-for (const name of ["json", "agents", "links", "tasks"]) {
+for (const name of ["json", "agents", "links", "tasks", "hygiene"]) {
   const problems = checks[name](root, files);
   report(problems.length ? "FAILED" : "PASSED", name);
   for (const p of problems) console.log(`           ${p}`);
