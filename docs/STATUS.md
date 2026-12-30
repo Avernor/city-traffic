@@ -11,11 +11,12 @@ Snapshot of 2026-12-30.
 `node scripts/verify.mjs` passes on Linux. CI runs it on Linux and Windows. The nine project checks (format, lint, tests, build and so on) are UNVERIFIED because there is no code to check.
 
 ## Not verified
-- The Claude Code hooks were tested as programs, and the role agents were seen to load in a fresh session, but no signed-in session has run with both. Check this at the first session on the Product Owner's PC.
+- The Claude Code hooks were tested as programs, but not yet inside a signed-in session. Check this at the first session on the Product Owner's PC. The role agents do work, with their skills preloaded.
 - RTK on Windows.
 
 ## Known issues
 - Project cloud threads do not run this repository's Claude Code hooks. The Git hooks and CI still apply there, after `node scripts/setup.mjs`.
+- CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
 1. Start [TASK-002](tasks/TASK-002-traffic-core.md), the traffic core. Order and dependencies: [ROADMAP.md](ROADMAP.md).
