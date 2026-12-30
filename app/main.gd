@@ -268,7 +268,7 @@ func open(which: String) -> void:
 	map.locked = not budgets.is_empty()
 	if budgets:
 		show_controls(false)
-		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
+		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), Progress.best(key), restored and map.core.can_undo())
 		map.look_beside(panel.position.x + level.position.x + level.size.x)
 		untouched = Rehearsal.new(level_text(), "")
 		rehearsed = Rehearsal.new(level_text(), map.core.save()) if restored else untouched
@@ -420,7 +420,8 @@ func run_test() -> void:
 		var news := ""
 		if earned:
 			next_hint = {}
-			news = first_win() if Progress.stars(key) == 0 else ""
+			var record := Progress.best(key)
+			news = first_win() if Progress.stars(key) == 0 else "New record! %s less than before." % Tools.money(record - cost) if cost < record else ""
 			Progress.won(key, earned, cost)
 		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty(), untouched.finish().get("congestion", 0.0))
 		last_result = result.congestion

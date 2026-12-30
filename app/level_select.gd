@@ -8,6 +8,7 @@ signal closed
 const UI := preload("res://ui.gd")
 const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
+const Tools := preload("res://tools.gd")
 const Scenery := preload("res://scenery.gd")
 const Stars := preload("res://level.gd").Stars
 const TOP := 100.0 # under the heading
@@ -184,6 +185,11 @@ class Stop:
 		var ink := UI.INK if is_open else Color(UI.INK, 0.6)
 		words.draw_multiline_string_outline(UI.FONT, Vector2(6, y + 20), level.title, HORIZONTAL_ALIGNMENT_CENTER, STEP - 12, 22, 2, 9, Color(1, 1, 1, 0.85))
 		words.draw_multiline_string(UI.FONT, Vector2(6, y + 20), level.title, HORIZONTAL_ALIGNMENT_CENTER, STEP - 12, 22, 2, ink)
+		if stars and Progress.best(level.key) >= 0.0: # the record
+			y += UI.FONT.get_multiline_string_size(level.title, HORIZONTAL_ALIGNMENT_CENTER, STEP - 12, 22, 2).y
+			var record := "Record " + Tools.money(Progress.best(level.key))
+			words.draw_string_outline(UI.FONT, Vector2(6, y + 18), record, HORIZONTAL_ALIGNMENT_CENTER, STEP - 12, 18, 8, Color(1, 1, 1, 0.85))
+			words.draw_string(UI.FONT, Vector2(6, y + 18), record, HORIZONTAL_ALIGNMENT_CENTER, STEP - 12, 18, UI.GOOD.darkened(0.25))
 		if level.has("chapter"):
 			var wide := UI.FONT.get_string_size(level.chapter, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 44
 			words.draw_style_box(UI.box(Color("a8703e"), 8, 6), Rect2(12, TOP + 14, wide, 48))

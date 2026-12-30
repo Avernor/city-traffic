@@ -36,6 +36,7 @@ func _initialize() -> void:
 	landmarks()
 	await lapse()
 	await houses()
+	await records()
 	await levels()
 	await hints()
 	celebration()
@@ -243,6 +244,25 @@ func lapse() -> void:
 	core.undo()
 	app.press_test()
 	check("the test ends it", app.lapse == 0)
+	app.queue_free()
+	await process_frame
+
+
+# A cheaper win than before is a record, a dearer one is not.
+func records() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.open("village")
+	app.choose_budget(0)
+	Progress.won("village", 1, 200e3)
+	var core: TrafficCore = app.map.core
+	core.plan_lanes(core.road_at(Vector2(36, 0), 9.0), 2, 0)
+	core.commit()
+	for told: bool in [true, false]:
+		app.press_test()
+		app.press_test()
+		check("a cheaper win is a new record, once", app.report.won and told == app.level.lines.get_children().any(func(l: Node) -> bool: return l is Label and l.text.begins_with("New record! $30k")))
+		app.back_to_work()
 	app.queue_free()
 	await process_frame
 
