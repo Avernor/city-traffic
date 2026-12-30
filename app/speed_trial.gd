@@ -9,7 +9,7 @@ const COUNTS: Array[int] = [500, 1000, 1500]
 # Position sum after 12,000 steps with 1,000 vehicles on x86. The phone must match it exactly.
 const PC_SUM := 41358.977425611905
 const WARM_UP := 1.0
-const SECONDS := 10.0
+const SECONDS := 8.0
 
 var kernel := TrialKernel.new()
 var shapes := MultiMeshInstance2D.new()
@@ -46,6 +46,11 @@ func _ready() -> void:
 	run()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not buttons.visible:
+		lines.append("INTERRUPTED here: the app lost focus. Please run the test again.")
+
+
 func _exit_tree() -> void:
 	Engine.max_fps = 0
 	DisplayServer.screen_set_keep_on(false)
@@ -62,8 +67,9 @@ func run() -> void:
 		lines.append(step_line(n))
 	lines.append(rush_hour_line())
 	for n in COUNTS:
-		await measure_frames(n, 0)
-	await measure_frames(1000, 60)
+		await measure_frames(n, 60) # as the game will run
+	for n in COUNTS:
+		await measure_frames(n, 0) # as fast as the screen allows, to see the headroom
 	set_process(false)
 	shapes.hide()
 	status.hide()
@@ -104,8 +110,8 @@ func measure_frames(n: int, cap: int) -> void:
 	recording = false
 	var p95 := percentile(frames, 0.95)
 	var p99 := percentile(frames, 0.99)
-	lines.append("%d moving%s: frame 95%% %.1f ms (%s 16.7), 99%% %.1f ms (%s 33), worst %.1f, average %.0f fps, memory %.0f MB (%s 300)" % [
-		n, " at 60 fps" if cap else "", p95, frame_verdict(p95, 16.7), p99, frame_verdict(p99, 33.0), percentile(frames, 1.0),
+	lines.append("%d moving%s: frame 95%% %.1f ms (%s 16.7), 99%% %.1f ms (%s 33), worst %.1f, average %.0f fps, app memory %.0f MB (%s 300)" % [
+		n, " at 60 fps" if cap else " at full speed", p95, verdict(snappedf(p95, 0.1), 16.7), p99, verdict(snappedf(p99, 0.1), 33.0), percentile(frames, 1.0),
 		frames.size() / SECONDS, kernel.memory_mb(), verdict(kernel.memory_mb(), 300.0)])
 
 
@@ -131,11 +137,6 @@ static func percentile(values: PackedFloat64Array, share: float) -> float:
 
 static func verdict(value: float, limit: float) -> String:
 	return "unknown," if value < 0.0 else "over" if value > limit else "within"
-
-
-# Frames held to a 60 Hz rhythm land a fraction of a millisecond either side of 16.7.
-static func frame_verdict(value: float, limit: float) -> String:
-	return verdict(value, limit + 0.5)
 
 
 func copy() -> void:

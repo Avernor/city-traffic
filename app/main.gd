@@ -20,6 +20,11 @@ func _ready() -> void:
 	column.add_child(UI.button("3. Draw freely", open.bind(DrawTrial, false)))
 	add_child(menu)
 	fit(menu)
+	# Turning the phone the other way round moves the camera hole without changing the window size.
+	var timer := Timer.new()
+	timer.timeout.connect(func() -> void: fit(trial if trial else menu))
+	add_child(timer)
+	timer.start(1.0)
 
 
 func open(script: GDScript, argument: Variant = null) -> void:
@@ -34,6 +39,7 @@ func close() -> void:
 	trial.queue_free()
 	trial = null
 	menu.show()
+	fit(menu)
 
 
 # Fills the screen, clear of the camera hole.

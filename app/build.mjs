@@ -1,7 +1,7 @@
 // Builds the phone trials: node app/build.mjs linux | android
 // Needs Godot 4.8 and SCons on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,10 +11,11 @@ const app = fileURLToPath(new URL(".", import.meta.url));
 const platform = process.argv[2];
 const arch = { linux: "x86_64", android: "arm64" }[platform];
 
+const attempt = (cmd, ...args) => spawnSync(cmd, args, { cwd: app, stdio: "inherit", shell: process.platform === "win32" }).status;
+
 function run(cmd, ...args) {
-  const r = spawnSync(cmd, args, { cwd: app, stdio: "inherit", shell: process.platform === "win32" });
-  if (r.status !== 0) {
-    console.error(`failed: ${cmd} ${args.join(" ")} ${r.error ?? ""}`);
+  if (attempt(cmd, ...args) !== 0) {
+    console.error(`failed: ${cmd} ${args.join(" ")}`);
     process.exit(1);
   }
 }
@@ -24,12 +25,14 @@ if (!arch) {
   process.exit(1);
 }
 const bindings = join(app, "build", "godot-cpp");
-if (!existsSync(bindings)) {
-  mkdirSync(bindings, { recursive: true });
-  run("git", "init", "-q", "build/godot-cpp");
+// Without its own .git, the commands below would act on this repository instead.
+if (!existsSync(join(bindings, ".git"))) run("git", "init", "-q", "build/godot-cpp");
+if (attempt("git", "-C", "build/godot-cpp", "cat-file", "-e", GODOT_CPP) !== 0) {
+  run("git", "-C", "build/godot-cpp", "fetch", "-q", "--depth", "1", "https://github.com/godotengine/godot-cpp", GODOT_CPP);
 }
-run("git", "-C", "build/godot-cpp", "fetch", "-q", "--depth", "1", "https://github.com/godotengine/godot-cpp", GODOT_CPP);
 run("git", "-C", "build/godot-cpp", "checkout", "-q", GODOT_CPP);
 run("scons", `-j${availableParallelism()}`, `platform=${platform}`, "target=template_release", `arch=${arch}`);
-run("godot", "--headless", "--path", ".", "--import");
+// Godot 4.8 crashes on exit after the very first import of a project with an extension. The second one is clean.
+const imported = ["godot", "--headless", "--path", ".", "--import"];
+if (attempt(...imported) !== 0) run(...imported);
 if (platform === "android") run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/traffic-trials.apk");
