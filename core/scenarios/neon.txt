@@ -1,5 +1,5 @@
 traffic-scenario 1
-# Neon street. Bars on both sides, taxis in both directions, and not one metre to widen.
+# Neon street. Bars on both sides, taxis in both directions, and no room for another street.
 seed 7
 target 42
 delay-limit 100

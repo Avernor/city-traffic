@@ -231,10 +231,21 @@ bool sound(const std::string& name) {
   search.evaluate(nothing, 1e9);
   search.thorough = false;
   if (nothing.wins > 0) return wrong("can be won by doing nothing");
-  if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
   const size_t slash = name.find_last_of("/\\");
   const std::string folder = name.substr(0, slash + 1) + "solutions/";
   const std::string key = name.substr(slash + 1, name.size() - slash - 5);
+  if (!allowed(level, "lights") && (allowed(level, "signs") || allowed(level, "roundabout")))
+    return wrong("has a tool that needs lights, too");
+  // Taking all lights away costs nothing, so everybody tries it. One early level is meant to be won with it.
+  Editor dark(level);
+  for (int n = 0; n < static_cast<int>(level.network.nodes.size()); n++)
+    if (level.network.nodes[n].control == Control::kSignal)
+      dark.commit(dark.planControl(n, Control::kGiveWay));
+  double unused = 100;
+  if (dark.canUndo() && allowed(level, "lights") && key != "redlights" &&
+      search.test(dark.network(), level.seed, unused) == 0)
+    return wrong("can be won by taking the lights away");
+  if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
   double cheapest = 1e18;
   int found = 0;
   for (;; found++) {

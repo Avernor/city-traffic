@@ -1,11 +1,5 @@
-# $80k, 19%
+# $80k, 35%
 lanes -100 -110 one-way 2 west
 lanes 100 -110 one-way 2 west
 lanes -100 110 one-way 2 east
 lanes 100 110 one-way 2 east
-junction -200 -110 give-way
-junction 0 -110 give-way
-junction 200 -110 give-way
-junction -200 110 give-way
-junction 0 110 give-way
-junction 200 110 give-way

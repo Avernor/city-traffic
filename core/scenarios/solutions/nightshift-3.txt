@@ -1,6 +1,4 @@
-# $1429k, 32%
-build two-way 2 356 141 100 -188
-demolish 292 58
-build two-way 1 -38 120 100 -252
-demolish 146 -129
-build two-way 2 100 -136 -179 -182 -394 0
+# $930k, 41%
+build two-way 1 300 0 27 -217 -300 -55
+junction -100 0 roundabout
+junction 100 -158 roundabout

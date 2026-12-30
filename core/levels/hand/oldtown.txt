@@ -10,12 +10,12 @@ node west -620 0
 node east 620 0
 node wf -420 0
 node ef 420 0
-node a -200 -110 signal
-node b 0 -110 signal
-node c 200 -110 signal
-node d -200 110 signal
-node e 0 110 signal
-node f 200 110 signal
+node a -200 -110
+node b 0 -110
+node c 200 -110
+node d -200 110
+node e 0 110
+node f 200 110
 node mill -200 -430
 node castle 0 -430
 node abbey 200 -430

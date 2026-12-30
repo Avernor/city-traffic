@@ -46,7 +46,7 @@ l.r('a', 's1', 2, one=True).r('s1', 's2', 2, one=True).r('s2', 'b', 2, one=True)
 l.d('west', 'east', 380, 980).d('abbey', 'east', 50, 60).d('docks', 'east', 50, 60)
 l.tight('n1', 'n2').tight('s1', 's2').tight('a', 'b', depth=30, end=60).houses(8, gap=3)
 
-l = L('noleft', 'Everyone turns left', 'junction', 'One driver waits to turn left, and twenty wait behind.', '=demolish lanes lights one-way signs roundabout build', target=42, most=900000)
+l = L('noleft', 'Everyone turns left', 'junction', 'One driver waits to turn left, and twenty wait behind.', '=demolish lanes lights signs build', target=42, most=900000)
 l.n(west=(-400, 0), east=(400, 0), north=(0, -330), south=(0, 330), c=(0, 0), ne=(170, -170), t1=(170, 0), t2=(0, -170)).lights('c')
 l.path('west c t1 east').path('north t2 c south').r('t2', 'ne', speed=40).r('ne', 't1', speed=40)
 l.d('west', 'north', 190, 60).d('east', 'south', 190, 60).d('west', 'east', 230, 230).d('north', 'south', 170, 170).tight('west', 'c', end=70).tight('c', 'south', end=20).houses(7)
@@ -69,7 +69,7 @@ l.path('a b c d a', speed=40).r('north', 'a').r('east', 'b').r('south', 'c').r('
 l.d('north', 'south', 220).d('east', 'west', 220).d('north', 'west', 80).d('south', 'east', 80).d('north', 'east', 80).d('south', 'west', 80)
 l.block(-80, -80, 80, 80).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
 
-l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. You can build nothing here, only make rules.', '=lanes lights one-way signs demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2
+l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. There is no room for a new road, only for new rules.', '=lanes lights one-way signs demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2
 xs = (-170, 0, 170); g = lambda i, j: 'n%d%d' % (i, j)
 for i, x in enumerate(xs):
     for j, y in enumerate((-150, 0, 150)): l.n(**{g(i, j): (x, y)})

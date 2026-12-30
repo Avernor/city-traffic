@@ -3,7 +3,7 @@ traffic-scenario 1
 seed 17
 target 40
 delay-limit 110
-tools build demolish lanes one-way signs bridge
+tools build demolish lanes one-way bridge
 budget 2800000 1750000 1150000
 node airfield -520 -260
 node hills -520 60

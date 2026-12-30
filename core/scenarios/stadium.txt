@@ -1,5 +1,5 @@
 traffic-scenario 1
-# Final whistle. The match is over. Everyone leaves at once, and nobody arrives.
+# Final whistle. The match is over. Everyone leaves at once, by the same narrow street.
 seed 7
 target 42
 delay-limit 100

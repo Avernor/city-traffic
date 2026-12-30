@@ -1,5 +1,5 @@
 traffic-scenario 1
-# The alleys. A web of alleys without a single sign. You can build nothing here, only make rules.
+# The alleys. A web of alleys without a single sign. There is no room for a new road, only for new rules.
 seed 7
 target 45
 delay-limit 100

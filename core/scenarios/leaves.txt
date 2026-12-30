@@ -3,7 +3,7 @@ traffic-scenario 1
 seed 7
 target 35
 delay-limit 100
-tools build demolish bridge lanes roundabout
+tools build demolish bridge lanes
 budget 1950000 1200000 800000
 
 node nw -400 -260

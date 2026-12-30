@@ -10,12 +10,12 @@ node west -620 0
 node east 620 0
 node wf -420 0
 node ef 420 0
-node a -200 -110 signal
-node b 0 -110 signal
-node c 200 -110 signal
-node d -200 110 signal
-node e 0 110 signal
-node f 200 110 signal
+node a -200 -110
+node b 0 -110
+node c 200 -110
+node d -200 110
+node e 0 110
+node f 200 110
 node mill -200 -430
 node castle 0 -430
 node abbey 200 -430
@@ -43,20 +43,20 @@ road d market lanes 1 speed 50
 road e bridge lanes 1 speed 50
 road f school lanes 1 speed 50
 
-demand west east 420
-demand east west 420
-demand west abbey 90
-demand east market 90
-demand mill school 90
-demand castle bridge 110
-demand bridge castle 110
-demand abbey market 80
-demand market abbey 80
-demand school mill 80
-demand castle east 60
-demand bridge west 60
-demand mill east 60
-demand school west 60
+demand west east 567
+demand east west 567
+demand west abbey 122
+demand east market 122
+demand mill school 122
+demand castle bridge 148
+demand bridge castle 148
+demand abbey market 108
+demand market abbey 108
+demand school mill 108
+demand castle east 81
+demand bridge west 81
+demand mill east 81
+demand school west 81
 
 block -190 -170 -10 -117
 block -190 -103 -10 -50

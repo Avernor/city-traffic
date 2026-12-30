@@ -1,2 +1,7 @@
-# $881k, 34%
-build two-way 1 300 50 -111 -174 -474 120
+# $863k, 35%
+lanes 100 120 two-way 1
+build one-way 1 223 -9 -38 -93 -300 0
+lanes 477 0 two-way 2
+lanes -100 -57 two-way 2
+demolish 100 -29
+build one-way 2 100 -158 300 120

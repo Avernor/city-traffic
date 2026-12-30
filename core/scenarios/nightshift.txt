@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge
-budget 3600000 2250000 1500000
+budget 2200000 1350000 900000
 
 node west -500 0
 node a -300 0
@@ -36,22 +36,22 @@ road d q4 lanes 1 speed 50
 road n1 b lanes 1 speed 50
 road n2 c lanes 1 speed 50
 
-demand dockw n2 150
-demand n2 dockw 150
-demand docke n1 150
-demand n1 docke 150
-demand west east 218
-demand east west 218
-demand dockw docke 80
-demand docke dockw 80
-demand west n1 69
-demand n1 west 69
-demand east n2 69
-demand n2 east 69
-demand n1 east 57
-demand east n1 57
-demand n2 west 57
-demand west n2 57
+demand dockw n2 169
+demand n2 dockw 169
+demand docke n1 169
+demand n1 docke 169
+demand west east 247
+demand east west 247
+demand dockw docke 91
+demand docke dockw 91
+demand west n1 78
+demand n1 west 78
+demand east n2 78
+demand n2 east 78
+demand n1 east 65
+demand east n1 65
+demand n2 west 65
+demand west n2 65
 
 block 397 -238 455 -152
 block 310 -269 387 -181
@@ -71,11 +71,15 @@ block 362 -64 415 -22
 block 433 -141 476 -92
 block -159 -312 -119 -269
 block 360 22 409 61
+block -9 -156 53 -117
 block -510 -64 -470 -17
+block -457 30 -384 75
+block -31 21 17 62
 block 192 -312 250 -267
 block 435 -60 478 -17
 block -499 -152 -454 -91
-block -227 18 -173 70
-block 18 64 60 99
+block 28 -312 83 -273
+block -353 -141 -319 -92
+block -234 64 -194 101
 block 329 -133 371 -93
 block -83 -314 -36 -278

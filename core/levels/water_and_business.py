@@ -17,7 +17,7 @@ l.r('west', 'n0').r('n2', 'east').r('wharf', 's0').r('s2', 'mill').r('north', 'n
 l.d('north', 'south', 200).d('west', 'mill', 130).d('wharf', 'east', 130).d('west', 'south', 70).d('east', 'south', 70).d('north', 'wharf', 70).d('north', 'mill', 70)
 l.tight('n0', 'n1').tight('n1', 'n2').houses(9, gap=5)
 
-l = L('island', 'An island for two', 'river', 'The island lives from its visitors, and they all come over the same bridge at nine.', 'bridge tunnel roundabout one-way signs', target=45, most=2600000)
+l = L('island', 'An island for two', 'river', 'The island lives from its visitors, and at nine they all want to cross at the same time.', 'bridge tunnel roundabout one-way signs', target=45, most=2600000)
 l.water((-700, -60), (-190, -60), (-60, -170), (200, -170), (330, 0), (200, 170), (-60, 170), (-190, 60), (-700, 60), (-700, 330), (700, 330), (700, -330), (-700, -330)) if False else None
 l.water((-260, -420), (-120, -420), (-120, 420), (-260, 420)).water((240, -420), (380, -420), (380, 420), (240, 420))
 l.n(north=(-560, -180), south=(-560, 180), shore=(-360, 0), quay=(-60, 0), hotel=(180, -200), beach=(180, 200), p=(60, 0), far=(560, 0), e=(440, 0))
@@ -55,7 +55,7 @@ l.d('west', 'mall', 200, 160).d('east', 'mall', 200, 160).d('north', 'mall', 90,
 l.r('q', 'e', speed=30) if False else None
 l.block(40, 90, 170, 230).houses(7)
 
-l = L('stadium', 'Final whistle', 'mall', 'The match is over. Everyone leaves at once, and nobody arrives.', O, target=42, most=1600000)
+l = L('stadium', 'Final whistle', 'mall', 'The match is over. Everyone leaves at once, by the same narrow street.', O, target=42, most=1600000)
 l.n(stadium=(0, 0), a=(0, -170), b=(170, 0), nw=(-400, -170), ne=(400, -170), se=(400, 170), s=(0, 340), c=(170, -170), d=(170, 170), e=(0, 170), sw=(-400, 170))
 l.r('stadium', 'a').path('nw a c ne').r('c', 'd').path('sw e d se').r('e', 's')
 del l.nodes['b']
@@ -120,7 +120,7 @@ l.path('terminal a m city').path('cargo a hotel').path('west m east')
 l.block(-420, 0, -30, 130).block(30, 0, 420, 130)
 l.d('city', 'terminal', 210).d('west', 'terminal', 140).d('east', 'terminal', 140).d('city', 'cargo', 60).d('east', 'hotel', 60).d('west', 'cargo', 60).d('west', 'east', 160).houses(6)
 
-l = L('pass', 'The mountain pass', 'snow', 'The road crawls up, over and down again. A tunnel would be nice.', '=build demolish lanes tunnel bridge', target=35, most=4000000)
+l = L('pass', 'The mountain pass', 'snow', 'The road crawls up, over and down again. And the lake road joins right where it starts to climb.', '=build demolish lanes tunnel bridge', target=35, most=4000000)
 l.n(valley=(-520, 120), a=(-300, 120), b=(300, 120), plain=(520, 120), hut=(0, -260), lake=(-300, 360), ski=(300, 360))
 l.r('valley', 'a').r('b', 'plain').r('a', 'hut', 1, 30, via=((-280, -60), (-160, -200))).r('hut', 'b', 1, 30, via=((160, -200), (280, -60))).r('lake', 'a').r('ski', 'b')
 for x, y in ((-210, 20), (-120, -60), (-30, -140), (60, -60), (140, 20), (-120, 60), (-30, 0), (60, 60), (-210, 110), (140, 110), (-30, 130)): l.block(x, y, x+70, y+62)

@@ -1,10 +1,10 @@
 traffic-scenario 1
-# The clever short cut. A lane behind the vineyard saves everybody a minute. That is what everybody thinks.
+# The clever short cut. A lane behind the vineyard saves everybody a minute. It also brings everybody to the same two narrow ends.
 seed 7
-target 42
+target 40
 delay-limit 100
-tools demolish lanes signs
-budget 1000000 600000 400000
+tools demolish lanes lights signs
+budget 1200000 750000 500000
 
 node west -480 0
 node a -280 0
