@@ -110,7 +110,7 @@ func measure_frames(n: int, cap: int) -> void:
 	recording = false
 	var p95 := percentile(frames, 0.95)
 	var p99 := percentile(frames, 0.99)
-	lines.append("%d moving%s: frame 95%% %.1f ms (%s 16.7), 99%% %.1f ms (%s 33), worst %.1f, average %.0f fps, app memory %.0f MB (%s 300)" % [
+	lines.append("%d moving%s: frame 95%% %.1f ms (%s 16.7), 99%% %.1f ms (%s 33), worst %.1f, average %.0f fps\n        app memory, graphics possibly not included: %.0f MB (%s 300)" % [
 		n, " at 60 fps" if cap else " at full speed", p95, verdict(snappedf(p95, 0.1), 16.7), p99, verdict(snappedf(p99, 0.1), 33.0), percentile(frames, 1.0),
 		frames.size() / SECONDS, kernel.memory_mb(), verdict(kernel.memory_mb(), 300.0)])
 

@@ -1,7 +1,7 @@
 // Builds the phone trials: node app/build.mjs linux | android
 // Needs Godot 4.8 and SCons on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, utimesSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,8 @@ if (attempt("git", "-C", "build/godot-cpp", "cat-file", "-e", GODOT_CPP) !== 0) 
 }
 run("git", "-C", "build/godot-cpp", "checkout", "-q", GODOT_CPP);
 run("scons", `-j${availableParallelism()}`, `platform=${platform}`, "target=template_release", `arch=${arch}`);
+// SCons keeps the old date when nothing changed, but test.mjs compares dates.
+utimesSync(join(app, "bin", `libtrials.${platform}.template_release.${arch}.so`), new Date(), new Date());
 // Godot 4.8 crashes on exit after the very first import of a project with an extension. The second one is clean.
 const imported = ["godot", "--headless", "--path", ".", "--import"];
 if (attempt(...imported) !== 0) run(...imported);

@@ -22,7 +22,9 @@ func _ready() -> void:
 	fit(menu)
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
-	timer.timeout.connect(func() -> void: fit(trial if trial else menu))
+	timer.timeout.connect(func() -> void:
+		if not trial is SpeedTrial: # it must not measure this
+			fit(trial if trial else menu))
 	add_child(timer)
 	timer.start(1.0)
 

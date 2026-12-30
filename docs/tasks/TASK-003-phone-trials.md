@@ -45,5 +45,5 @@ Readings from the phone. Results from a PC or emulator do not count as passed.
 Pull request with the build setup, the test app file for the Product Owner, and recorded results.
 
 ## Results
-Review: the first review, at a3b67e5, asked for changes. The second is pending.
+Review: two rounds, at a3b67e5 and 5598c71. The second found nothing that blocks a trial, and its three smaller points are fixed.
 Verification: PARTIAL. The headless tests pass on Linux and the Android app builds, is signed and has 16 KB aligned libraries. Nothing has run on a phone yet.
