@@ -1,0 +1,27 @@
+traffic-scenario 1
+# One busy crossing with traffic lights. The straight east-west flow is the heaviest.
+seed 42
+node west -400 0
+node east 400 0
+node north 0 -400
+node south 0 400
+node centre 0 0 signal
+
+road west centre lanes 1 speed 50
+road east centre lanes 1 speed 50
+road north centre lanes 1 speed 50
+road south centre lanes 1 speed 50
+
+demand west east 420
+demand east west 380
+demand north south 160
+demand south north 160
+demand west north 90
+demand north west 90
+demand south east 120
+demand east south 120
+
+required west east
+required east west
+required north south
+required south north

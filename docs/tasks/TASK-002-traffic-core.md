@@ -1,7 +1,7 @@
 ---
 id: TASK-002
-status: ready
-owner: unassigned
+status: review
+owner: technical-lead
 ---
 # TASK-002: Traffic core without graphics
 
@@ -51,3 +51,28 @@ Pull request with the core, tests, runner and recorded benchmark.
 ## Results
 Review: pending
 Verification: pending
+
+Measured on 2026-12-30 with `traffic_bench` on one server (Xeon 2.3 GHz, one thread). No phone has been measured.
+
+| Vehicles | Average per step | 99% of steps within |
+| -: | -: | -: |
+| 500 | 0.043 ms | 0.08 ms |
+| 1,000 | 0.071 ms | 0.12 ms |
+| 1,500 | 0.097 ms | 0.15 ms |
+
+Congestion with the formula of decision 0004, average of five demand seeds:
+
+| Design | 0.1 s steps | 0.2 s | 0.5 s |
+| :- | -: | -: | -: |
+| Crossing, signal, one lane | 86.6 | 86.9 | 87.3 |
+| Crossing, signal, two lanes | 36.6 | 37.0 | 37.4 |
+| Crossing, give way, one lane | 40.0 | 37.4 | 66.2 |
+| Crossing, give way, two lanes | 9.8 | 10.3 | 12.0 |
+| Town | 37.7 | 42.6 | 38.2 |
+| Grid, signals, two lanes | 56.9 | 57.5 | 57.3 |
+| Grid, give way, one lane | 12.3 | 12.3 | 13.1 |
+
+0.2 s stays within 5 points of 0.1 s. 0.5 s does not: a give-way crossing close to its capacity gets 26 points worse. Keep 0.2 s.
+
+- A green light discharges 1,618 to 1,842 vehicles an hour per lane, depending on the step (1,649 at 0.2 s).
+- Side-road drivers accept gaps from 6.1 s (turning right) and 6.9 s (turning left).

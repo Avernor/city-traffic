@@ -1,0 +1,28 @@
+cmake_minimum_required(VERSION 3.22)
+project(traffic_core CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(traffic_core STATIC src/network.cpp src/scenario.cpp src/traffic.cpp)
+target_include_directories(traffic_core PUBLIC src)
+set_target_properties(traffic_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# Results must be bit-identical on every processor, so multiply and add are never fused.
+if(MSVC)
+  target_compile_options(traffic_core PUBLIC /fp:precise /W4 /WX)
+else()
+  target_compile_options(traffic_core PUBLIC -ffp-contract=off -Wall -Wextra -Werror)
+endif()
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  add_executable(traffic_run tools/run.cpp)
+  add_executable(traffic_bench tools/bench.cpp)
+  add_executable(traffic_tests tests/tests.cpp)
+  foreach(program traffic_run traffic_bench traffic_tests)
+    target_link_libraries(${program} traffic_core)
+  endforeach()
+endif()

@@ -1,0 +1,45 @@
+# Traffic core
+
+A C++17 library without Godot or any other dependency. It loads a road network, runs traffic on it and gives the same result every time, on every device.
+
+| File | Holds |
+| :- | :- |
+| `src/network` | Nodes and roads, and what follows from them: lanes, turns, conflicts, priorities, signal stages |
+| `src/scenario` | The scenario file |
+| `src/traffic` | Vehicles, junction rules, routes, entry queues, gridlock |
+| `tools/run.cpp` | Runs a scenario file and prints a report |
+| `tools/bench.cpp` | Speed, and the effect of the step length |
+| `check.mjs` | The checks that `scripts/verify.mjs` calls |
+
+## Use
+Needs CMake and a C++17 compiler.
+
+- `node core/check.mjs build`, then `build/core/traffic_run core/scenarios/town.txt 30` (on Windows `build/core/Release/traffic_run.exe`).
+- `build/core/traffic_tests unit "side road"` runs the tests whose name contains the text.
+- `build/core/traffic_bench speed` and `build/core/traffic_bench steps core/scenarios`.
+
+## Scenario file
+One item per line, `#` starts a comment. Metres, x to the right and y down.
+
+```
+traffic-scenario 1                              # Always first: the version of the format.
+seed 42                                         # Optional.
+node west -400 0                                # Name, x, y. Junctions are give way...
+node centre 0 0 signal                          # ...unless marked as a signal.
+road west centre lanes 1 speed 50 via -200 30   # Two-way, 1 or 2 lanes each way, km/h, optional points between.
+demand west east 420                            # Trips an hour. Both ends have exactly one road.
+required west east                              # Must always stay connected.
+```
+
+## How traffic behaves
+- Traffic drives on the right (an assumption, not yet confirmed by the Product Owner).
+- A driver passes the stop line only with clearance: the road beyond has space for it and for everyone cleared before it, and no crossing path is in use. Cleared vehicles wait only for vehicles cleared earlier, so nobody gets stuck inside a junction. Gridlock can still form around a block, and is reported.
+- At a give-way junction the straightest pair of roads has priority; between equals, more lanes win, then the higher speed limit.
+- At a signal, opposite roads share a 30 s green in which left turns wait for oncoming traffic, followed by 6 s for left turns only.
+- With several lanes, the kerb lane turns right, the inner lane turns left, and both go straight on.
+- Trips are drawn from the seed in five-minute blocks and never depend on the roads.
+
+## Known limits
+- Lane changes happen in one step, without a sideways movement to draw.
+- Drivers start to deal with a junction only on the road that leads to it, so roads shorter than about 60 m between junctions slow traffic down.
+- Roads that cross without a node do not notice each other.

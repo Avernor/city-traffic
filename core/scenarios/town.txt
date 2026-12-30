@@ -1,0 +1,49 @@
+traffic-scenario 1
+# A small town: a two-lane main street, a signal, give-way side streets, and roads that bend.
+seed 7
+node west -500 0
+node east 620 0
+node north 0 -450
+node hill 150 -420
+node south 0 450
+node farm 480 -380
+node n 0 -220
+node a 0 0 signal
+node b 250 0
+node c 0 250
+node d 250 250
+node e 250 -220
+node lake 300 480
+node mill 620 220
+
+road west a lanes 2 speed 50
+road a b lanes 2 speed 50
+road b east lanes 2 speed 50
+road north n lanes 1 speed 50
+road n a lanes 1 speed 50
+road a c lanes 1 speed 50
+road c south lanes 1 speed 50
+road c d lanes 1 speed 30
+road b d lanes 1 speed 40
+road b e lanes 1 speed 40
+road n e lanes 1 speed 40 via 150 -220
+road e farm lanes 1 speed 60 via 330 -330
+road d lake lanes 1 speed 50
+road d mill lanes 1 speed 40 via 430 280
+
+demand west east 500
+demand east west 450
+demand north south 150
+demand south north 150
+demand farm south 120
+demand lake west 120
+demand west lake 100
+demand east farm 80
+demand farm west 100
+demand mill west 90
+demand west mill 90
+
+required west east
+required east west
+required farm south
+required lake west

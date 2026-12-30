@@ -2,14 +2,18 @@
   "help": "Each check is null (undecided), a command, or {\"skip\": \"reason\"}. A command that cannot run here prints why and exits with 77, which reports UNVERIFIED. Once game code is committed, null is a failure.",
   "fast": ["format", "lint", "architecture"],
   "checks": {
-    "format": null,
-    "lint": null,
-    "typecheck": null,
-    "architecture": null,
-    "dependencies": null,
-    "unit": null,
-    "integration": null,
-    "build": null,
-    "performance": null
+    "format": "node core/check.mjs format",
+    "lint": "node core/check.mjs lint",
+    "typecheck": {
+      "skip": "the C++ compiler checks types in build"
+    },
+    "architecture": "node core/check.mjs architecture",
+    "dependencies": {
+      "skip": "the core has none, and architecture enforces that"
+    },
+    "unit": "node core/check.mjs unit",
+    "integration": "node core/check.mjs integration",
+    "build": "node core/check.mjs build",
+    "performance": "node core/check.mjs performance"
   }
 }

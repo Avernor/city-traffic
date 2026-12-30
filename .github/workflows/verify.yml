@@ -10,7 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # ARM is what phones have: the traffic core must give the same results there.
+        os: [ubuntu-24.04, ubuntu-24.04-arm, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -18,4 +19,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends clang-format-18 clang-tidy-18
       - run: node scripts/verify.mjs
