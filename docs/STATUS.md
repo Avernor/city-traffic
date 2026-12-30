@@ -10,7 +10,7 @@ Snapshot of 2026-12-30.
 - Milestone 3, the congestion formula and the rush-hour test, is in the core too: [results](tasks/TASK-004-rush-hour-test.md).
 - Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. The Product Owner accepted it: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
 - Milestone 5: roads can be changed in the app with four tools, cost, undo and redo, while the traffic runs. It is done, and within budget on the reference phone: [TASK-006](tasks/TASK-006-road-editing.md).
-- Milestone 6: the first level can be played from start to win in the app. Open: whether it is fun, from the trial on the reference phone: [TASK-007](tasks/TASK-007-first-playable-junction.md).
+- Milestone 6: the first level can be played from start to win in the app. The Product Owner found it fun, but its controls and visuals not entertaining enough: [TASK-007](tasks/TASK-007-first-playable-junction.md).
 
 ## Verification
 `node scripts/verify.mjs` passes on Linux. CI runs it on Linux (x86 and ARM) and Windows. Format and lint cover the core only, on Linux. The app check runs the Godot tests of the app where Godot is installed.
@@ -24,5 +24,5 @@ Snapshot of 2026-12-30.
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. The Product Owner plays the first level. If it is not fun, rework it before anything else: [ROADMAP.md](ROADMAP.md).
-2. Then five new players try it, which the roadmap asks for before milestone 7.
+1. Make the controls and visuals of the first level more engaging, as the Product Owner asked after playing it.
+2. Then five new players try it, which the roadmap asks for before milestone 7: [ROADMAP.md](ROADMAP.md).
