@@ -709,6 +709,7 @@ func show_sound() -> void:
 
 func start_test() -> void:
 	drop_rehearsals()
+	tools.choose("")
 	menu.hide()
 	set_process(false)
 	set_paused(false)

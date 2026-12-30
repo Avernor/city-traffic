@@ -9,7 +9,7 @@ var task := -1
 
 # level: the text of its map. roads: as core.save() gives them.
 func _init(level: String, roads: String) -> void:
-	task = WorkerThreadPool.add_task(run.bind(level, roads))
+	task = WorkerThreadPool.add_task(run.bind(level, roads), true) # at high priority, because stop() waits for it
 
 
 func run(level: String, roads: String) -> void:
