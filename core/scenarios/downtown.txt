@@ -1,8 +1,8 @@
 traffic-scenario 1
 # Downtown. Sixteen crossings, and all sixteen are full.
 seed 7
-target 45
-delay-limit 100
+target 48
+delay-limit 140
 tools build demolish lanes lights one-way roundabout signs
 budget 6400000 4000000 2650000
 
@@ -80,26 +80,24 @@ road e2 n32 lanes 1 speed 50
 road w3 n03 lanes 1 speed 50
 road e3 n33 lanes 1 speed 50
 
-demand w1 e1 333
-demand e1 w1 333
-demand w2 e2 333
-demand e2 w2 333
-demand t1 u1 296
-demand u1 t1 296
-demand t2 u2 296
-demand u2 t2 296
-demand w0 u3 111
-demand u3 w0 111
-demand t0 e3 111
-demand e3 t0 111
-demand t3 w3 111
-demand w3 t3 111
-demand e0 u0 111
-demand u0 e0 111
-demand w1 u2 111
-demand u2 w1 111
-demand t2 e2 111
-demand e2 t2 111
+demand w1 e1 346
+demand e1 w1 346
+demand w2 e2 346
+demand e2 w2 346
+demand t1 u1 308
+demand u1 t1 308
+demand t2 u2 308
+demand u2 t2 308
+demand w0 u3 115
+demand u3 w0 115
+demand t0 e3 115
+demand e3 t0 115
+demand t3 w3 115
+demand w3 t3 115
+demand e0 u0 115
+demand u0 e0 115
+demand t2 e2 115
+demand e2 t2 115
 
 block -274 -146 -126 -106
 block -274 -94 -126 -54

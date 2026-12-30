@@ -64,6 +64,15 @@ struct Search {
   }
 
   // Leaves out the changes that are impossible.
+  // Whether a new road ends in the middle of nowhere. It may help by luck, but no player would build it, and
+  // the hints and the Hard budget come from these designs.
+  bool leadsNowhere(const Network& n) const {
+    std::vector<int> count(n.nodes.size(), 0);
+    for (const Road& road : n.roads) count[road.a]++, count[road.b]++;
+    return std::find(count.begin() + static_cast<long>(level.network.nodes.size()), count.end(), 1) !=
+           count.end();
+  }
+
   void evaluate(Design& d, double toBeat) {
     Editor editor(level);
     std::vector<Change> made;
@@ -81,6 +90,7 @@ struct Search {
     d.worst = 0;
     d.least = 100;
     d.wins = 0;
+    if (leadsNowhere(editor.network())) sum = 1;
     for (uint64_t seed : seeds) {
       double worst = 100;
       const double missing = test(editor.network(), seed, worst);
@@ -264,6 +274,10 @@ bool sound(const std::string& name) {
     const size_t changes = d.changes.size();
     search.evaluate(d, 1e9);
     if (d.changes.size() != changes) return wrong("design " + std::to_string(found + 1) + " cannot be built");
+    Editor built(level);
+    for (const Change& c : d.changes) built.commit(plan(built, c));
+    if (search.leadsNowhere(built.network()))
+      return wrong("design " + std::to_string(found + 1) + " has a road that leads nowhere");
     if (d.score >= 0) return wrong("design " + std::to_string(found + 1) + " does not win");
     cheapest = std::min(cheapest, d.cost);
   }
