@@ -1,6 +1,8 @@
 // Tests of the player's changes to the roads, alone and with traffic on them.
 #include <chrono>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
 
 #include "../tools/grid.hpp"
 #include "editing.hpp"
@@ -79,16 +81,16 @@ void costsByHand() {
   // Two lanes instead: 400 * 1,600.
   make(editor, editor.planLanes(roadAt(editor.network(), {300, 200}), 2));
   CHECK(editor.cost() == 400 * 1600);
-  // The piece of the main road between the junctions, 300 m: + 300 * 700.
+  // The piece of the main road between the junctions, 300 m: + 300 * 500.
   make(editor, editor.planLanes(roadAt(editor.network(), {150, 0}), 2));
-  CHECK(editor.cost() == 640000 + 210000);
+  CHECK(editor.cost() == 640000 + 150000);
   // Lights at the new junction.
   const int node = static_cast<int>(editor.network().nodes.size()) - 1;
   make(editor, editor.planControl(node, Control::kSignal));
-  CHECK(editor.cost() == 850000 + 50000);
+  CHECK(editor.cost() == 790000 + 50000);
   // Without the new road, its junction, its lights and its price are gone. The widened piece stays separate.
   make(editor, editor.planDemolition(roadAt(editor.network(), {300, 200})));
-  CHECK(editor.cost() == 210000);
+  CHECK(editor.cost() == 150000);
   CHECK(editor.network().nodes[node].control == Control::kGiveWay);
   // Back to one lane, the main road is whole again.
   make(editor, editor.planLanes(roadAt(editor.network(), {150, 0}), 1));
@@ -416,6 +418,23 @@ void randomEditsInTraffic() {
   CHECK(made > 200 && arrived > 3000);
 }
 
+void buildingsAreInTheWay() {
+  Scenario s = parse(kVillage + "block 100 7 160 60\nblock -300 60 -100 300\nblock 480 100 520 140\n");
+  Editor editor(s);
+  const std::string reason = "a building is in the way";
+  const int east = roadAt(s.network, {250, 0}), west = roadAt(s.network, {-250, 0});
+  CHECK(editor.planLanes(east, 2).problem == reason);
+  CHECK(editor.planLanes(west, 2).problem.empty());
+  CHECK(editor.planRoad({-200, 0}, {0, 200}, 1, 5).problem == reason);       // Cuts a corner.
+  CHECK(editor.planRoad({-200, 100}, {-200, 200}, 1, 1).problem == reason);  // All inside.
+  CHECK(editor.planRoad({-90, 0}, {0, 90}, 1, 5).problem.empty());
+  // A road needs half its own width and a metre.
+  CHECK(editor.planRoad({-305, 60}, {-305, 200}, 1, 1).problem.empty());
+  CHECK(editor.planRoad({-305, 60}, {-305, 200}, 2, 1).problem == reason);
+  CHECK(editor.planRoad({-304, 60}, {-304, 200}, 1, 1).problem == reason);
+  CHECK(editor.cost() == 0);
+}
+
 void designsCanBeJudged() {
   Scenario s = parse(kTown);
   s.target = 99;
@@ -461,9 +480,65 @@ void editingIsQuick() {
 
 }  // namespace
 
+// Milestone 6: the budgets of the first level allow different kinds of change, and nothing free or obvious
+// wins.
+void firstLevel(const std::string& folder) {
+  std::ifstream file(folder + "/junction.txt");
+  std::stringstream text;
+  text << file.rdbuf();
+  Scenario level;
+  const std::string problem = level.load(text.str());
+  check(problem.empty() && level.budgets.size() == 3, "junction.txt: " + problem);
+  if (failuresInTest) return;
+  const double easy = level.budgets[0], normal = level.budgets[1], hard = level.budgets[2];
+
+  // The start and the end of roads to build, places on roads to widen and to demolish.
+  struct Changes {
+    std::vector<std::pair<Vec2, Vec2>> build;
+    std::vector<Vec2> widen, demolish;
+    bool lights = true;
+  };
+  auto design = [&](const char* name, double budget, bool wins, const Changes& changes) {
+    Editor editor(level);
+    for (const auto& [from, to] : changes.build) make(editor, editor.planRoad(from, to, 1, 5));
+    for (Vec2 at : changes.widen) make(editor, editor.planLanes(roadAt(editor.network(), at), 2));
+    for (Vec2 at : changes.demolish) make(editor, editor.planDemolition(roadAt(editor.network(), at)));
+    if (!changes.lights) make(editor, editor.planControl(4, Control::kGiveWay));
+    std::printf("    %-34s $%4.0fk, congestion", name, editor.cost() / 1000);
+    check(editor.cost() <= budget, std::string(name) + " is over budget");
+    Scenario s = level;
+    for (uint64_t seed : {level.seed, uint64_t{1}, uint64_t{2}}) {
+      s.seed = seed;
+      const RushHourResult r = rushHourTest(s, editor.network());
+      std::printf(" %.0f", std::max({r.thirds[0], r.thirds[1], r.thirds[2]}));
+      check(r.won() == wins, std::string(name) + (wins ? " does not win" : " wins"));
+    }
+    std::printf(wins ? ": won\n" : ": lost\n");
+  };
+  const std::pair<Vec2, Vec2> northWest{{-190, 0}, {0, -190}}, southEast{{200, 0}, {0, 200}},
+      northEast{{180, 0}, {0, -250}}, southWest{{-250, 0}, {0, 250}};
+  design("as it is", hard, false, {});
+  design("no lights", hard, false, {{}, {}, {}, false});
+  design("wider main road", easy, false, {{}, {{-100, 0}, {100, 0}}, {}});
+  design("wider main road, no lights", easy, false, {{}, {{-100, 0}, {100, 0}}, {}, false});
+  design("two ways round, lights stay", hard, false, {{northWest, southEast}, {}, {}});
+  design("two ways round, no lights", hard, true, {{northWest, southEast}, {}, {}, false});
+  design("north road led round, wider west", hard, true,
+         {{northWest}, {{-100, 0}, {-300, 0}}, {{0, -100}}, false});
+  design("two ways round, wider at lights", normal, true,
+         {{northWest, southEast}, {{-100, 0}, {100, 0}}, {}});
+  design("four ways round", easy, true, {{northWest, southEast, northEast, southWest}, {}, {}});
+
+  // The houses leave no room for wider roads to the north and the south.
+  Editor editor(level);
+  for (Vec2 at : {Vec2{0, -100}, Vec2{0, 100}})
+    CHECK(editor.planLanes(roadAt(editor.network(), at), 2).problem == "a building is in the way");
+}
+
 std::vector<Test> editingTests() {
   return {{"costs of changes", costsByHand},
           {"impossible changes are refused", refusals},
+          {"buildings are in the way", buildingsAreInTheWay},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
           {"a change far away is not noticed", farAwayNothingChanges},
           {"cars keep their planned way", plansStay},

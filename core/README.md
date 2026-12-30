@@ -27,6 +27,8 @@ One item per line, `#` starts a comment. Metres, x to the right and y down.
 ```
 traffic-scenario 1                              # Always first: the version of the format.
 seed 42                                         # Optional.
+budget 1250000 800000 600000                    # Optional: the most a design may cost on Easy, Normal and Hard.
+block -90 -90 -14 -14                           # Optional: a building, left top right bottom. New and wider roads keep clear.
 target 45                                       # To win: at most this congestion, in percent...
 delay-limit 90                                  # ...and at most this average delay on any route, in seconds.
 node west -400 0                                # Name, x, y. Junctions are give way...
@@ -43,14 +45,17 @@ Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory
 - Every route with demand must stay connected, not only the `required` ones, and both its ends must have exactly one road, as in a scenario file. If not, nothing is simulated.
 - The test ends as soon as every measured trip has arrived.
 - Without `target` and `delay-limit` nobody can win.
-- The values in `crossing.txt` are provisional. With them, removing the traffic light, a free change, wins for some demand seeds. Settle that when the prototype scenario is designed.
+- The core does not refuse a design over budget. The app compares `Editor::cost()` with the budget before a test.
+- `congestionNow` measures the roads at one moment, to show while playing. Its average comes close to the congestion of a test.
+- `junction.txt` is the first level, balanced in [TASK-007](../docs/tasks/TASK-007-first-playable-junction.md). The values in `crossing.txt`, now free play, were never balanced: removing its light, a free change, wins for some demand seeds.
 
 ## Changing roads
 `Editor` plans a change, says what it costs or why it is impossible, and makes it on `commit`. `Traffic::changeRoads` takes the new roads over while cars are driving.
 
 - A new road is straight, 50 km/h, and becomes a junction with every road it crosses. Its ends, and its crossings, go to a junction that is less than 30 m away.
 - Roads that lead off the map cannot be demolished, so every place with demand keeps exactly one road.
-- The cost compares the finished design with the original roads, whatever happened in between. A widened original road costs less than a new one. The prices in `editing.hpp` are provisional.
+- The cost compares the finished design with the original roads, whatever happened in between. A widened original road costs less than a new one. The prices are in `editing.hpp`.
+- A new or wider road stays a metre clear of buildings. Roads that were there already may be closer.
 - Traffic lights go when a junction is left with fewer than three roads, and pieces of one road that no longer meet anything are joined again.
 - Cars on unchanged roads and junctions notice nothing, and every car keeps its planned way as long as roads still lead there. The rest keep their place, or close up where the road has less room. Cars in a changed junction jump to the start of the road they were taking. Cars that lose their road, their way or their space are taken away and counted as `stranded`.
 - New traffic lights may start on red. A car that is already too close to stop then still goes.

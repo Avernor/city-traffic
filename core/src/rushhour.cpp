@@ -47,6 +47,27 @@ RushHourResult judge(const Scenario& original, const Traffic& traffic) {
   return result;
 }
 
+bool rushHourOver(const Traffic& traffic) {
+  // Adding up steps leaves a rounding error.
+  if (traffic.time() > kRushHourEnd - 0.001) return true;
+  auto onTheWay = [](const Trip& trip) { return measured(trip) && trip.arrived < 0; };
+  return traffic.time() > kMeasureUntil - 0.001 &&
+         std::none_of(traffic.trips().begin(), traffic.trips().end(), onTheWay);
+}
+
+double congestionNow(const Traffic& traffic, const Network& network) {
+  double speed = 0;  // As a share of full speed, added up over the cars.
+  int cars = traffic.waitingOutside();
+  for (const Vehicle& v : traffic.vehicles()) {
+    if (v.trip < 0) continue;
+    cars++;
+    const double full =
+        v.lane >= 0 ? network.links[network.lanes[v.lane].link].speed : network.turns[v.turn].speed;
+    speed += std::min(1.0, v.v / full);
+  }
+  return cars ? 100 * (1 - speed / cars) : 0;
+}
+
 RushHourResult rushHourTest(const Scenario& original, const Network& design, double step) {
   Scenario changed = original;
   changed.network = design;
@@ -58,10 +79,7 @@ RushHourResult rushHourTest(const Scenario& original, const Network& design, dou
   Traffic traffic(changed, step, kRushHourEnd);
   const int minute = static_cast<int>(60 / step + 0.5);
   traffic.run(static_cast<int>(kMeasureUntil / 60 + 0.5) * minute);
-  auto onTheWay = [](const Trip& trip) { return measured(trip) && trip.arrived < 0; };
-  while (traffic.time() < kRushHourEnd - step / 2 &&
-         std::any_of(traffic.trips().begin(), traffic.trips().end(), onTheWay))
-    traffic.run(minute);
+  while (!rushHourOver(traffic)) traffic.run(minute);
   return judge(original, traffic);
 }
 

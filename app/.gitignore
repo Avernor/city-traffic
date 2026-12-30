@@ -2,6 +2,7 @@
 bin/
 build/
 # Written by build.mjs.
+scenarios/junction.txt
 scenarios/crossing.txt
 scenarios/town.txt
 scenarios/expected.json

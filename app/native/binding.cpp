@@ -10,11 +10,13 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
 #include "editing.hpp"
+#include "rushhour.hpp"
 #include "traffic.hpp"
 
 using namespace godot;
@@ -24,6 +26,8 @@ namespace {
 constexpr double kStep = 0.2;   // Seconds. main.gd counts in the same steps.
 constexpr int kSlideSteps = 9;  // A lane change takes 1.8 s to draw.
 constexpr int kTailDelay = 3;   // The tail follows the nose, so the car steers.
+constexpr int kSampleSteps = 5;  // Congestion is measured every second...
+constexpr double kSampleWeight = 1.0 / 90;  // ...and averaged over about a minute and a half, longer than a signal cycle.
 constexpr double kFade = 25;    // Metres over which vehicles appear and disappear at the edge of the map.
 
 Vector2 screen(traffic::Vec2 p) { return Vector2(float(p.x), float(p.y)); }
@@ -55,11 +59,15 @@ class TrafficCore : public RefCounted {
 		Vector2 centre, across;
 	};
 
-	traffic::Scenario scenario;
+	traffic::Scenario original;  // As loaded. The rush-hour test judges against it.
+	traffic::Scenario scenario;  // With the roads as they are now.
 	std::unique_ptr<traffic::Traffic> traffic;
 	std::unique_ptr<traffic::Editor> editor;
 	traffic::Editor::Plan plan;  // The last one that was asked for.
 	int cut_off = 0;  // Routes that the roads do not connect.
+	double congestion = 0;  // Of the last minutes, in percent.
+	int since_sample = 0;  // Steps since it was last measured.
+	bool testing = false;  // The traffic is that of a rush-hour test, and the roads must not change.
 	std::vector<Pose> before, now;
 	std::vector<Slide> slides;
 	std::vector<int> lanes;  // At the last step, to notice lane changes.
@@ -152,6 +160,13 @@ class TrafficCore : public RefCounted {
 		return d;
 	}
 
+	void start_traffic(double until) {
+		traffic = std::make_unique<traffic::Traffic>(scenario, kStep, until);
+		congestion = 0;
+		since_sample = 0;
+		take_poses(false);
+	}
+
 	void take_roads() {
 		scenario.network = editor->network();
 		traffic->changeRoads(scenario.network);
@@ -176,11 +191,12 @@ public:
 			scenario = {};  // It may hold roads without lanes.
 			return problem.c_str();
 		}
+		original = scenario;
+		testing = false;
 		place_bars();
-		traffic = std::make_unique<traffic::Traffic>(scenario, kStep);
 		editor = std::make_unique<traffic::Editor>(scenario);
 		cut_off = int(scenario.missingRoutes().size());
-		take_poses(false);
+		start_traffic(1e9);
 		return "";
 	}
 
@@ -188,7 +204,13 @@ public:
 	double run(int steps) {
 		ERR_FAIL_COND_V(!traffic, 0);
 		const auto start = std::chrono::steady_clock::now();
-		traffic->run(steps);
+		for (int left = steps; left > 0;) {
+			const int some = std::min(left, kSampleSteps - since_sample);
+			traffic->run(some);
+			left -= some;
+			since_sample = (since_sample + some) % kSampleSteps;
+			if (since_sample == 0) congestion += (traffic::congestionNow(*traffic, scenario.network) - congestion) * kSampleWeight;
+		}
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 		take_poses(steps == 1);
 		return ms;
@@ -311,37 +333,37 @@ public:
 
 	// Changing the roads: plan a change, look at it, then commit() it. `reach` is how far a finger may miss, in metres.
 	Dictionary plan_road(Vector2 from, Vector2 to, int lanes, double reach) {
-		ERR_FAIL_COND_V(!editor || lanes < 1 || lanes > 2, Dictionary());
+		ERR_FAIL_COND_V(!editor || testing || lanes < 1 || lanes > 2, Dictionary());
 		plan = editor->planRoad({ from.x, from.y }, { to.x, to.y }, lanes, reach);
 		return planned();
 	}
 	Dictionary plan_demolition(int road) {
-		ERR_FAIL_COND_V(!editor || road < 0 || road >= road_count(), Dictionary());
+		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count(), Dictionary());
 		plan = editor->planDemolition(road);
 		return planned();
 	}
 	Dictionary plan_lanes(int road, int lanes) {
-		ERR_FAIL_COND_V(!editor || road < 0 || road >= road_count() || lanes < 1 || lanes > 2, Dictionary());
+		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || lanes < 1 || lanes > 2, Dictionary());
 		plan = editor->planLanes(road, lanes);
 		return planned();
 	}
 	Dictionary plan_lights(int node, bool lights) {
-		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), Dictionary());
+		ERR_FAIL_COND_V(!editor || testing || node < 0 || node >= int(scenario.network.nodes.size()), Dictionary());
 		plan = editor->planControl(node, lights ? traffic::Control::kSignal : traffic::Control::kGiveWay);
 		return planned();
 	}
 	bool commit() {
-		if (!editor || !editor->commit(plan)) return false;
+		if (!editor || testing || !editor->commit(plan)) return false;
 		take_roads();
 		return true;
 	}
 	bool undo() {
-		if (!editor || !editor->undo()) return false;
+		if (!editor || testing || !editor->undo()) return false;
 		take_roads();
 		return true;
 	}
 	bool redo() {
-		if (!editor || !editor->redo()) return false;
+		if (!editor || testing || !editor->redo()) return false;
 		take_roads();
 		return true;
 	}
@@ -349,6 +371,59 @@ public:
 	bool can_redo() const { return editor && editor->canRedo(); }
 	double cost() const { return editor ? editor->cost() : 0; }
 	int routes_cut_off() const { return cut_off; }
+
+	// The level: money for Easy, Normal and Hard (empty in free play), and the most congestion for a win.
+	PackedFloat64Array budgets() const {
+		PackedFloat64Array out;
+		for (double b : original.budgets) out.push_back(b);
+		return out;
+	}
+	double target() const { return original.target; }
+	double congestion_now() const { return congestion; }
+	TypedArray<Rect2> blocks() const {
+		TypedArray<Rect2> out;
+		for (const traffic::Block &b : original.blocks) out.push_back(Rect2(screen({ b.x1, b.y1 }), screen({ b.x2 - b.x1, b.y2 - b.y1 })));
+		return out;
+	}
+
+	// The rush-hour test, on empty roads. run() it until test_over(), asking after every whole minute, as the core's own
+	// test does. Returns why it cannot start, or an empty string.
+	String start_test(double budget) {
+		ERR_FAIL_COND_V(!editor, "no map");
+		if (cut_off) return "some cars cannot reach their destination";
+		if (editor->cost() > budget) return "the roads cost more than the budget";
+		plan = {};
+		start_traffic(traffic::kRushHourEnd);
+		testing = true;
+		return "";
+	}
+	bool test_over() const { return testing && traffic::rushHourOver(*traffic); }
+	Dictionary test_result() const {
+		Dictionary d;
+		ERR_FAIL_COND_V(!testing, d);
+		const traffic::RushHourResult r = traffic::judge(original, *traffic);
+		d["won"] = r.won();
+		d["congestion"] = *std::max_element(r.thirds, r.thirds + 3);  // The worst part of the period counts.
+		d["on_target"] = r.onTarget;
+		d["trips"] = r.trips;
+		d["arrived"] = r.arrived;
+		d["everyone_arrived"] = r.everyoneArrived;
+		d["gridlocked"] = r.gridlocked;
+		const size_t slowest = size_t(std::max_element(r.averageDelay.begin(), r.averageDelay.end()) - r.averageDelay.begin());
+		const traffic::Demand &route = original.demand[slowest];
+		d["delay"] = r.averageDelay[slowest];
+		d["delay_limit"] = original.delayLimit;
+		d["delays_fair"] = r.delaysFair;
+		d["from"] = String(original.network.nodes[route.from].name.c_str());
+		d["to"] = String(original.network.nodes[route.to].name.c_str());
+		return d;
+	}
+	// Ordinary traffic again, on empty roads.
+	void end_test() {
+		if (!testing) return;
+		testing = false;
+		start_traffic(1e9);
+	}
 
 	// The nearest road, or -1.
 	int road_at(Vector2 at, double reach) const {
@@ -432,6 +507,14 @@ protected:
 		ClassDB::bind_method(D_METHOD("can_redo"), &TrafficCore::can_redo);
 		ClassDB::bind_method(D_METHOD("cost"), &TrafficCore::cost);
 		ClassDB::bind_method(D_METHOD("routes_cut_off"), &TrafficCore::routes_cut_off);
+		ClassDB::bind_method(D_METHOD("budgets"), &TrafficCore::budgets);
+		ClassDB::bind_method(D_METHOD("target"), &TrafficCore::target);
+		ClassDB::bind_method(D_METHOD("congestion_now"), &TrafficCore::congestion_now);
+		ClassDB::bind_method(D_METHOD("blocks"), &TrafficCore::blocks);
+		ClassDB::bind_method(D_METHOD("start_test", "budget"), &TrafficCore::start_test);
+		ClassDB::bind_method(D_METHOD("test_over"), &TrafficCore::test_over);
+		ClassDB::bind_method(D_METHOD("test_result"), &TrafficCore::test_result);
+		ClassDB::bind_method(D_METHOD("end_test"), &TrafficCore::end_test);
 		ClassDB::bind_method(D_METHOD("road_at", "at", "reach"), &TrafficCore::road_at);
 		ClassDB::bind_method(D_METHOD("junction_at", "at", "reach"), &TrafficCore::junction_at);
 		ClassDB::bind_method(D_METHOD("junction_place", "node"), &TrafficCore::junction_place);

@@ -12,9 +12,12 @@ signal gave_up
 const CLOSEST := 14.0
 const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
+const HOUSE := 18.0 # metres, about
 
 var core := TrafficCore.new()
 var world := Node2D.new()
+var opening := OPENING # zoom of the next map that opens
+var houses := Node2D.new()
 var roads := MeshInstance2D.new()
 var bars := MultiMeshInstance2D.new()
 var cars := MultiMeshInstance2D.new()
@@ -41,8 +44,9 @@ func _ready() -> void:
 		shapes.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
-	for layer: Node2D in [roads, bars, cars, marks]:
+	for layer: Node2D in [houses, roads, bars, cars, marks]:
 		world.add_child(layer)
+	houses.draw.connect(draw_houses)
 	add_child(world)
 	resized.connect(look)
 
@@ -58,6 +62,7 @@ func open(text: String) -> String:
 	var problem := core.load(text)
 	if problem:
 		return problem
+	houses.queue_redraw()
 	show_roads()
 	look()
 	return ""
@@ -91,6 +96,22 @@ static func fill(shapes: MultiMesh, buffer: PackedFloat32Array) -> void:
 		shapes.instance_count = count
 	if count:
 		shapes.buffer = buffer
+
+
+# Blocks of houses, where nothing can be built.
+func draw_houses() -> void:
+	for block: Rect2 in core.blocks():
+		houses.draw_rect(block, Color(0.15, 0.22, 0.21))
+		var count := (block.size / HOUSE).floor().max(Vector2.ONE)
+		var plot := block.size / count
+		for i in int(count.x * count.y):
+			var place := Vector2(i % int(count.x), floorf(i / count.x))
+			var roof := Rect2(block.position + place * plot, plot).grow(-1.5)
+			var paint := Color(0.42, 0.29, 0.26).lerp(Color(0.33, 0.34, 0.38), fposmod(sin(i * 12.9 + block.position.x) * 43.7, 1.0))
+			houses.draw_rect(roof, paint)
+			# The side of the roof away from the light.
+			var half := Vector2(roof.size.x, roof.size.y / 2) if i % 3 else Vector2(roof.size.x / 2, roof.size.y)
+			houses.draw_rect(Rect2(roof.end - half, half), paint.darkened(0.25))
 
 
 # ---------------------------------------------------------------- Roads
@@ -187,7 +208,7 @@ func look(all := false) -> void:
 		return
 	farthest = whole_map()
 	drop_fingers()
-	var zoom := farthest if all else maxf(farthest, OPENING)
+	var zoom := farthest if all else maxf(farthest, opening)
 	var middle := bounds.get_center()
 	if not all:
 		var nearest := INF

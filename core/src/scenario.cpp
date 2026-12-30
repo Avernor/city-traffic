@@ -51,6 +51,8 @@ class Parser {
     if (w[0] == "target") return limit(w, "expected: target PERCENT(1 to 99)", 99, s_.target);
     if (w[0] == "delay-limit")
       return limit(w, "expected: delay-limit SECONDS(1 to 3600)", 3600, s_.delayLimit);
+    if (w[0] == "budget") return budget(w);
+    if (w[0] == "block") return block(w);
     if (w[0] == "node") return node(w);
     if (w[0] == "road") return road(w);
     if (w[0] == "demand") return demand(w);
@@ -93,6 +95,26 @@ class Parser {
     const auto value = w.size() == 2 ? within(w[1], 1, most) : std::nullopt;
     if (!value) return expected;
     result = *value;
+    return "";
+  }
+
+  std::string budget(const Words& w) {
+    std::vector<double> budgets;
+    for (size_t i = 1; i < w.size(); i++) {
+      const auto value = within(w[i], 1, budgets.empty() ? 1e9 : budgets.back());
+      if (value) budgets.push_back(*value);
+    }
+    if (w.size() != 4 || budgets.size() != 3)
+      return "expected: budget EASY NORMAL HARD, in money, none more than the one before";
+    s_.budgets = budgets;
+    return "";
+  }
+
+  std::string block(const Words& w) {
+    const auto from = w.size() == 5 ? point(w[1], w[2]) : std::nullopt;
+    const auto to = w.size() == 5 ? point(w[3], w[4]) : std::nullopt;
+    if (!from || !to || from->x >= to->x || from->y >= to->y) return "expected: block LEFT TOP RIGHT BOTTOM";
+    s_.blocks.push_back({from->x, from->y, to->x, to->y});
     return "";
   }
 

@@ -187,3 +187,4 @@ struct Test {
   std::function<void()> run;
 };
 std::vector<Test> editingTests();
+void firstLevel(const std::string& scenarioFolder);

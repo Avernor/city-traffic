@@ -22,6 +22,7 @@ func _initialize() -> void:
 	numbers()
 	await touch()
 	await editing()
+	await play()
 	print("failures: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -146,6 +147,8 @@ func touch() -> void:
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await process_frame
 	await process_frame
+	app.open("town")
+	await process_frame
 	var map := app.map
 	var world: Node2D = map.world
 	check("the town opens close by and with traffic", world.scale.x >= map.OPENING and map.core.driving() > 20)
@@ -194,7 +197,7 @@ func touch() -> void:
 	check("after the last speed comes the first", app.speed == 1)
 	tap(app.menu_button)
 	await process_frame
-	tap(app.menu.find_children("*", "Button", true, false)[2])
+	tap(app.menu.find_children("*", "Button", true, false)[3])
 	check("another map opens", map.core.road_count() > 100 and not app.menu.visible)
 
 	app.start_test()
@@ -204,7 +207,7 @@ func touch() -> void:
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	for i in 3:
 		await process_frame
-	check("leaving the phone test early opens the town", app.test == null and map.core.road_count() < 20 and absf(map.core.time() - 300.0) < 2.0)
+	check("leaving the phone test early opens the level", app.test == null and map.core.road_count() == 4 and app.level.visible and absf(map.core.time() - 600.0) < 2.0)
 	app.queue_free()
 	await process_frame
 
@@ -226,6 +229,8 @@ func editing() -> void:
 	root.add_child(app)
 	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	await process_frame
+	await process_frame
+	app.open("town")
 	await process_frame
 	var map := app.map
 	var core: TrafficCore = map.core
@@ -320,10 +325,12 @@ func editing() -> void:
 	check("redo makes it again", core.cost() == total and tools.redo_button.disabled)
 	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("cut off"))
 	tap(tools.buttons.demolish)
+	map.place(1.0, Vector2(900, 150)) # clear of the buttons
 	for at: Vector2 in [Vector2(-40, 210), Vector2(0, 60), Vector2(100, 250)]:
 		stroke(map, at, at)
 		await process_frame
 		tap(tools.yes)
+	map.place(1.5, Vector2(500, 260))
 	check("a route that is cut off is reported", core.routes_cut_off() > 0 and app.status.text.contains("cut off"))
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check("back puts the tool down", tools.tool == "" and not map.drawing)
@@ -347,5 +354,128 @@ func editing() -> void:
 		ms = ms.min(PhoneTest.edit(map))
 	print("     city: %.1f ms to plan, %.1f ms to change" % [ms.x, ms.y])
 	check("editing is quick", ms.x > 0 and ms.x < 25 and ms.y < 80)
+	app.queue_free()
+	await process_frame
+
+
+# The first level by touch, from the first card to a win.
+func play() -> void:
+	var app := Main.new()
+	root.add_child(app)
+	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i in 3:
+		await process_frame
+	var map := app.map
+	var core: TrafficCore = map.core
+	var tools := app.tools
+	var level := app.level
+	var answers := func() -> Array[Node]: return level.buttons.get_children()
+	var screen := Rect2(Vector2.ZERO, app.size)
+	check("the app opens with the level's goal and budgets", level.visible and answers.call().size() == 3 and screen.encloses(level.get_global_rect()))
+	check("over a jam", core.congestion_now() > 60)
+	check("which must be answered first", not tools.visible and not app.bar.visible and not app.top.visible and not app.info.visible)
+	tap(answers.call()[2])
+	await process_frame
+	check("Hard is chosen", not level.visible and tools.visible and app.status.text.begins_with("$600k left of $600k (Hard)"))
+	check("the tools are at the bottom", absf(tools.bar.get_global_rect().end.y - app.bar.get_global_rect().end.y) < 1.0)
+	check("nothing on the screen overlaps", not tools.bar.get_global_rect().intersects(app.bar.get_global_rect()) and screen.encloses(app.bar.get_global_rect()))
+
+	tap(app.test_button)
+	check("the test starts on empty roads, without tools", core.time() < 1.0 and app.test_steps == 0 and not tools.visible)
+	check("and the roads cannot change", core.plan_demolition(0).is_empty())
+	app._process(0.0167)
+	check("it runs fast", core.time() > 3.0 and app.status.text.contains("minute 0 of 25"))
+	await process_frame
+	tap(app.test_button)
+	await process_frame
+	check("skipping ends it: the start loses", level.visible and level.title.text == "Not solved yet" and app.last_result > 80)
+	check("the result fits on the screen", screen.encloses(level.get_global_rect()))
+	tap(answers.call()[0])
+	await process_frame
+	check("back to work, with the jam", not level.visible and tools.visible and app.test_steps < 0 and core.time() >= 600.0 and app.test_button.text == "Rush-hour test")
+
+	map.place(1.2, Vector2(600, 300))
+	app.set_paused(true)
+	tap(tools.buttons.build)
+	stroke(map, Vector2(-60, 0), Vector2(0, -60))
+	check("houses are in the way", tools.message.text == "Not possible: a building is in the way.")
+	var build := func(from: Vector2, to: Vector2) -> void:
+		stroke(map, from, to)
+		await process_frame
+		tap(tools.yes)
+		await process_frame
+	await build.call(Vector2(-190, 0), Vector2(0, -190))
+	await build.call(Vector2(200, 0), Vector2(0, 200))
+	check("two roads are built and paid for", core.road_count() == 10 and app.status.text.begins_with("$48k left"))
+	stroke(map, Vector2(-250, 0), Vector2(0, 250))
+	check("a price over the budget is marked", tools.message.text.ends_with(", over your budget") and tools.yes.visible)
+	await build.call(Vector2(-250, 0), Vector2(0, 250))
+	check("a third is over the budget", app.status.text.contains("over the budget"))
+	tap(app.test_button)
+	await process_frame
+	check("so the test is refused", level.visible and level.title.text.contains("cannot start") and app.test_steps < 0 and core.time() >= 600.0)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	tap(tools.undo_button)
+	await process_frame
+	tap(tools.buttons.lights)
+	stroke(map, Vector2.ZERO, Vector2.ZERO)
+	await process_frame
+	check("lights can go for free", tools.message.text == "Free")
+	tap(tools.yes)
+	await process_frame
+	tap(app.test_button)
+	check("nor by undo", core.can_undo() and not core.undo() and core.road_count() == 10)
+	var frames := 0
+	while not level.visible and frames < 700:
+		app._process(0.0167)
+		frames += 1
+	await process_frame
+	print("     the test took %d frames to watch, congestion %.1f" % [frames, app.last_result])
+	check("the win", level.title.text == "You solved it!" and frames < 610)
+	check("a win on Hard has no harder budget", answers.call().size() == 1)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	check("the roads stay after the test", core.road_count() == 10 and not level.visible)
+
+	app.open("junction")
+	await process_frame
+	tap(answers.call()[0])
+	await process_frame
+	check("a new start on Easy", core.cost() == 0.0 and app.status.text.begins_with("$1.25M left"))
+	core.plan_road(Vector2(-190, 0), Vector2(0, -190), 1, 5)
+	core.commit()
+	core.plan_road(Vector2(200, 0), Vector2(0, 200), 1, 5)
+	core.commit()
+	core.plan_lights(core.junction_at(Vector2.ZERO, 5), false)
+	core.commit()
+	tap(app.test_button)
+	await process_frame
+	tap(app.test_button)
+	await process_frame
+	# Printed by rushHourTest for the same roads. An intended change in how traffic behaves changes it.
+	check("with the verdict of the core's own test", absf(app.last_result - 28.356202218345462) < 1e-9)
+	check("a win on Easy offers Normal", answers.call().size() == 2)
+	tap(answers.call()[1])
+	await process_frame
+	check("with the same roads", not level.visible and app.difficulty == 1 and core.road_count() == 10 and app.status.text.contains("of $800k (Normal)"))
+	for at: Vector2 in [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0)]:
+		core.plan_demolition(core.road_at(at, 5))
+		core.commit()
+	core.plan_demolition(core.road_at(Vector2(100, 100), 5))
+	core.commit()
+	tap(app.test_button)
+	await process_frame
+	check("cut-off cars refuse the test too", level.visible and app.test_steps < 0)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	app.open("junction")
+	app.choose_budget(1)
+	app.toggle_menu()
+	await process_frame
+	app.press_test() # the menu covers the button on narrow screens only
+	check("the test closes the menu", app.test_steps == 0 and not app.menu.visible)
+	app.open("town")
+	check("another map ends the test and brings the buttons back", app.test_steps < 0 and app.pause_button.visible and app.speed_button.visible and app.test_button.text == "Rush-hour test")
+	check("free play has no goal", app.budgets.is_empty() and not level.visible and not app.test_button.visible and not app.gauge.visible)
 	app.queue_free()
 	await process_frame

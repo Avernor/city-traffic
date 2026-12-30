@@ -51,6 +51,20 @@ bool tooClose(const Network& network, int first, int second) {
   return false;
 }
 
+bool touches(const Network& network, int road, const Block& block) {
+  const auto line = centreLine(network, road);
+  const double needed = network.roads[road].lanes * kLaneWidth + kRoadGap;
+  const Vec2 corners[] = {
+      {block.x1, block.y1}, {block.x2, block.y1}, {block.x2, block.y2}, {block.x1, block.y2}};
+  for (size_t i = 1; i < line.size(); i++) {
+    const Vec2 p = line[i];
+    if (p.x > block.x1 && p.x < block.x2 && p.y > block.y1 && p.y < block.y2) return true;
+    for (int c = 0; c < 4; c++)
+      if (distance(line[i - 1], line[i], corners[c], corners[(c + 1) % 4]) < needed) return true;
+  }
+  return false;
+}
+
 std::vector<int> countRoads(const Network& network) {
   std::vector<int> count(network.nodes.size(), 0);
   for (const Road& road : network.roads) count[road.a]++, count[road.b]++;
@@ -74,7 +88,7 @@ std::vector<Vec2> centreLine(const Network& network, int road) {
 }
 
 Editor::Editor(const Scenario& original)
-    : original_(original.network), gates_(original.network.nodes.size(), false) {
+    : original_(original.network), blocks_(original.blocks), gates_(original.network.nodes.size(), false) {
   for (const Demand& d : original.demand) gates_[d.from] = gates_[d.to] = true;
   for (const Route& r : original.required) gates_[r.from] = gates_[r.to] = true;
   design_.network = original_;
@@ -268,6 +282,11 @@ Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) co
   plan.cost = cost();
   const int count = static_cast<int>(design.network.roads.size());
   for (int r : changed) {
+    for (const Block& block : blocks_) {
+      if (!touches(design.network, r, block)) continue;
+      plan.problem = "a building is in the way";
+      return plan;
+    }
     for (int other = 0; other < count; other++) {
       if (other == r || !tooClose(design.network, r, other)) continue;
       plan.problem = "too close to another road";
