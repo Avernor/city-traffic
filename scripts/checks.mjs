@@ -1,5 +1,6 @@
 // Checks on the environment itself. Each takes the repository root and its files, and returns a list of problems.
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 const read = (root, file) => readFileSync(join(root, file), "utf8");
@@ -74,6 +75,59 @@ export function tasks(root, files) {
     if (/- \[ \]/.test(body["Acceptance criteria"] ?? "")) problems.push(`${file}: done, but a criterion is unchecked`);
     if (!/^Review: PASSED\b.*\b[0-9a-f]{7,40}\b/m.test(body.Results ?? "")) problems.push(`${file}: done needs "Review: PASSED" with the reviewed commit`);
     if (!/^Verification: PASSED\b/m.test(body.Results ?? "")) problems.push(`${file}: done needs "Verification: PASSED"`);
+  }
+  return problems;
+}
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const GENERATED = new Set(["node_modules", ".godot", "Library", "Temp", "DerivedData", ".gradle", "__pycache__"]);
+const CONTENT = [
+  ["private key", /-----BEGIN [A-Z0-9 ]*PRIVATE KEY( BLOCK)?-----/],
+  ["AWS access key id", /(AKIA|ASIA)[A-Z0-9]{16}/],
+  ["GitHub token", /gh[pousr]_\w{36}|github_pat_\w{82}/],
+  ["Google API key", /AIza[\w-]{35}/],
+  ["merge conflict marker", /^(<{7}|>{7}) /m],
+];
+
+function contentProblems(bytes) {
+  // Windows PowerShell writes UTF-16, whose zero bytes would otherwise make it look binary.
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe;
+  if (!utf16 && bytes.subarray(0, 8000).includes(0)) return [];
+  const text = bytes.toString(utf16 ? "utf16le" : "utf8");
+  return CONTENT.filter(([, pattern]) => pattern.test(text)).map(([kind]) => kind);
+}
+
+export function hygiene(root, files) {
+  const git = (args, input) => spawnSync("git", args, { cwd: root, input, maxBuffer: 1 << 28 }).stdout ?? Buffer.alloc(0);
+  const changed = (...args) => git(["diff", "--name-only", "-z", ...args]).toString().split("\0").filter(Boolean);
+  const staged = changed("--cached", "--diff-filter=d");
+  const problems = [];
+  const large = new Set();
+  // A staged file enters the commit even when it is gone from disk, so it may be missing from the list and have no stat.
+  for (const file of new Set([...files, ...staged])) {
+    const stat = lstatSync(join(root, file), { throwIfNoEntry: false });
+    const parts = file.split("/");
+    // A link or submodule can stand in for a folder, so only a regular file's own name is exempt.
+    const generated = (!stat || stat.isFile() ? parts.slice(0, -1) : parts).find((p) => GENERATED.has(p));
+    if (generated) problems.push(`${file}: generated output (${generated})`);
+    if (/^\.env(\.|$)/i.test(basename(file)) && basename(file) !== ".env.example") problems.push(`${file}: .env file`);
+    if (!stat?.isFile()) continue;
+    if (stat.size > MAX_BYTES) large.add(file);
+    else problems.push(...contentProblems(readFileSync(join(root, file))).map((kind) => `${file}: ${kind}`));
+  }
+  // A commit takes the staged copy, which can still hold what was already removed from the file on disk.
+  const unstaged = new Set(changed());
+  for (const file of staged.filter((f) => unstaged.has(f))) {
+    const bytes = git(["cat-file", "blob", `:${file}`]);
+    if (bytes.length > MAX_BYTES) large.add(file);
+    else problems.push(...contentProblems(bytes).map((kind) => `${file}: ${kind} in the staged copy`));
+  }
+  if (large.size) {
+    // Output is path, attribute, value for each file. If Git fails, every large file is a problem.
+    const attributes = git(["check-attr", "-z", "--stdin", "filter"], [...large].join("\0")).toString().split("\0");
+    [...large].forEach((file, i) => {
+      if (attributes[i * 3 + 2] !== "lfs") problems.push(`${file}: larger than 10 MiB and not tracked by Git LFS`);
+    });
   }
   return problems;
 }
