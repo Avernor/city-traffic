@@ -503,7 +503,7 @@ func play() -> void:
 	core.commit()
 	core.plan_road([Vector2(200, 0), Vector2(0, 200)], 1, 5)
 	core.commit()
-	core.plan_lights(core.junction_at(Vector2.ZERO, 5), false)
+	core.plan_junction(core.junction_at(Vector2.ZERO, 5), 0, Vector2.ZERO, false)
 	core.commit()
 	tap(app.test_button)
 	await process_frame

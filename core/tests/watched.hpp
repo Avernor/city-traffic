@@ -113,7 +113,9 @@ class Watched {
       const Node& node = network.nodes[network.turns[v.turn].node];
       // By place, because the number of a new junction can change.
       for (const Node& now : next.nodes)
-        if (gapBetween(now.position, node.position) == 0 && now.control != node.control)
+        if (gapBetween(now.position, node.position) == 0 &&
+            (now.control != node.control || now.noLeft != node.noLeft ||
+             gapBetween(now.favoured, node.favoured) > 0))
           excused.insert(v.trip);
     }
     traffic.changeRoads(next);
@@ -187,4 +189,5 @@ struct Test {
   std::function<void()> run;
 };
 std::vector<Test> editingTests();
+std::vector<Test> kindsTests();
 void firstLevel(const std::string& scenarioFolder);

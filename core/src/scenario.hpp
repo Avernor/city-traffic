@@ -27,6 +27,8 @@ struct Block {
 struct Scenario {
   Network network;
   std::vector<Block> blocks;
+  std::vector<std::vector<Vec2>> waters;  // Outlines of water, which only bridges and tunnels cross.
+  std::vector<std::string> tools;         // The player's tools here. The app gives them meaning. Empty: all.
   std::vector<Demand> demand;
   std::vector<Route> required;
   uint64_t seed = 1;

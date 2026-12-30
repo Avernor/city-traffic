@@ -668,8 +668,8 @@ struct Expected {
 };
 const Expected kExpected[] = {
     {"crossing.txt", 0.2, "2097640bfd0c4d54"}, {"town.txt", 0.2, "7b692b723de910c1"},
-    {"junction.txt", 0.2, "be06644b61c43610"}, {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
-    {"town.txt", 0.5, "74dd8cc18162211e"},
+    {"junction.txt", 0.2, "be06644b61c43610"}, {"skewed-six-way.txt", 0.2, "87c756cc53ba85c0"},
+    {"town.txt", 0.5, "ed2d513c66d950e1"},
 };
 
 void scenarioFiles(const std::string& folder) {
@@ -724,6 +724,7 @@ int main(int argc, char** argv) {
              {"congestion of the moment", congestionOfTheMoment},
              {"other ways to fail the rush-hour test", otherWaysToFail}};
     for (const Test& test : editingTests()) tests.push_back(test);
+    for (const Test& test : kindsTests()) tests.push_back(test);
   } else if (mode == "integration" && argc == 3) {
     tests = {{"scenario files", [&] { scenarioFiles(argv[2]); }},
              {"honest designs win, cheats fail", [&] { honestDesignsWinAndCheatsFail(argv[2]); }},
