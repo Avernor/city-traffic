@@ -1,0 +1,6 @@
+Checks: >
+  -*,bugprone-*,performance-*,misc-unused-*,
+  -bugprone-easily-swappable-parameters,-bugprone-narrowing-conversions,-bugprone-exception-escape,
+  -bugprone-incorrect-roundings,-performance-enum-size
+WarningsAsErrors: '*'
+HeaderFilterRegex: 'core/'

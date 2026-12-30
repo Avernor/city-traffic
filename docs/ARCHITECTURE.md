@@ -1,7 +1,7 @@
 # Architecture
 
 ## Game
-**No game code exists.** Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
+Built so far: Network, Scenario (without budgets, target and build area) and Traffic, in [core/](../core/README.md). Approved: [engine and language](decisions/0002-engine-and-language.md), [traffic model](decisions/0003-traffic-simulation-model.md), [congestion and winning](decisions/0004-congestion-and-victory.md).
 
 Two layers. The core is plain C++ and must not include, link or mention Godot. The app calls the core and never the other way round.
 
@@ -15,6 +15,8 @@ Two layers. The core is plain C++ and must not include, link or mention Godot. T
 | App | Godot | Touch input, camera, drawing, screens, saving | Hold simulation state of its own |
 
 Interface: the app sends edit commands and a number of steps to run. It reads vehicle positions and results as flat arrays.
+
+`node core/check.mjs architecture` enforces that the core does not know Godot, uses no outside library and uses only repeatable maths.
 
 Rules that keep results repeatable: fixed 0.2 s steps, fixed update order, one seeded generator owned by the core, only `+ - * /` and `sqrt` on doubles in simulation code, and no fused multiply-add.
 
