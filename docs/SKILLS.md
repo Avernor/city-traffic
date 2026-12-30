@@ -31,11 +31,14 @@ The Godot skills refer to others, such as `game-ui-ux`, that are not installed. 
 | :- | :- |
 | `input-systems` (same Godot collection) | About keyboards, gamepads and key rebinding, with a few lines on touch. The game is touch-first |
 | `game-ui-ux`, `procedural-gen`, `godot-ui-control` (same collection) | Not read yet. Look again when that work starts |
-| Traffic simulation, graph algorithms, C++ | No skill found so far. The skill search site has not been reachable |
+| `modern-cpp` (trailofbits/skills) | Main file read. It favours the newest C++ features, which Android's compiler may lack, and its CC BY-SA licence asks for more than ours do |
+| `gdextension` (jame581/godotprompter) | Not read yet. Look at it when the C++ core is connected to Godot |
+| `godot-platform-mobile` (thedivergentai/game-dev-agentic-skills) | Not read yet. Look at it when touch work starts |
+| Traffic simulation, graph pathfinding | Searched on 2026-12-30. Nothing relevant with a trustworthy number of installs |
 | The rest of `obra/superpowers` | Its planning, worktree and review skills overlap with the workflows here |
 
 ## Adding one
 Use `find-skills` and read the whole source. Get the Product Owner's approval if it runs scripts, uses the network or adds a dependency. Then install at a pinned commit and update this file:
 `DISABLE_TELEMETRY=1 npx -y skills@1.13.1 add "https://github.com/OWNER/REPO#COMMIT" -s NAME -a claude-code --copy`
 
-Searching needs access to `skills.sh`. If it is blocked, say so and read candidate repositories on GitHub instead.
+Searching: `DISABLE_TELEMETRY=1 npx -y skills@1.13.1 find WORDS`. In a cloud session put `NODE_USE_ENV_PROXY=1` in front, or the search fails. It needs access to `skills.sh`; if that is blocked, say so and read candidate repositories on GitHub instead.
