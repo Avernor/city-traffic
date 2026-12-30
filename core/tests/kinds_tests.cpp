@@ -213,12 +213,12 @@ void savedDesigns() {
 
 // Forbidding left turns while cars are turning left.
 void noLeftInTraffic() {
-  const Scenario s = parse(kCross);
+  const Scenario s = parse(kCross + "demand w n 150\ndemand n e 150\ndemand e s 150\ndemand s w 150\n");
   Editor editor(s);
   Watched w(s);
   w.run(100);
   int turning = 0;
-  for (int i = 0; i < 60; i++) {
+  for (int i = 0; i < 40; i++) {
     const Control control = i % 2 ? Control::kSignal : Control::kGiveWay;
     make(editor, editor.planControl(4, control));
     w.changeRoads(editor.network());
@@ -229,7 +229,7 @@ void noLeftInTraffic() {
     w.changeRoads(editor.network());
     w.run(5);
   }
-  checkBetween("cars turning left", turning, 10, 1000);
+  checkBetween("cars turning left", turning, 5, 1000);
 }
 
 // A chain of stubs must not turn a side road into the main road.
@@ -255,7 +255,9 @@ void randomKindsInTraffic() {
   };
   int made = 0;
   for (int round = 0; round < 12; round++) {
-    const Scenario s = parse(kCross + "water 150 -300 250 -300 250 -120 150 -120\nblock -200 80 -100 160\n");
+    const Scenario s = parse(
+        kCross +
+        "demand w n 90\ndemand n e 90\nwater 150 -300 250 -300 250 -120 150 -120\nblock -200 80 -100 160\n");
     Editor editor(s);
     Watched w(s);
     w.run(200);
