@@ -2,6 +2,7 @@ extends Control
 # Congestion as a dial with the goal on it, and during the rush-hour test how it went, minute by minute.
 
 const UI := preload("res://ui.gd")
+const Feel := preload("res://feel.gd")
 const FROM := deg_to_rad(150)
 const SWEEP := deg_to_rad(240)
 
@@ -28,7 +29,11 @@ static func paint(percent: float, target: float) -> Color:
 
 func _process(delta: float) -> void:
 	if absf(value - shown) > 0.05:
+		var above := shown > goal
 		shown = lerpf(shown, value, 1.0 - exp(-5.0 * delta))
+		if above and shown <= goal and history.is_empty() and is_visible_in_tree():
+			UI.pop(self)
+			Feel.play("star", -6.0)
 		queue_redraw()
 
 

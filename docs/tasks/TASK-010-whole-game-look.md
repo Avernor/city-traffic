@@ -1,0 +1,64 @@
+---
+id: TASK-010
+status: review
+owner: thread "Make controls and visuals more engaging"
+---
+# TASK-010: Look, sound and first minutes of the whole game
+
+## Objective
+Every place, road kind and screen of the finished game looks and sounds like one game, and a new player finds the way in without help.
+
+## Context
+The Product Owner went to bed on 2026-12-30 with the words "keep working until the game is finished. Improve on every aspect. Visual, sound, music, gameplay" and "continue without my input only based on your judgement". The choices below were made on that instruction and can all be changed later. Levels, tools and rules are built in a separate task at the same time.
+
+## Scope
+- A look for each kind of place: its ground, trees, roofs, buildings, light and tune (`PLACES` in `app/scenery.gd`).
+- Water with beaches, bridges with their shadow, tunnels, one-way arrows, roundabouts, and a wash that shows slow roads.
+- Boats, birds and a balloon. They only decorate.
+- Music in three layers that follow the traffic, a hum of cars, birds and a sound for each star, with switches for sound and music.
+- Title screen, clouds between places, the levels as stops along a winding road, and a guide on the first level.
+- The loop of watching, fixing, testing and winning: happy drivers after a good change, a rush-hour test with drums near the goal, stars that fly in, and "Show me the jam" after a failed test. The Product Owner asked for a loop that is "satisfying and exciting".
+- Four more kinds of places for the 50 levels: snow, desert, autumn and night.
+- Fewer calls to the graphics chip, and decoration that is left out by itself when a phone cannot keep up.
+
+## Non-goals
+Levels, tools, budgets, rules and progress. Any purchase or publication.
+
+## Constraints
+- All sound and music is made by scripts in this repository (`app/sounds/make.py`, `app/sounds/music.py`), and all pictures by code or drawn here, so no licence but the font's (`app/fonts/OFL.txt`) applies.
+- A paused game draws nothing, so nothing may move by the shader clock.
+- Cars in a tunnel stay faintly visible, because the player has to see a queue there.
+
+## Dependencies
+The road kinds in the core (one way, bridge, tunnel, roundabout).
+
+## Files
+In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `weather.gd`, `level.gd`, `level_select.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
+
+## Tools and skills
+`ponytail`, `rtk`, `godot-gdscript`, `performance-optimization`.
+
+## Acceptance criteria
+- [x] Each level key has its own look, and an unknown key gets the plain town
+- [x] No tree, field or boat stands where it cannot be: trees and fields out of the water, boats on it
+- [x] Bridges are drawn over the cars below them and under the cars on them
+- [x] The guide follows what the player does, also after undo, and can be skipped
+- [x] `node app/test.mjs` passes
+- [ ] `verify` passes, also on Windows and ARM
+- [ ] All budgets of the roadmap are met on the reference phone
+- [ ] The Product Owner has seen and heard it
+
+## Verification
+`node scripts/verify.mjs`, screenshots of every place and road kind, an independent review of the diff, a playtest, and a trial on the phone.
+
+## Deliverables
+Pull request, the app file for the Product Owner, recorded results.
+
+## Results
+- **Drawing calls** at the crossroads: 305 before, 147 after, close by; 210 before, 52 after, zoomed out. Boats and birds add up to about 50.
+- **Reviews:** three, by agents that did not write it. The first found 10 faults and the second 13, among them a tunnel drawn as a shadow, a back button that closed the app, and paused snow that kept drawing. The third looked at those fixes and at the flying time, and found 8, among them praise for a change that cuts off roads. All are fixed. The last fixes were tested, not reviewed again.
+- **Rush-hour test:** the shown test gives exactly the result of the core on all six levels that existed then.
+- **Effect of a change:** the found solutions of nine levels were applied to their running jam. In 17 of 20 cases the congestion needed five minutes or more to fall to the goal, or never did, so at normal speed a right answer looked like a wrong one. Now twelve minutes fly by in about seven seconds after a change, and the game says what it did. It never says that a change made things worse: the jam of an untouched level still grows after its first ten minutes, by 11 to 18 points on the first six levels.
+- **Pause:** nothing is drawn while the game is paused, except when a road is being planned, or while the list of levels is open, measured on Linux.
+- **Music:** four tunes of 70 to 101 seconds, measured for level and clean loops, not heard by anyone yet.
+- **UNVERIFIED:** speed, sound and vibration on a phone.

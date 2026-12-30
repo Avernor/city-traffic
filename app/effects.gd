@@ -13,7 +13,7 @@ var noise: Texture2D
 static func survey(core: TrafficCore) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = []
 	for i in core.road_count():
-		roads.append({"line": core.road_line(i), "lanes": core.road_lanes(i)})
+		roads.append(MapView.road_of(core, i))
 	return roads
 
 
@@ -29,16 +29,16 @@ func compare(before: Array[Dictionary], after: Array[Dictionary]) -> void:
 static func missing(some: Array[Dictionary], others: Array[Dictionary]) -> Array[Dictionary]:
 	var known := {}
 	for road in others:
-		known[[road.line, road.lanes]] = true
+		known[[road.line, road.lanes, road.flow, road.height]] = true
 	var out: Array[Dictionary] = []
 	for road in some:
-		if known.has([road.line, road.lanes]):
+		if known.has([road.line, road.lanes, road.flow, road.height]):
 			continue
 		var line: PackedVector2Array = road.line
 		@warning_ignore("integer_division")
 		var k := line.size() / 2
 		var place := (line[k - 1] + line[k]) / 2
-		if not others.any(func(o: Dictionary) -> bool: return o.lanes == road.lanes and beside(place, o.line)):
+		if not others.any(func(o: Dictionary) -> bool: return o.lanes == road.lanes and o.height == road.height and beside(place, o.line)):
 			out.append(road)
 	return out
 
@@ -52,11 +52,11 @@ static func beside(place: Vector2, line: PackedVector2Array) -> bool:
 
 func strip(road: Dictionary, kind: int, seconds: float) -> MeshInstance2D:
 	var shape := MeshInstance2D.new()
-	shape.mesh = MapView.strip(road.line, road.lanes)
+	shape.mesh = MapView.strip(road.line, road.half / 3.5)
 	var look := MapView.shader_material(preload("res://works.gdshader"))
 	look.set_shader_parameter("kind", kind)
 	look.set_shader_parameter("noise", noise)
-	look.set_shader_parameter("half_width", road.lanes * 3.5 + 1.0)
+	look.set_shader_parameter("half_width", road.half + 1.0)
 	look.set_shader_parameter("length_m", length(road.line))
 	shape.material = look
 	add_child(shape)
@@ -77,7 +77,7 @@ func uncover(road: Dictionary) -> void:
 	strip(road, 1, UNCOVER)
 	var line: PackedVector2Array = road.line
 	# Dust where the work has got to.
-	var dust := puff(line[0], 26, Color(0.93, 0.87, 0.72, 0.9), road.lanes * 3.5)
+	var dust := puff(line[0], 26, Color(0.93, 0.87, 0.72, 0.9), road.half)
 	dust.one_shot = false
 	dust.explosiveness = 0.0
 	dust.lifetime = 0.5
@@ -179,7 +179,7 @@ static func dot() -> Texture2D:
 
 
 # A price that floats up from the place where the money went.
-static func price(on: Control, at: Vector2, text: String, color: Color) -> void:
+static func price(on: Control, at: Vector2, text: String, color: Color, stay := 0.0) -> void:
 	var tag := UI.label(text, 38, color)
 	tag.add_theme_color_override("font_outline_color", Color.WHITE)
 	tag.add_theme_constant_override("outline_size", 12)
@@ -187,8 +187,8 @@ static func price(on: Control, at: Vector2, text: String, color: Color) -> void:
 	tag.position = at - tag.get_minimum_size() / 2
 	UI.pop(tag)
 	var tween := tag.create_tween()
-	tween.tween_property(tag, "position:y", tag.position.y - 90, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tween.parallel().tween_property(tag, "modulate:a", 0.0, 0.5).set_delay(0.8)
+	tween.tween_property(tag, "position:y", tag.position.y - 90, 1.3 + stay).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.parallel().tween_property(tag, "modulate:a", 0.0, 0.5).set_delay(0.8 + stay)
 	tween.tween_callback(tag.queue_free)
 
 

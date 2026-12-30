@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <tuple>
+#include <utility>
 
 namespace traffic {
 namespace {
@@ -13,8 +14,12 @@ constexpr double kSharpestAngleCos = 0.94;  // About 20 degrees.
 constexpr double kConflictDistance = 2.4;   // Car width with a margin.
 constexpr double kSideAcceleration = 2.0;   // Comfortable in a bend, m/s².
 constexpr int kMaxRoadsAtNode = 8;
+constexpr double kGreen = 30, kLeftGreen = 6;        // Seconds.
+constexpr double kLongGreen = 45, kShortGreen = 20;  // Where one direction is favoured.
 
 bool isStraight(Vec2 in, Vec2 out) { return dot(in, out) > 0 && std::abs(cross(in, out)) < dot(in, out); }
+
+bool isLeft(Vec2 in, Vec2 out) { return !isStraight(in, out) && cross(in, out) < 0; }
 
 // Orders directions from sharp right to sharp left without trigonometry: 0 to 4.
 double turnOrder(Vec2 in, Vec2 out) { return cross(in, out) > 0 ? 1 + dot(in, out) : 3 - dot(in, out); }
@@ -36,11 +41,19 @@ bool Network::serves(int lane, int nextLink) const {
   return std::any_of(out.begin(), out.end(), [&](int t) { return turns[t].toLink == nextLink; });
 }
 
+bool Network::leads(int link, int nextLink) const {
+  for (int k = 0; k < links[link].lanes; k++)
+    if (serves(links[link].firstLane + k, nextLink)) return true;
+  return false;
+}
+
 std::string Network::build() {
   links.clear();
   lanes.clear();
   turns.clear();
   junctions.assign(nodes.size(), {});
+  middles.clear();
+  rings.clear();
   if (std::string problem = buildLinks(); !problem.empty()) return problem;
   for (int n = 0; n < static_cast<int>(nodes.size()); n++) {
     if (nodes[n].control == Control::kSignal && roadCount(n) < 2)
@@ -52,6 +65,7 @@ std::string Network::build() {
       rankTurns(n);
     findConflicts(n);
   }
+  findRings();
   return "";
 }
 
@@ -93,7 +107,7 @@ std::string Network::buildLinks() {
         if (c > kSharpestAngleCos)
           return "node " + nodes[n].name + ": two roads meet at less than 20 degrees";
         if (c > -0.9)
-          needed = std::max(needed, (roads[other.road].lanes + roads[e.road].lanes * c) * kLaneWidth / s);
+          needed = std::max(needed, (roads[other.road].halfWidth() + roads[e.road].halfWidth() * c) / s);
       }
       const bool atA = roads[e.road].a == static_cast<int>(n);
       setback[e.road * 2 + (atA ? 0 : 1)] = needed + (ends[n].size() > 2 ? 3 : 1);
@@ -116,18 +130,20 @@ std::string Network::buildLinks() {
     std::vector<double> shift(line.size(), 0);
     for (size_t i = 1; i < last; i++) {
       const Vec2 before = unit(line[i] - line[i - 1]), after = unit(line[i + 1] - line[i]);
-      shift[i] = road.lanes * kLaneWidth * std::abs(cross(before, after)) / (1 + dot(before, after));
+      shift[i] = road.halfWidth() * std::abs(cross(before, after)) / (1 + dot(before, after));
     }
     for (size_t i = 1; i <= last; i++)
       if (norm(line[i] - line[i - 1]) < shift[i] + shift[i - 1] + 1)
         return name + ": bends too sharply too close to a junction or to another bend";
+    middles.push_back({line, measure(line)});
     for (int direction = 0; direction < 2; direction++) {
       const int link = static_cast<int>(links.size());
+      const bool open = road.flow != (direction ? Flow::kForward : Flow::kBackward);
       links.push_back({direction ? road.b : road.a, direction ? road.a : road.b,
-                       static_cast<int>(lanes.size()), road.lanes, measure(line), road.speed});
+                       static_cast<int>(lanes.size()), open ? road.lanes : 0, measure(line), road.speed});
       junctions[links.back().to].approaches.push_back(link);
-      for (int k = 0; k < road.lanes; k++) {
-        const double offset = (road.lanes - k - 0.5) * kLaneWidth;
+      for (int k = 0; k < links.back().lanes; k++) {
+        const double offset = road.halfWidth() - (k + 0.5) * kLaneWidth;
         Lane lane;
         lane.link = link;
         for (size_t i = 0; i <= last; i++) {
@@ -149,6 +165,7 @@ std::string Network::buildLinks() {
 void Network::buildTurns(int node) {
   Junction& junction = junctions[node];
   for (int in : junction.approaches) {
+    if (links[in].lanes == 0) continue;
     const Vec2 inDirection = heading(in);
     struct Exit {
       double order;
@@ -157,9 +174,9 @@ void Network::buildTurns(int node) {
     };
     std::vector<Exit> exits;
     for (int back : junction.approaches) {
-      if (back == in) continue;  // No U-turns.
-      const auto& p = lanes[links[back ^ 1].firstLane].path.points;
-      const Vec2 out = unit(p[1] - p[0]);
+      if (back == in || links[back ^ 1].lanes == 0) continue;  // No U-turns.
+      const Vec2 out = leaving(back ^ 1);
+      if (nodes[node].noLeft && isLeft(inDirection, out)) continue;
       exits.push_back({turnOrder(inDirection, out), back ^ 1, out});
     }
     std::sort(exits.begin(), exits.end(), [](const Exit& a, const Exit& b) {
@@ -167,25 +184,31 @@ void Network::buildTurns(int node) {
     });
 
     const int inLanes = links[in].lanes;
+    const bool straightOn = std::any_of(exits.begin(), exits.end(),
+                                        [&](const Exit& e) { return isStraight(inDirection, e.direction); });
     for (size_t e = 0; e < exits.size(); e++) {
       // The rightmost turn uses the kerb lane and the leftmost the inner lane. Straight on uses every lane.
       int low = 0, high = inLanes - 1;
       if (exits.size() > 1 && !isStraight(inDirection, exits[e].direction)) {
-        if (e == 0) high = 0;
-        if (e == exits.size() - 1) low = inLanes - 1;
+        // Where the road ends, they share the lanes.
+        if (e == 0) high = straightOn ? 0 : (inLanes - 1) / 2;
+        if (e == exits.size() - 1) low = straightOn ? inLanes - 1 : inLanes / 2;
       }
       const Link& out = links[exits[e].link];
+      const bool left = isLeft(inDirection, exits[e].direction);
       for (int from = low; from <= high; from++) {
         for (int to = 0; to < out.lanes; to++) {
-          if (high > low && to != std::min(from, out.lanes - 1)) continue;
+          // Side by side: left turns count the lanes from the inside, everyone else from the kerb.
+          if (high > low && to != (left && low > 0 ? std::max(0, out.lanes - 1 - (high - from))
+                                                   : std::min(from, out.lanes - 1)))
+            continue;
           Turn turn;
           turn.node = node;
           turn.fromLane = links[in].firstLane + from;
           turn.toLane = out.firstLane + to;
           turn.fromLink = in;
           turn.toLink = exits[e].link;
-          turn.left =
-              !isStraight(inDirection, exits[e].direction) && cross(inDirection, exits[e].direction) < 0;
+          turn.left = left;
           turn.indexInNode = static_cast<int>(junction.turns.size());
           const Vec2 start = lanes[turn.fromLane].path.points.back(), end = lanes[turn.toLane].path.points[0];
           const double chord = norm(end - start);
@@ -210,16 +233,51 @@ void Network::buildTurns(int node) {
   }
 }
 
-Vec2 Network::heading(int link) const {
-  const auto& points = lanes[links[link].firstLane].path.points;
-  return unit(points.back() - points[points.size() - 2]);
+Vec2 Network::heading(int link) const { return leaving(link ^ 1) * -1; }
+
+Vec2 Network::leaving(int link) const {
+  const auto& points = middles[link / 2].points;
+  const size_t last = points.size() - 1;
+  return link % 2 ? unit(points[last - 1] - points[last]) : unit(points[1] - points[0]);
+}
+
+void Network::findRings() {
+  std::vector<int> centres;
+  for (size_t r = 0; r < roads.size(); r++) {
+    if (roads[r].ring < 0) continue;
+    const auto known = std::find(centres.begin(), centres.end(), roads[r].ring);
+    const size_t ring = static_cast<size_t>(known - centres.begin());
+    if (known == centres.end()) {
+      centres.push_back(roads[r].ring);
+      rings.emplace_back();
+    }
+    junctions[roads[r].a].ring = junctions[roads[r].b].ring = static_cast<int>(ring);
+    for (size_t l : {r * 2, r * 2 + 1})
+      for (int k = 0; k < links[l].lanes; k++) rings[ring].push_back(links[l].firstLane + k);
+  }
 }
 
 void Network::planSignal(int node) {
   Junction& junction = junctions[node];
-  std::vector<int> waiting = junction.approaches;
+  std::vector<int> waiting;
+  for (int in : junction.approaches)
+    if (links[in].lanes > 0) waiting.push_back(in);
+  const Vec2 favoured = nodes[node].favoured;
+  const bool favours = dot(favoured, favoured) > 0;
+  // The stage that points most in the favoured direction.
+  auto shareGreen = [&] {
+    size_t longest = 0;
+    double best = -1;
+    for (size_t i = 0; i < junction.stages.size(); i++) {
+      const double fit = std::abs(dot(heading(junction.stages[i].first), favoured));
+      if (!junction.stages[i].leftOnly && fit > best) best = fit, longest = i;
+    }
+    for (size_t i = 0; i < junction.stages.size(); i++)
+      if (!junction.stages[i].leftOnly) junction.stages[i].green = i == longest ? kLongGreen : kShortGreen;
+  };
   while (!waiting.empty()) {
     Stage stage;
+    stage.green = kGreen;
     stage.first = waiting.front();
     waiting.erase(waiting.begin());
     size_t opposite = waiting.size();
@@ -235,6 +293,7 @@ void Network::planSignal(int node) {
     junction.stages.push_back(stage);
     if (stage.second < 0) continue;
     stage.leftOnly = true;
+    stage.green = kLeftGreen;
     bool anyLeft = false;
     for (int t : junction.turns) {
       Turn& turn = turns[t];
@@ -244,6 +303,7 @@ void Network::planSignal(int node) {
     }
     if (anyLeft) junction.stages.push_back(stage);
   }
+  if (favours && !junction.stages.empty()) shareGreen();
 }
 
 // Priority at a give-way junction. The main road is the straightest pair of roads, preferring more lanes,
@@ -254,13 +314,37 @@ void Network::rankTurns(int node) {
   const auto& in = junction.approaches;
   if (in.size() < 3) return;
   int mainA = -1, mainB = -1;
-  std::tuple<bool, int, double, double> best;
+  std::tuple<bool, bool, double, bool, int, double, double> best;
+  const Vec2 favoured = nodes[node].favoured;
+  // Whether a road leads off the map without coming back here first.
+  auto useful = [&](int link) {
+    std::vector<int> found = {links[link].from};
+    std::vector<char> seen(nodes.size(), 0);
+    seen[node] = seen[found[0]] = 1;
+    for (size_t i = 0; i < found.size(); i++) {
+      if (nodes[found[i]].open) return true;
+      for (int way : junctions[found[i]].approaches) {
+        const int next = links[way].from;
+        if (!std::exchange(seen[next], char{1})) found.push_back(next);
+      }
+    }
+    return false;
+  };
+  std::vector<char> leadsAway;
+  leadsAway.reserve(in.size());
+  for (int link : in) leadsAway.push_back(useful(link));
   for (size_t i = 0; i < in.size(); i++) {
     for (size_t j = i + 1; j < in.size(); j++) {
       const Vec2 a = heading(in[i]), b = heading(in[j]) * -1;
-      const std::tuple<bool, int, double, double> key = {isStraight(a, b),
-                                                         links[in[i]].lanes + links[in[j]].lanes,
-                                                         links[in[i]].speed + links[in[j]].speed, dot(a, b)};
+      const Road &first = roads[in[i] / 2], &second = roads[in[j] / 2];
+      const std::tuple<bool, bool, double, bool, int, double, double> key = {
+          first.ring >= 0 && second.ring >= 0,
+          leadsAway[i] && leadsAway[j],
+          std::abs(dot(a, favoured)) + std::abs(dot(b, favoured)),
+          isStraight(a, b),
+          first.allLanes() + second.allLanes(),
+          first.speed + second.speed,
+          dot(a, b)};
       if (mainA < 0 || key > best) std::tie(mainA, mainB, best) = std::tie(in[i], in[j], key);
     }
   }
@@ -323,6 +407,144 @@ void Network::findConflicts(int node) {
       }
     }
   }
+}
+
+std::vector<Vec2> centreLine(const Network& network, int road) {
+  const Road& r = network.roads[road];
+  std::vector<Vec2> line = {network.nodes[r.a].position};
+  line.insert(line.end(), r.via.begin(), r.via.end());
+  line.push_back(network.nodes[r.b].position);
+  return line;
+}
+
+// ---------------------------------------------------------------- Roundabouts
+
+namespace {
+
+constexpr double kSmallestRing = 24, kLargestRing = 45;  // Radius in metres.
+constexpr double kRingRoom = 2.2 * kVehicleSpace;        // Between two entrances.
+constexpr double kRingSpeed = 30 / 3.6;
+constexpr double kRingPiece = 13;  // Longer than any setback, because a road must be straight at a junction.
+
+// A quarter of the way round, in the direction of the traffic.
+Vec2 quarter(Vec2 u) { return rightOf(u * -1); }
+
+// How far round `to` is from `from`: grows with the angle, 0 to 4.
+double turnedBy(Vec2 from, Vec2 to) {
+  const double x = dot(to, from), y = dot(to, quarter(from));
+  if (y >= 0) return x >= 0 ? y : 1 - x;
+  return x < 0 ? 2 - y : 3 + x;
+}
+
+// The way round a circle of radius 1.
+Path arc(Vec2 from, Vec2 to) {
+  Path path;
+  path.points = {from};
+  while (turnedBy(path.points.back(), to) > 1) path.points.push_back(quarter(path.points.back()));
+  path.points.push_back(to);
+  for (int i = 0; i < 5; i++) {
+    std::vector<Vec2> finer = {from};
+    for (size_t k = 1; k < path.points.size(); k++) {
+      finer.push_back(unit(path.points[k - 1] + path.points[k]));
+      finer.push_back(path.points[k]);
+    }
+    path.points = finer;
+  }
+  path.length = measure(path.points);
+  return path;
+}
+
+std::string makeRing(Network& network, int centre) {
+  struct Arm {
+    int road = 0;
+    double angle = 0;
+    Vec2 out;
+  };
+  const Vec2 middle = network.nodes[centre].position;
+  // Where a road crosses the circle, and the points beyond, going away from the middle.
+  auto outside = [&](int road, double radius) {
+    std::vector<Vec2> line = centreLine(network, road);
+    if (network.roads[road].b == centre) std::reverse(line.begin(), line.end());
+    std::vector<Vec2> beyond;
+    for (size_t i = line.size() - 1; i > 0; i--) {
+      beyond.push_back(line[i]);
+      if (norm(line[i - 1] - middle) >= radius) continue;
+      const Vec2 along = unit(line[i] - line[i - 1]), start = line[i - 1] - middle;
+      const double half = dot(start, along);
+      beyond.push_back(line[i - 1] +
+                       along * (std::sqrt(half * half + radius * radius - dot(start, start)) - half));
+      break;
+    }
+    std::reverse(beyond.begin(), beyond.end());
+    return beyond;
+  };
+  std::vector<Arm> arms;
+  double radius = kSmallestRing;
+  for (int round = 0; round < 2; round++) {  // The directions depend a little on the size.
+    arms.clear();
+    for (size_t r = 0; r < network.roads.size(); r++) {
+      const Road& road = network.roads[r];
+      if (road.a != centre && road.b != centre) continue;
+      const int other = road.a == centre ? road.b : road.a;
+      if (norm(network.nodes[other].position - middle) < radius + 25)
+        return "roundabout: another junction is too close";
+      arms.push_back({static_cast<int>(r), 0, unit(outside(static_cast<int>(r), radius)[0] - middle)});
+    }
+    if (arms.size() < 3) return "roundabout: it needs at least three roads";
+    for (Arm& arm : arms) arm.angle = turnedBy(arms[0].out, arm.out);
+    arms[0].angle = 0;
+    std::sort(arms.begin(), arms.end(), [](const Arm& a, const Arm& b) { return a.angle < b.angle; });
+    for (size_t i = 0; i < arms.size(); i++) {
+      const Arm &arm = arms[i], &next = arms[(i + 1) % arms.size()];
+      const double room =
+          kRingRoom + 8 + network.roads[arm.road].halfWidth() + network.roads[next.road].halfWidth();
+      const double around = arc(arm.out, next.out).length;
+      if (around * kLargestRing < room) return "roundabout: its roads are too close together";
+      radius = std::max(radius, room / around);
+    }
+  }
+  const int first = static_cast<int>(network.nodes.size());
+  for (const Arm& arm : arms) {
+    const std::vector<Vec2> line = outside(arm.road, radius);
+    Road& road = network.roads[arm.road];
+    const int node = static_cast<int>(network.nodes.size());
+    Node entrance;
+    entrance.name = network.nodes[centre].name + "-" + std::to_string(node - first);
+    entrance.position = line[0];
+    network.nodes.push_back(entrance);
+    road.via.assign(line.begin() + 1, line.end() - 1);
+    // A junction needs a straight piece of road.
+    while (!road.via.empty() && norm(road.via.front() - line[0]) < kRingPiece)
+      road.via.erase(road.via.begin());
+    if (road.b == centre) std::reverse(road.via.begin(), road.via.end());
+    (road.b == centre ? road.b : road.a) = node;
+  }
+  for (size_t i = 0; i < arms.size(); i++) {
+    const size_t next = (i + 1) % arms.size();
+    const Path way = arc(arms[i].out, arms[next].out);
+    Road road;
+    road.a = first + static_cast<int>(i);
+    road.b = first + static_cast<int>(next);
+    road.speed = kRingSpeed;
+    road.flow = Flow::kForward;
+    road.ring = centre;
+    const int pieces = std::max(1, static_cast<int>(way.length * radius / kRingPiece));
+    for (int k = 1; k < pieces; k++)
+      road.via.push_back(middle + way.at(static_cast<double>(k) / pieces) * radius);
+    network.roads.push_back(road);
+  }
+  network.nodes[centre].control = Control::kGiveWay;
+  return "";
+}
+
+}  // namespace
+
+std::string withRoundabouts(Network& network) {
+  const int count = static_cast<int>(network.nodes.size());
+  for (int n = 0; n < count; n++)
+    if (network.nodes[n].control == Control::kRoundabout)
+      if (std::string problem = makeRing(network, n); !problem.empty()) return problem;
+  return "";
 }
 
 }  // namespace traffic

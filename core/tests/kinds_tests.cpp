@@ -1,0 +1,346 @@
+// Tests of one-way roads, bridges, tunnels, roundabouts, signs and saved designs.
+#include "editing.hpp"
+#include "rushhour.hpp"
+#include "watched.hpp"
+
+namespace {
+
+const std::string kCross =
+    "node w -400 0\nnode e 400 0\nnode n 0 -400\nnode s 0 400\nnode c 0 0 signal\n"
+    "road w c lanes 1 speed 50\nroad e c lanes 1 speed 50\nroad n c lanes 1 speed 50\nroad s c lanes 1 speed "
+    "50\n"
+    "demand w e 300\ndemand e w 300\ndemand n s 200\ndemand s n 200\ndemand w s 80\ndemand s e 80\n"
+    "demand e n 80\ndemand n w 80\n";
+
+RoadKind oneWay(int lanes) { return {lanes, Flow::kForward, Height::kGround}; }
+
+void make(Editor& editor, const Editor::Plan& plan) {
+  check(plan.problem.empty(), "refused: " + plan.problem);
+  CHECK(editor.commit(plan));
+  check(editor.cost() == plan.cost, "the cost differs from the one shown before");
+}
+
+void oneWayRoadsCarryTheirLanes() {
+  for (const int lanes : {1, 2, 3, 4}) {
+    Watched w(parse("node a -600 0\nnode m 0 0\nnode b 600 0\nroad a m lanes " + std::to_string(lanes) +
+                    " speed 50 one-way\nroad m b lanes " + std::to_string(lanes) +
+                    " speed 50 one-way\ndemand a b " + std::to_string(1300 * lanes) + "\n"));
+    w.run(1500);
+    const double perHour = w.traffic.counts().arrived * 3600.0 / (1500 - 90);
+    checkBetween(std::to_string(lanes) + " lanes, cars an hour", perHour, 1200 * lanes, 1350 * lanes);
+  }
+  // Against the direction there is no way.
+  CHECK(parse("node a 0 0\nnode b 300 0\nroad a b lanes 1 speed 50 one-way\ndemand b a 10\n")
+            .missingRoutes()
+            .size() == 1);
+}
+
+// Drivers on wide one-way streets have to reach the right lane, also from the far side.
+void wideOneWayStreets() {
+  Watched w(
+      parse("node in -500 0\nnode c 0 0 signal\nnode d 250 0\nnode e 600 0\nnode n 0 -400\nnode s 0 400\n"
+            "node m 250 -400\nnode k 250 400\n"
+            "road in c lanes 4 speed 50 one-way\nroad c d lanes 3 speed 50 one-way\n"
+            "road d e lanes 2 speed 50 one-way\nroad s c lanes 1 speed 50\nroad c n lanes 1 speed 50\n"
+            "road d m lanes 2 speed 50 one-way\nroad d k lanes 2 speed 50 one-way\n"
+            "demand in n 200\ndemand in s 200\ndemand in e 500\ndemand in m 250\ndemand in k 250\n"
+            "demand s n 150\ndemand n s 150\n"));
+  w.run(3000);
+  std::printf("    %d of %d arrived, %d took another turn\n", w.traffic.counts().arrived,
+              w.traffic.counts().due, w.missedTurns);
+  CHECK(w.traffic.counts().arrived > 1300);
+  CHECK(w.missedTurns < 30);
+}
+
+void bridgesPassOverRoads() {
+  const std::string roads =
+      "node w -400 0\nnode e 400 0\nnode n 0 -400\nnode s 0 400\nroad w e lanes 1 speed 50\n";
+  Watched w(parse(roads + "road n s lanes 1 speed 50 bridge\ndemand w e 600\ndemand n s 600\n"));
+  w.run(1200);
+  for (const Trip& trip : w.traffic.trips())
+    if (trip.arrived >= 0) CHECK(trip.arrived - trip.due < 85);
+  CHECK(w.traffic.counts().arrived > 360);
+}
+
+void buildingBridgesAndTunnels() {
+  Scenario s = parse(kCross +
+                     "node f 200 300\nnode g 200 390\nroad f g lanes 1 speed 50\n"
+                     "block 40 100 120 160\nwater -300 60 -40 60 -40 160 -300 160\n");
+  Editor editor(s);
+  const RoadKind bridge{1, Flow::kTwoWay, Height::kBridge}, tunnel{1, Flow::kTwoWay, Height::kTunnel};
+  // Over the water.
+  CHECK(editor.planRoad({-200, 0}, {-200, 260}, 1, 5).problem.find("bridge") != std::string::npos);
+  const auto over = editor.planRoad({{-200, 0}, {-200, 260}}, bridge, 5);
+  CHECK(over.problem.empty() && over.cost == 260 * 3000);
+  CHECK(editor.planRoad({{-200, 100}, {-200, 260}}, bridge, 5).problem.find("land") != std::string::npos);
+  // Under the houses.
+  CHECK(editor.planRoad({{200, 130}, {0, 130}}, bridge, 5).problem == "a building is in the way");
+  const auto under = editor.planRoad({{200, 130}, {0, 130}}, tunnel, 5);
+  CHECK(under.problem.empty() && under.cost == 200 * 5000);
+  CHECK(editor.planRoad({{0, 130}, {60, 130}}, tunnel, 5).problem == "a building is in the way");
+  CHECK(editor.planRoad({{0, 130}, {30, 130}}, tunnel, 5).problem.find("ramps") != std::string::npos);
+  // Over the crossing without joining it, and a road below it later.
+  make(editor, editor.planRoad({{-200, -200}, {200, -200}}, bridge, 5));
+  CHECK(editor.network().roads.size() == s.network.roads.size() + 1);
+  make(editor, editor.planRoad({100, -300}, {100, 0}, 1, 5));
+  CHECK(editor.network().roads.size() == s.network.roads.size() + 3);
+  // Not over another bridge, and not through its ramp.
+  CHECK(editor.planRoad({{50, -300}, {50, -100}}, bridge, 5).problem == "too close to another road");
+  CHECK(editor.planRoad({{50, -300}, {50, -100}}, tunnel, 5).problem.empty());
+  CHECK(editor.planRoad({190, -300}, {190, -100}, 1, 1).problem == "too close to another road");
+}
+
+void changingDirections() {
+  Editor editor(parse(kCross + "node x 200 200\n"));
+  make(editor, editor.planRoad({200, 0}, {0, 200}, 1, 5));
+  const int road = static_cast<int>(editor.network().roads.size()) - 1;
+  const double before = editor.cost();
+  // Two lanes one way take the place of one each way, and a new road costs the same.
+  make(editor, editor.planLanes(road, 2, Flow::kForward));
+  CHECK(editor.cost() == before);
+  CHECK(editor.network().roads[road].halfWidth() == 7 / 2.0);
+  CHECK(editor.planLanes(0, 2, Flow::kForward).problem.empty() == false);  // Leads off the map.
+  make(editor, editor.planRoad({{-200, 0}, {0, 200}}, oneWay(1), 5));
+  CHECK(editor.undo() && editor.undo() && editor.undo() && !editor.undo());
+  CHECK(editor.cost() == 0);
+  // An original street costs a little to turn.
+  Editor inner(
+      parse("node a -400 0\nnode b -100 0\nnode c 100 0\nnode d 400 0\nroad a b lanes 1 speed 50\n"
+            "road b c lanes 1 speed 50\nroad c d lanes 1 speed 50\ndemand a d 100\n"));
+  make(inner, inner.planLanes(1, 2, Flow::kForward));
+  CHECK(inner.cost() == 20000);
+}
+
+// Compares with the capacity formula of the Highway Capacity Manual (2010) for one lane: 1130 e^(-0.001 q).
+void roundaboutCapacity() {
+  // e^(-0.001 q) for q = 0, 300, 600.
+  const double around[] = {0, 300, 600}, share[] = {1, 0.741, 0.549};
+  for (int i = 0; i < 3; i++) {
+    Scenario s = parse(
+        "node w -400 0\nnode e 400 0\nnode n 0 -400\nnode s 0 400\nnode c 0 0\n"
+        "road w c lanes 1 speed 50\nroad e c lanes 1 speed 50\nroad n c lanes 1 speed 50\nroad s c lanes 1 "
+        "speed 50\ndemand s n 1500\ndemand w e " +
+        std::to_string(static_cast<int>(around[i])) + "\n");
+    Editor editor(s);
+    make(editor, editor.planControl(4, Control::kRoundabout));
+    s.network = editor.network();
+    Watched w(s);
+    w.run(300);
+    const int link = 6;  // From the south.
+    const size_t before = w.entries[link].size();
+    w.run(1800);
+    checkBetween("cars an hour into " + std::to_string(static_cast<int>(around[i])) + " going round",
+                 static_cast<double>(w.entries[link].size() - before) * 2, 1130 * share[i] * 0.8,
+                 1130 * share[i] * 1.2);
+  }
+}
+
+void roundaboutsKeepMoving() {
+  // Far more than it can take, mostly left turns, which go three quarters round.
+  Scenario s = parse(
+      "node w -400 0\nnode e 400 0\nnode n 0 -400\nnode s 0 400\nnode c 0 0\nroad w c lanes 1 speed 50\n"
+      "road e c lanes 1 speed 50\nroad n c lanes 1 speed 50\nroad s c lanes 1 speed 50\n"
+      "demand w n 700\ndemand n e 700\ndemand e s 700\ndemand s w 700\ndemand w e 200\ndemand n s 200\n");
+  Editor editor(s);
+  make(editor, editor.planControl(4, Control::kRoundabout));
+  CHECK(editor.cost() == 120000);
+  CHECK(editor.network().roads.size() == 8 && editor.junction(6).control == Control::kRoundabout);
+  CHECK(editor.planDemolition(5).problem.find("roundabout") != std::string::npos);
+  s.network = editor.network();
+  CHECK(s.missingRoutes().empty());
+  Watched w(s);
+  w.run(3600);
+  std::printf("    %d cars an hour, %d cars went round again\n", w.traffic.counts().arrived, w.missedTurns);
+  CHECK(!w.traffic.gridlocked() && w.traffic.counts().arrived > 900);
+  // A new road through the middle joins the roundabout, and taking it away brings the junction back.
+  make(editor, editor.planRoad({3, 3}, {250, 250}, 1, 10));
+  CHECK(editor.network().roads.size() == 10);
+  make(editor, editor.planControl(4, Control::kGiveWay));
+  CHECK(editor.network().roads.size() == 5 && editor.network().roadCount(4) == 5);
+}
+
+void signsAtJunctions() {
+  Scenario s = parse(kCross);
+  Editor editor(s);
+  make(editor, editor.planControl(4, Control::kSignal, {1, 0}));
+  CHECK(editor.cost() == 10000);
+  const Network& n = editor.network();
+  for (const Stage& stage : n.junctions[4].stages)
+    if (!stage.leftOnly) CHECK(stage.green == (n.links[stage.first].from < 2 ? 45 : 20));
+  make(editor, editor.planControl(4, Control::kSignal, {}, true));
+  CHECK(editor.network().junctions[4].stages.size() == 2);
+  CHECK(std::none_of(editor.network().turns.begin(), editor.network().turns.end(),
+                     [](const Turn& t) { return t.left; }));
+  s.network = editor.network();
+  CHECK(s.missingRoutes().empty());
+  s.demand.push_back({0, 2, 50});  // To the left, and there is no other way.
+  CHECK(s.missingRoutes().size() == 1);
+}
+
+void savedDesigns() {
+  const Scenario s = parse(kCross + "node x 390 390\n");
+  Editor editor(s);
+  make(editor, editor.planRoad({{-200, 0}, {-160, 120}, {0, 200}}, {1, Flow::kTwoWay, Height::kBridge}, 5));
+  make(editor, editor.planRoad({{200, 0}, {0, 200}}, oneWay(2), 5));
+  make(editor, editor.planControl(4, Control::kRoundabout));
+  make(editor, editor.planLanes(0, 2));
+  const std::string text = editor.save();
+  Editor again(s);
+  CHECK(again.restore(text));
+  CHECK(again.save() == text && again.cost() == editor.cost() && again.canUndo());
+  const auto one = rushHourTest(s, editor.network()), two = rushHourTest(s, again.network());
+  CHECK(one.congestion == two.congestion && one.trips == two.trips);
+  CHECK(again.undo() && again.cost() == 0);
+  // Damaged text changes nothing.
+  for (size_t cut = 0; cut < text.size(); cut += 7) again.restore(text.substr(0, cut));
+  CHECK(!again.restore("") && !again.restore("roads-9 1 1 1") && !again.restore(text.substr(0, 200)));
+  // Damaged numbers.
+  auto field = [&](int skip) {
+    size_t at = 0;
+    for (int i = 0; i < skip; i++) at = text.find(' ', at) + 1;
+    return at;
+  };
+  const size_t strokes = field(3), end = text.find(' ', strokes);
+  CHECK(!again.restore(text.substr(0, strokes) + "-5000" + text.substr(end)));
+  // The lonely node x as a roundabout.
+  std::string lonely = Editor(s).save();
+  const size_t x = lonely.find("390 390 0");
+  CHECK(x != std::string::npos);
+  CHECK(!again.restore(lonely.replace(x, 9, "390 390 2")));
+  Editor other(parse("node a 0 0\nnode b 300 0\nroad a b lanes 1 speed 50\ndemand a b 10\n"));
+  CHECK(!other.restore(text));
+}
+
+// Forbidding left turns while cars are turning left.
+void noLeftInTraffic() {
+  const Scenario s = parse(kCross + "demand w n 150\ndemand n e 150\ndemand e s 150\ndemand s w 150\n");
+  Editor editor(s);
+  Watched w(s);
+  w.run(100);
+  int turning = 0;
+  for (int i = 0; i < 40; i++) {
+    const Control control = i % 2 ? Control::kSignal : Control::kGiveWay;
+    make(editor, editor.planControl(4, control));
+    w.changeRoads(editor.network());
+    w.run(120 + i);  // Everybody who wants to turn left has gone home at the last change.
+    for (const Vehicle& v : w.traffic.vehicles())
+      if (v.trip >= 0 && v.lane < 0 && v.turn >= 0) turning += editor.network().turns[v.turn].left;
+    make(editor, editor.planControl(4, control, {}, true));
+    w.changeRoads(editor.network());
+    w.run(5);
+  }
+  checkBetween("cars turning left", turning, 5, 1000);
+}
+
+// The same while a car is still leaving the junction before.
+void noLeftBehindJunction() {
+  const Scenario s = parse(
+      "node w -400 0\nnode n1 0 -400\nnode s1 0 400\nnode n2 40 -400\nnode s2 40 400\nnode e 540 0\n"
+      "node a 0 0\nnode b 40 0\nnode m 40 -200\nnode f 240 0\nroad w a lanes 1 speed 50\n"
+      "road n1 a lanes 1 speed 50\nroad s1 a lanes 1 speed 50\nroad a b lanes 1 speed 50\n"
+      "road m b lanes 1 speed 50\nroad n2 m lanes 1 speed 50\nroad s2 b lanes 1 speed 50\n"
+      "road b f lanes 1 speed 50\nroad f e lanes 1 speed 50\nroad f m lanes 1 speed 50\n"
+      "demand w n2 300\ndemand e s1 100\ndemand n1 e 100\ndemand s2 w 100\n");
+  Editor editor(s);
+  Watched w(s);
+  auto between = [&] {  // Leaves a and is cleared to turn left at b.
+    for (const Vehicle& v : w.traffic.vehicles())
+      if (v.trip >= 0 && v.lane >= 0 && v.leaving >= 0 && v.turn >= 0 &&
+          editor.network().turns[v.turn].left && editor.network().turns[v.turn].node == 7)
+        return true;
+    return false;
+  };
+  int caught = 0;
+  for (int i = 0; i < 20; i++) {
+    w.run(100);
+    for (int step = 0; step < 300 && !between(); step++) w.run(1);
+    caught += between();
+    make(editor, editor.planControl(7, Control::kGiveWay, {}, true));
+    w.changeRoads(editor.network());
+    w.run(40);
+    CHECK(editor.undo());
+    w.changeRoads(editor.network());
+  }
+  checkBetween("cars between the junctions", caught, 5, 20);
+}
+
+// A chain of stubs must not turn a side road into the main road.
+void stubsHaveNoPriority() {
+  const Scenario s = parse(
+      "node w -400 0\nnode e 400 0\nnode s 0 300\nnode c 0 0\nroad w c lanes 1 speed 50\n"
+      "road c e lanes 1 speed 50\nroad s c lanes 1 speed 50\ndemand w e 100\n");
+  Editor editor(s);
+  make(editor, editor.planRoad({{0, 0}, {0, -40}}, {2}, 5));
+  make(editor, editor.planRoad({{0, -40}, {0, -80}}, {2}, 5));
+  for (const Turn& turn : editor.network().turns)
+    if (turn.node == 3 && editor.network().links[turn.fromLink].from == 0 &&
+        editor.network().links[turn.toLink].to == 1)
+      CHECK(turn.rank == 1);
+}
+
+// Everything at once, with cars on the roads.
+void randomKindsInTraffic() {
+  uint64_t state = 5;
+  auto random = [&](double most) {
+    state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+    return static_cast<double>(state >> 33) / 2147483648.0 * most;
+  };
+  int made = 0;
+  for (int round = 0; round < 12; round++) {
+    const Scenario s = parse(
+        kCross +
+        "demand w n 90\ndemand n e 90\nwater 150 -300 250 -300 250 -120 150 -120\nblock -200 80 -100 160\n");
+    Editor editor(s);
+    Watched w(s);
+    w.run(200);
+    for (int i = 0; i < 40; i++) {
+      const double what = random(1);
+      const Network& n = editor.network();
+      const int road = static_cast<int>(random(static_cast<double>(n.roads.size()))),
+                node = static_cast<int>(random(static_cast<double>(n.nodes.size())));
+      auto place = [&] { return Vec2{random(700) - 350, random(700) - 350}; };
+      Editor::Plan plan;
+      if (what < 0.4)
+        plan =
+            editor.planRoad({place(), place(), place()},
+                            {1 + static_cast<int>(random(2)), static_cast<Flow>(static_cast<int>(random(3))),
+                             static_cast<Height>(static_cast<int>(random(3)) - 1)},
+                            20);
+      else if (what < 0.5)
+        plan = editor.planDemolition(road);
+      else if (what < 0.7)
+        plan = editor.planLanes(road, 1 + static_cast<int>(random(2)),
+                                static_cast<Flow>(static_cast<int>(random(3))));
+      else if (what < 0.9)
+        plan = editor.planControl(node, static_cast<Control>(static_cast<int>(random(3))),
+                                  random(1) < 0.5 ? Vec2{} : Vec2{1, 0}, random(1) < 0.3);
+      if (what < 0.9 ? !editor.commit(plan) : !editor.undo()) continue;
+      made++;
+      const std::string text = editor.save();
+      Editor again(s);
+      check(!editor.canUndo() || (again.restore(text) && again.save() == text), "a design cannot be saved");
+      w.changeRoads(editor.network());
+      w.run(random(40));
+    }
+  }
+  std::printf("    %d changes\n", made);
+  CHECK(made > 150);
+}
+
+}  // namespace
+
+std::vector<Test> kindsTests() {
+  return {{"one-way roads", oneWayRoadsCarryTheirLanes},
+          {"wide one-way streets", wideOneWayStreets},
+          {"bridges pass over roads", bridgesPassOverRoads},
+          {"building bridges and tunnels", buildingBridgesAndTunnels},
+          {"changing directions", changingDirections},
+          {"roundabout capacity", roundaboutCapacity},
+          {"roundabouts keep moving", roundaboutsKeepMoving},
+          {"signs at junctions", signsAtJunctions},
+          {"saved designs", savedDesigns},
+          {"no left turns in traffic", noLeftInTraffic},
+          {"no left turns at the second of two close junctions", noLeftBehindJunction},
+          {"stubs have no priority", stubsHaveNoPriority},
+          {"random kinds of roads in traffic", randomKindsInTraffic}};
+}

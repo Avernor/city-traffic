@@ -1,0 +1,50 @@
+traffic-scenario 1
+# Five streets meet at one crossing with lights, and every street waits for four others.
+seed 13
+target 45
+delay-limit 90
+tools build demolish lanes lights one-way roundabout
+budget 800000 450000 250000
+node opera 0 -420
+node park 410 -140
+node station 260 360
+node zoo -260 360
+node palace -410 -140
+node star 0 0 signal
+
+road opera star lanes 1 speed 50
+road park star lanes 1 speed 50
+road station star lanes 1 speed 50
+road zoo star lanes 1 speed 50
+road palace star lanes 1 speed 50
+
+demand opera station 100
+demand opera zoo 100
+demand opera park 45
+demand opera palace 45
+demand park zoo 100
+demand park palace 100
+demand park opera 45
+demand park station 45
+demand station palace 100
+demand station opera 100
+demand station zoo 45
+demand station park 45
+demand zoo opera 100
+demand zoo park 100
+demand zoo station 45
+demand zoo palace 45
+demand palace park 100
+demand palace station 100
+demand palace opera 45
+demand palace zoo 45
+
+block 45 -170 120 -75
+block -120 -170 -45 -75
+block 100 20 190 90
+block -190 20 -100 90
+block -45 110 45 190
+block 170 -230 260 -150
+block -260 -230 -170 -150
+block 220 140 310 220
+block -310 140 -220 220

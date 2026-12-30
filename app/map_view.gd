@@ -10,6 +10,8 @@ signal gave_up
 signal looked # the camera has moved
 
 const Scenery := preload("res://scenery.gd")
+const Weather := preload("res://weather.gd")
+const Life := preload("res://life.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
 
@@ -19,15 +21,43 @@ const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
 const MOST_BUBBLES := 24
+const WIDE := 2.3 # of a phone: width for each height
+const EDGE := 75.0 # metres
+const HOPE := 45.0 # seconds after a change in which happy faces are its reward. Later they would praise a jam
+const RELIEF := 1.3 # seconds a happy face is seen
+const WATCHED := 180 # frames
+const LATE := 0.022 # seconds, at 60 frames a second
 
 var core := TrafficCore.new()
 var world := Node2D.new()
 var opening := OPENING # zoom of the next map that opens
 var scenery := Scenery.new()
 var effects := Effects.new()
+var weather := Weather.new()
+var boats := Life.new(false)
+var birds := Life.new(true)
 var roads := MeshInstance2D.new()
 var bars := MultiMeshInstance2D.new()
 var cars := MultiMeshInstance2D.new()
+var tunnels := MeshInstance2D.new()
+var tunnel_cars := MultiMeshInstance2D.new()
+var decks := MeshInstance2D.new() # bridges
+var deck_cars := MultiMeshInstance2D.new()
+var loads := MeshInstance2D.new() # how slow the traffic is
+var deck_loads := MeshInstance2D.new()
+var show_loads := false:
+	set(on):
+		show_loads = on
+		loads.visible = on
+		deck_loads.visible = on
+		loads_age = INF
+var loads_age := INF # seconds
+var light := Color.WHITE: # of the day. The shaders know it, the rest is tinted here
+	set(color):
+		light = color
+		RenderingServer.global_shader_parameter_set("light", color)
+		for plain: CanvasItem in [scenery.fields, scenery.yards, scenery.islands, boats, birds]:
+			plain.modulate = color
 var bounds := Rect2()
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
@@ -36,21 +66,32 @@ var stroke := -1 # the finger that is drawing
 var stroke_start := Vector2.ZERO
 var stroke_begun := false
 var marks := Node2D.new() # for the tools to draw on
+var faces := Node2D.new() # over drivers who can go on at last
+var changed_at := -INF # when the player last changed the roads
+var relief: Array[Dictionary] = [] # at, age
 var bubbles := Node2D.new() # over drivers who have had enough
 var standing := PackedByteArray() # the trees
 var speed := Vector2.ZERO # screen units a second, of a map that was thrown
 var moved_at := 0 # when the finger last moved it, in ms
 var flight: Tween
-var still := false # nothing moves by itself, so that a paused game need not be drawn again
+var still := false: # nothing moves by itself, so that a paused game need not be drawn again
+	set(on):
+		still = on
+		weather.visible = not on and weather.emitting # even particles that stand still would be drawn again
+var locked := false # while a card stands beside the map
+var card := 0.0 # where the card ends that it is locked beside
 var wind := 0.0 # seconds
+var detail := 0 # what is left out to keep up, see Scenery.simplify
+var slow := 0 # frames that came late, of the last WATCHED
+var watched := 0
 var shields: Array[Control] = [] # touches that start on these are not for the map
 
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
-	roads.material = shader_material(preload("res://road.gdshader"))
-	cars.material = shader_material(preload("res://car.gdshader"))
+	for part: MeshInstance2D in [roads, decks, tunnels]:
+		part.material = shader_material(preload("res://road.gdshader"))
 	bars.material = shader_material(preload("res://bar.gdshader"))
 	for shapes: MultiMeshInstance2D in [bars, cars, scenery.trees, scenery.tree_shadows]:
 		var square := QuadMesh.new()
@@ -59,11 +100,22 @@ func _ready() -> void:
 		shapes.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
+	for part: MeshInstance2D in [loads, deck_loads]:
+		part.material = shader_material(preload("res://jam.gdshader"))
+		part.hide()
+	# The same cars three times, and each time only those of one height are drawn.
+	for i in 3:
+		var some: MultiMeshInstance2D = [cars, deck_cars, tunnel_cars][i]
+		some.multimesh = cars.multimesh
+		some.material = shader_material(preload("res://car.gdshader"))
+		(some.material as ShaderMaterial).set_shader_parameter("height", i)
 	effects.noise = scenery.noise
-	for layer: Node2D in [scenery.ground, scenery.yards, roads, scenery.tree_shadows, bars, cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
+	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, boats, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, loads, scenery.tree_shadows, bars, cars, decks, deck_loads, deck_cars, scenery.houses, scenery.trees, effects, birds, scenery.haze, faces, bubbles, marks]:
 		world.add_child(layer)
 	bubbles.draw.connect(draw_bubbles)
+	faces.draw.connect(draw_faces)
 	add_child(world)
+	add_child(weather)
 	resized.connect(look)
 
 
@@ -79,31 +131,61 @@ func open(text: String) -> String:
 	if problem:
 		return problem
 	standing.clear()
+	relief.clear()
 	show_roads()
+	changed_at = -INF
 	look()
 	return ""
 
 
 # Call when the roads have changed.
 func show_roads() -> void:
-	roads.mesh = road_mesh()
+	draw_roads()
+	loads_age = INF
+	changed_at = wind
 	if standing.is_empty(): # another map
-		scenery.build(core, bounds)
+		var land := land_around()
+		scenery.build(core, land)
+		for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
+			(some.material as ShaderMaterial).set_shader_parameter("night", 1.0 if scenery.look_of.dark else 0.0)
+		weather.fall(scenery.look_of.falls if detail < 1 else "")
+		for some: Life in [boats, birds]:
+			some.settle(land, core.waters())
+	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
 	effects.leaves(cleared.gone)
 	# Godot does not notice that the shapes moved, and would hide them where there were none at first.
-	for shapes: MultiMeshInstance2D in [bars, cars, scenery.trees, scenery.tree_shadows]:
+	for shapes: MultiMeshInstance2D in [bars, cars, deck_cars, tunnel_cars, scenery.trees, scenery.tree_shadows]:
 		RenderingServer.canvas_item_set_custom_rect(shapes.get_canvas_item(), true, bounds.grow(20))
 	farthest = whole_map()
 	show_step()
 	show_cars(1.0)
 
 
+# The land that is seen. Where no road leaves the map it goes on, so that a narrow map fills a wide screen.
+func land_around() -> Rect2:
+	var spare := bounds.size.max(Vector2(bounds.size.y * WIDE, bounds.size.x / WIDE)) - bounds.size
+	spare = spare.max(Vector2(EDGE, EDGE)) # clear of the clouds, for a road along the edge
+	var grow := [spare.x, spare.y, spare.x, spare.y] # left, top, right, bottom
+	for i in core.road_count():
+		var line := core.road_line(i)
+		for end in 2:
+			if core.road_open(i, end):
+				var out := line[0] - line[1] if end == 0 else line[-1] - line[-2]
+				grow[(0 if out.x < 0.0 else 2) if absf(out.x) > absf(out.y) else 1 if out.y < 0.0 else 3] = 0.0
+	return bounds.grow_individual(grow[0], grow[1], grow[2], grow[3])
+
+
 # Call after every step of the core.
 func show_step() -> void:
 	fill(bars.multimesh, core.bars())
 	bubbles.queue_redraw()
+	for at in core.relieved():
+		if wind - changed_at < HOPE and relief.size() < MOST_BUBBLES and not relief.any(func(f: Dictionary) -> bool: return f.at.distance_to(at) < 30.0 / world.scale.x):
+			relief.append({"at": at, "age": 0.0})
+			if to_screen(at).clamp(Vector2.ZERO, size) == to_screen(at):
+				Feel.play("relief", -13.0, randf_range(0.9, 1.25))
 
 
 # t: position between the last two steps.
@@ -120,14 +202,34 @@ static func fill(shapes: MultiMesh, buffer: PackedFloat32Array) -> void:
 		shapes.buffer = buffer
 
 
+func draw_faces() -> void:
+	var zoom := world.scale.x
+	for face in relief:
+		var t: float = face.age / RELIEF
+		var r := 15.0 / zoom * (1.0 + 0.5 * sin(minf(t * 4.0, 1.0) * PI)) * minf(t * 8.0, 1.0)
+		var at: Vector2 = face.at - Vector2(0, (30.0 + 46.0 * t) / zoom)
+		var a := 1.0 - smoothstep(0.7, 1.0, t)
+		faces.draw_circle(at, r, Color(1, 1, 1, a), true, -1.0, true)
+		faces.draw_circle(at, r * 0.84, Color(Color("34c77b"), a), true, -1.0, true)
+		for side: float in [-0.3, 0.3]:
+			faces.draw_circle(at + Vector2(side, -0.2) * r, 0.11 * r, Color(1, 1, 1, a))
+		faces.draw_arc(at + Vector2(0, 0.02) * r, 0.42 * r, 0.3, PI - 0.3, 10, Color(1, 1, 1, a), 0.13 * r, true)
+
+
 func draw_bubbles() -> void:
 	var zoom := world.scale.x
 	if zoom < 1.4: # too many to see anything else
 		return
 	var r := 12.0 / zoom
 	var angry := core.fed_up()
-	for i in mini(angry.size(), MOST_BUBBLES):
-		var at := angry[i] - Vector2(0, 2.4 * r)
+	var shown := PackedVector2Array()
+	for car in angry:
+		var at := car - Vector2(0, 2.4 * r)
+		if Array(shown).any(func(o: Vector2) -> bool: return o.distance_to(at) < 2.6 * r): # not over each other
+			continue
+		shown.append(at)
+		if shown.size() > MOST_BUBBLES:
+			break
 		bubbles.draw_colored_polygon([at + Vector2(-0.45, 0.7) * r, at + Vector2(0.45, 0.7) * r, at + Vector2(0, 1.6) * r], Color.WHITE)
 		bubbles.draw_circle(at, r, Color.WHITE)
 		bubbles.draw_circle(at, r * 0.8, Color("dc4b3e"))
@@ -137,24 +239,82 @@ func draw_bubbles() -> void:
 
 # ---------------------------------------------------------------- Roads
 
-func road_mesh() -> ArrayMesh:
-	var strips := Strips.new()
+# What there is to know about a road to draw it.
+static func road_of(traffic: TrafficCore, i: int) -> Dictionary:
+	var flow := traffic.road_flow(i)
+	return {"line": traffic.road_line(i), "lanes": traffic.road_lanes(i) * (1 if flow else 2), "half": traffic.road_width(i) / 2.0,
+		"flow": flow, "height": traffic.road_height(i)}
+
+
+func draw_roads() -> void:
+	var on_ground := Strips.new()
+	var above := Strips.new()
+	var below := Strips.new()
 	bounds = Rect2(core.road_line(0)[0], Vector2.ZERO)
+	var all: Array[Dictionary] = []
+	var ring := 0.0 # half the width of the roads in roundabouts
+	for i in core.road_count():
+		var road := road_of(core, i)
+		for p: Vector2 in road.line:
+			bounds = bounds.expand(p)
+		if core.road_ring(i): # a true circle takes the place of its pieces
+			ring = road.half + 1.2 # wide enough for the bends of the pieces
+			continue
+		road.line = Strips.fading(road.line, core.road_open(i, 0), core.road_open(i, 1))
+		road.clear = [0 if core.road_open(i, 0) else -1, road.line.size() - 1 if core.road_open(i, 1) else -1]
+		all.append(road)
+	for place: Dictionary in core.roundabouts():
+		var circle := PackedVector2Array()
+		for i in 49: # against the clock
+			circle.append(place.centre + Vector2.from_angle(-i * TAU / 48.0) * place.radius)
+		all.append({"line": circle, "lanes": 1, "half": ring, "flow": 1, "height": 0})
+	for road in all:
+		if road.height > 0:
+			above.shadow(road)
 	for under: bool in [true, false]:
 		for junction in core.junctions():
-			strips.junction(junction, under)
-		for i in core.road_count():
-			var line := core.road_line(i)
-			strips.road(line, core.road_lanes(i), core.road_open(i, 0), core.road_open(i, 1), under)
-			for p in line:
-				bounds = bounds.expand(p)
-	return strips.mesh()
+			on_ground.junction(junction, under)
+		for road in all:
+			(on_ground if road.height == 0 else above if road.height > 0 else below).road(road, under)
+	roads.mesh = on_ground.mesh()
+	decks.mesh = above.mesh()
+	tunnels.mesh = below.mesh()
+	deck_cars.visible = not above.points.is_empty()
+	tunnel_cars.visible = not below.points.is_empty()
 
 
-# One road alone, without its pavement.
-static func strip(line: PackedVector2Array, lanes: int) -> ArrayMesh:
+# Colours every road by its traffic.
+func wash(values: PackedFloat32Array) -> void:
+	var low := Strips.new()
+	var high := Strips.new()
+	var rings := core.roundabouts()
+	for i in core.road_count():
+		var road := road_of(core, i)
+		if core.road_ring(i):
+			road.line = bent(road.line, rings)
+		(high if road.height > 0 else low).strip(road.line, road.half, Color(values[i], 0.0, 0.0), [])
+	loads.mesh = low.mesh()
+	deck_loads.mesh = high.mesh()
+	loads_age = 0.0
+
+
+# A piece of a ring as a part of the circle.
+static func bent(line: PackedVector2Array, rings: Array) -> PackedVector2Array:
+	var centre := Vector2.INF
+	for ring: Dictionary in rings:
+		if line[0].distance_to(ring.centre) < line[0].distance_to(centre):
+			centre = ring.centre
+	var out := PackedVector2Array([line[0]])
+	for i in range(1, line.size()):
+		for k in range(1, 7):
+			out.append(centre + (line[i - 1] - centre).slerp(line[i] - centre, k / 6.0))
+	return out
+
+
+# One road alone, without its pavement. lanes: each way, so a one-way road counts half of its own.
+static func strip(line: PackedVector2Array, lanes: float) -> ArrayMesh:
 	var strips := Strips.new()
-	strips.strip(line, lanes, false, [], -1)
+	strips.road({"line": line, "lanes": 0, "half": lanes * Strips.LANE, "flow": 0, "height": 0}, false)
 	return strips.mesh()
 
 
@@ -163,18 +323,33 @@ class Strips:
 	const LANE := 3.5
 	const MARGIN := 2.6 # beyond the asphalt: the pavement and a soft edge
 	const FADE := 25.0 # as long as the cars take to appear
+	const DECK := 6.0 # metres: height of a bridge
+	const RAMP := 20.0
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
+	var rooms := PackedFloat32Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 
-	func road(line: PackedVector2Array, lanes: int, open_start: bool, open_end: bool, under: bool) -> void:
+	# With a corner where a road that leaves the map starts to fade.
+	static func fading(line: PackedVector2Array, open_start: bool, open_end: bool) -> PackedVector2Array:
 		# shortcut: a first piece shorter than FADE fades over its own length, upgrade if edited maps look wrong there.
 		if open_start and line[0].distance_to(line[1]) > FADE + 1.0:
 			line.insert(1, line[0] + (line[1] - line[0]).limit_length(FADE))
 		if open_end and line[-1].distance_to(line[-2]) > FADE + 1.0:
 			line.insert(line.size() - 1, line[-1] + (line[-2] - line[-1]).limit_length(FADE))
-		strip(line, lanes, under, [0] if open_start else [], line.size() - 1 if open_end else -1)
+		return line
+
+	static func length(line: PackedVector2Array) -> float:
+		var sum := 0.0
+		for i in range(1, line.size()):
+			sum += line[i - 1].distance_to(line[i])
+		return sum
+
+	func road(r: Dictionary, under: bool) -> void:
+		var place := 1 if r.height > 0 else 2 if r.height < 0 else 0
+		var flow := 1 if r.flow > 0 else 2 if r.flow < 0 else 0
+		strip(r.line, r.half, Color(r.lanes / 8.0, 1.0 if under else 0.0, (flow + 3 * place) / 8.0), r.get("clear", []))
 
 	func junction(j: Dictionary, under: bool) -> void:
 		var corners: PackedVector2Array = j.corners
@@ -185,11 +360,30 @@ class Strips:
 			if not under:
 				for i in range(1, path.size()):
 					triangle(j.centre, path[i - 1], path[i])
-			strip(path, 0, under, [], -1)
+			strip(path, LANE / 2.0, Color(0.0, 1.0 if under else 0.0, 0.0), [])
 
-	func strip(line: PackedVector2Array, lanes: int, under: bool, clear: Array, clear_end: int) -> void:
-		var half := maxf(lanes, 0.5) * LANE + MARGIN
+	# Of a bridge, on what is below it.
+	func shadow(r: Dictionary) -> void:
+		var line := PackedVector2Array()
+		var points_in: PackedVector2Array = r.line
+		for i in range(1, points_in.size()):
+			var n := maxi(1, int(points_in[i - 1].distance_to(points_in[i]) / 7.0))
+			for k in n:
+				line.append(points_in[i - 1].lerp(points_in[i], float(k) / n))
+		line.append(points_in[-1])
+		var total := length(line)
 		var along := 0.0
+		var fallen := PackedVector2Array()
+		for i in line.size():
+			if i:
+				along += line[i].distance_to(line[i - 1])
+			fallen.append(line[i] + Scenery.SUN * DECK * smoothstep(0.0, RAMP, minf(along, total - along)))
+		strip(fallen, r.half + 1.0, Color(0.0, 0.0, 1.0), [])
+
+	func strip(line: PackedVector2Array, edge: float, look: Color, clear: Array) -> void:
+		var half := edge + MARGIN
+		var along := 0.0
+		var total := length(line)
 		for i in line.size():
 			var before := (line[maxi(i, 1)] - line[maxi(i, 1) - 1]).normalized()
 			var after := (line[mini(i, line.size() - 2) + 1] - line[mini(i, line.size() - 2)]).normalized()
@@ -199,28 +393,33 @@ class Strips:
 				along += line[i].distance_to(line[i - 1])
 				var n := points.size()
 				indices.append_array([n - 2, n - 1, n, n - 1, n + 1, n])
-			var opacity := 0.0 if clear.has(i) or i == clear_end else 1.0
+			look.a = 0.0 if clear.has(i) else 1.0
 			for side: float in [1.0, -1.0]:
 				points.append(line[i] + right * side)
 				uvs.append(Vector2(along, half * side))
-				colors.append(Color(lanes / 2.0, 1.0 if under else 0.0, 0.0, opacity))
+				rooms.append_array([edge, total])
+				colors.append(look)
 
 	func triangle(a: Vector2, b: Vector2, c: Vector2) -> void:
 		for p: Vector2 in [a, b, c]:
 			indices.append(points.size())
 			points.append(p)
 			uvs.append(Vector2.ZERO)
+			rooms.append_array([LANE, 0.0])
 			colors.append(Color(0, 0, 0, 1))
 
 	func mesh() -> ArrayMesh:
+		var m := ArrayMesh.new()
+		if points.is_empty():
+			return m
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_CUSTOM0] = rooms
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = indices
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		return m
 
 
@@ -236,8 +435,20 @@ func look(all := false) -> void:
 		return
 	farthest = whole_map()
 	drop_fingers()
+	if locked:
+		look_beside(card)
+		return
 	var zoom := farthest if all else maxf(farthest, opening)
 	place(zoom, size / 2 - (bounds.get_center() if all else main_junction()) * zoom)
+
+
+# Shows all of it to the right of a card that ends at `right`.
+func look_beside(right: float) -> void:
+	stop()
+	card = right
+	var free := Rect2(right, 0, size.x - right, size.y)
+	var zoom := minf(free.size.x / bounds.size.x, free.size.y / bounds.size.y) * 0.92
+	show_at(zoom, free.get_center() - bounds.get_center() * zoom, true)
 
 
 # The place of the one nearest to the middle of the map.
@@ -275,19 +486,38 @@ func place(zoom: float, origin: Vector2) -> void:
 	show_at(zoom, origin)
 
 
-func show_at(zoom: float, origin: Vector2) -> void:
+func show_at(zoom: float, origin: Vector2, beyond := false) -> void:
 	world.scale = Vector2(zoom, zoom)
-	var middle := ((size / 2 - origin) / zoom).clamp(bounds.position, bounds.end)
+	var middle := (size / 2 - origin) / zoom
+	if not beyond:
+		middle = middle.clamp(bounds.position, bounds.end)
 	world.position = size / 2 - middle * zoom
 	marks.queue_redraw() # some marks keep their size on the screen
 	bubbles.queue_redraw()
+	faces.queue_redraw()
 	scenery.look(global_position + size / 2, zoom)
 	looked.emit()
-	(cars.material as ShaderMaterial).set_shader_parameter("far", clampf(remap(zoom, 1.0, 4.0, 1.0, 0.0), 0.0, 1.0))
+	for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
+		(some.material as ShaderMaterial).set_shader_parameter("far", clampf(remap(zoom, 1.0, 4.0, 1.0, 0.0), 0.0, 1.0))
 
 
 func to_map(at: Vector2) -> Vector2:
 	return (at - world.position) / world.scale
+
+
+# Call for every frame of ordinary play. Leaves out decoration for good when most frames of a few seconds come late.
+func keep_up(delta: float) -> void:
+	watched += 1
+	slow += int(delta > LATE)
+	if watched < WATCHED:
+		return
+	if slow > WATCHED / 2.0 and detail < 2:
+		detail += 1
+		scenery.simplify(detail)
+		birds.visible = detail < 2
+		weather.fall("")
+	watched = 0
+	slow = 0
 
 
 func to_screen(at: Vector2) -> Vector2:
@@ -296,9 +526,19 @@ func to_screen(at: Vector2) -> Vector2:
 
 # The wind, and a map that was thrown slides on.
 func _process(delta: float) -> void:
+	loads_age += 0.0 if still else delta
+	if show_loads and loads_age > 1.0:
+		wash(core.road_loads())
 	if not still:
 		wind += delta
 		scenery.breathe(wind)
+		boats.live(delta)
+		if relief:
+			for face in relief:
+				face.age += delta
+			relief = relief.filter(func(f: Dictionary) -> bool: return f.age < RELIEF)
+			faces.queue_redraw()
+		birds.live(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)
@@ -311,7 +551,7 @@ func _input(event: InputEvent) -> void:
 		var at: Vector2 = make_input_local(event).position
 		if not event.pressed:
 			lift(event.index, event.canceled)
-		elif is_visible_in_tree() and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
+		elif is_visible_in_tree() and not locked and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
 			stop()
 			if drawing and fingers.is_empty():
 				stroke = event.index

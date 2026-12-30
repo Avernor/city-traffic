@@ -2,15 +2,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <locale>
+#include <sstream>
 #include <utility>
 
 namespace traffic {
 namespace {
 
 constexpr double kShortestRoad = 20;
-constexpr double kJunctionPull = 30;  // A place on a road this close to its junction means the junction.
-constexpr double kRoadGap = 1;        // Between the kerbs of roads that do not meet.
-constexpr int kMostJunctions = 40;    // On one new road.
+constexpr double kRamp = 20;             // Of a bridge or a tunnel, at each end.
+constexpr double kShortestSpan = 60;     // Of a bridge or a tunnel, with its ramps.
+constexpr double kJunctionPull = 30;     // A place on a road this close to its junction means the junction.
+constexpr double kRoadGap = 1;           // Between the kerbs of roads that do not meet.
+constexpr int kMostJunctions = 40;       // On one new road.
+const char* const kSavedAs = "roads-2";  // First word of a saved design: the version of its format.
 constexpr double kStraight =
     0.04;  // A stroke that bends less than this share of its length is meant straight.
 constexpr double kStraightEnd = 20;        // Metres without a bend at a junction, so that any junction fits.
@@ -39,35 +45,76 @@ double distance(Vec2 a, Vec2 b, Vec2 c, Vec2 d) {
                    norm(closest(a, b, d) - d)});
 }
 
+// A straight piece of a road, and the levels it takes up. Ramps take up the ground and the level above or
+// below it.
+struct Piece {
+  Vec2 from, to;
+  bool ground = true, raised = false, sunk = false;
+  int node = -1, otherNode = -1;  // Junctions it touches.
+  bool meets(const Piece& other) const {
+    return (ground && other.ground) || (raised && other.raised) || (sunk && other.sunk);
+  }
+};
+
+std::vector<Piece> piecesOf(const Network& network, int road) {
+  const Road& r = network.roads[road];
+  const auto line = centreLine(network, road);
+  const double length = measure(line);
+  std::vector<Piece> pieces;
+  double at = 0;
+  for (size_t i = 1; i < line.size(); i++) {
+    const double end = at + norm(line[i] - line[i - 1]);
+    std::vector<double> cuts = {at};
+    if (r.height != Height::kGround)
+      for (double cut : {kRamp, length - kRamp})
+        if (cut > cuts.back() + 0.01 && cut < end - 0.01) cuts.push_back(cut);
+    cuts.push_back(end);
+    for (size_t c = 1; c < cuts.size(); c++) {
+      auto place = [&](double x) { return line[i - 1] + (line[i] - line[i - 1]) * ((x - at) / (end - at)); };
+      Piece piece;
+      piece.from = place(cuts[c - 1]);
+      piece.to = place(cuts[c]);
+      const double middle = (cuts[c - 1] + cuts[c]) / 2;
+      piece.ground = r.height == Height::kGround || middle < kRamp || middle > length - kRamp;
+      piece.raised = r.height == Height::kBridge;
+      piece.sunk = r.height == Height::kTunnel;
+      pieces.push_back(piece);
+    }
+    at = end;
+  }
+  pieces.front().node = r.a;
+  pieces.back().otherNode = r.b;
+  return pieces;
+}
+
 // Whether two roads overlap anywhere but at a junction they share.
 bool tooClose(const Network& network, int first, int second) {
-  const Road &r = network.roads[first], &s = network.roads[second];
-  const auto a = centreLine(network, first), b = centreLine(network, second);
-  const double needed = (r.lanes + s.lanes) * kLaneWidth + kRoadGap;
-  auto endsAt = [](const Road& road, size_t piece, size_t count, int node) {
-    return (piece == 1 && road.a == node) || (piece == count - 1 && road.b == node);
-  };
-  for (size_t i = 1; i < a.size(); i++) {
-    for (size_t j = 1; j < b.size(); j++) {
-      const bool meet = (endsAt(r, i, a.size(), r.a) && endsAt(s, j, b.size(), r.a)) ||
-                        (endsAt(r, i, a.size(), r.b) && endsAt(s, j, b.size(), r.b));
-      if (!meet && distance(a[i - 1], a[i], b[j - 1], b[j]) < needed) return true;
+  const double needed = network.roads[first].halfWidth() + network.roads[second].halfWidth() + kRoadGap;
+  const auto a = piecesOf(network, first), b = piecesOf(network, second);
+  for (const Piece& p : a) {
+    for (const Piece& q : b) {
+      if (!p.meets(q)) continue;
+      const bool share = (p.node >= 0 && (p.node == q.node || p.node == q.otherNode)) ||
+                         (p.otherNode >= 0 && (p.otherNode == q.node || p.otherNode == q.otherNode));
+      if (!share && distance(p.from, p.to, q.from, q.to) < needed) return true;
     }
   }
   return false;
 }
 
-bool touches(const Network& network, int road, const Block& block) {
-  const auto line = centreLine(network, road);
-  const double needed = network.roads[road].lanes * kLaneWidth + kRoadGap;
-  const Vec2 corners[] = {
-      {block.x1, block.y1}, {block.x2, block.y1}, {block.x2, block.y2}, {block.x1, block.y2}};
-  for (size_t i = 1; i < line.size(); i++) {
-    const Vec2 p = line[i];
-    if (p.x > block.x1 && p.x < block.x2 && p.y > block.y1 && p.y < block.y2) return true;
-    for (int c = 0; c < 4; c++)
-      if (distance(line[i - 1], line[i], corners[c], corners[(c + 1) % 4]) < needed) return true;
+bool inside(const std::vector<Vec2>& outline, Vec2 p) {
+  bool in = false;
+  for (size_t i = 0, j = outline.size() - 1; i < outline.size(); j = i++) {
+    const Vec2 a = outline[i], b = outline[j];
+    if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) in = !in;
   }
+  return in;
+}
+
+bool touches(const Piece& piece, const std::vector<Vec2>& outline, double needed) {
+  if (inside(outline, piece.to)) return true;
+  for (size_t i = 0, j = outline.size() - 1; i < outline.size(); j = i++)
+    if (distance(piece.from, piece.to, outline[i], outline[j]) < needed) return true;
   return false;
 }
 
@@ -121,8 +168,8 @@ double tightestBend(const std::vector<Vec2>& line) {
 }
 
 // Whether a road comes back to itself.
-bool meetsItself(const std::vector<Vec2>& line, int lanes) {
-  const double needed = 2 * lanes * kLaneWidth + kRoadGap;
+bool meetsItself(const std::vector<Vec2>& line, double width) {
+  const double needed = width + kRoadGap;
   for (size_t i = 1; i < line.size(); i++) {
     double between = 0;
     for (size_t j = i + 1; j < line.size(); j++) {
@@ -147,20 +194,16 @@ std::string withoutName(const std::string& problem) {
 
 }  // namespace
 
-std::vector<Vec2> centreLine(const Network& network, int road) {
-  const Road& r = network.roads[road];
-  std::vector<Vec2> line = {network.nodes[r.a].position};
-  line.insert(line.end(), r.via.begin(), r.via.end());
-  line.push_back(network.nodes[r.b].position);
-  return line;
-}
-
 Editor::Editor(const Scenario& original)
-    : original_(original.network), blocks_(original.blocks), gates_(original.network.nodes.size(), false) {
+    : original_(original.network),
+      blocks_(original.blocks),
+      waters_(original.waters),
+      gates_(original.network.nodes.size(), false) {
   for (const Demand& d : original.demand) gates_[d.from] = gates_[d.to] = true;
   for (const Route& r : original.required) gates_[r.from] = gates_[r.to] = true;
   design_.network = original_;
   for (size_t r = 0; r < original_.roads.size(); r++) design_.origin.push_back(static_cast<int>(r));
+  built_ = original_;
 }
 
 // ---------------------------------------------------------------- Places
@@ -178,6 +221,7 @@ Editor::Spot Editor::spotAt(const Network& network, Vec2 at, double reach) const
   }
   if (best.node >= 0) return best;
   for (size_t r = 0; r < network.roads.size(); r++) {
+    if (network.roads[r].height != Height::kGround) continue;
     const auto line = centreLine(network, static_cast<int>(r));
     for (size_t i = 1; i < line.size(); i++) {
       const Vec2 p = closest(line[i - 1], line[i], at);
@@ -222,6 +266,7 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
     size_t road = 0, piece = 1;
     double nearest = -1;
     for (size_t r = 0; r < network.roads.size(); r++) {
+      if (network.roads[r].height != Height::kGround) continue;
       const auto line = centreLine(network, static_cast<int>(r));
       for (size_t i = 1; i < line.size(); i++) {
         const double away = norm(closest(line[i - 1], line[i], spot.position) - spot.position);
@@ -260,14 +305,15 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
 
 // ---------------------------------------------------------------- Commands
 
-Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const {
+Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach) const {
   const Network& network = design_.network;
   const Spot start = spotAt(network, stroke.front(), reach), end = spotAt(network, stroke.back(), reach);
   Plan plan;
   plan.cost = cost();
   plan.line = plan.joins = {start.position, end.position};
-  if (norm(end.position - start.position) < kShortestRoad) {
-    plan.problem = "too short";
+  const bool raised = kind.height != Height::kGround;
+  if (norm(end.position - start.position) < (raised ? kShortestSpan : kShortestRoad)) {
+    plan.problem = raised ? "too short for its ramps" : "too short";
     return plan;
   }
   struct Stop {
@@ -295,7 +341,8 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double
     const Vec2 a = way[leg - 1].spot.position, b = way[leg].spot.position;
     Spot next;
     double first = 2;
-    for (size_t r = 0; r < network.roads.size(); r++) {
+    for (size_t r = 0; r < network.roads.size() && !raised; r++) {
+      if (network.roads[r].height != Height::kGround) continue;
       const auto line = centreLine(network, static_cast<int>(r));
       for (size_t i = 1; i < line.size(); i++) {
         const double t = crossing(a, b, line[i - 1], line[i]);
@@ -352,7 +399,12 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double
     speed = std::min(speed, std::floor(std::sqrt(kSideAcceleration * radius) / step) * step);
   }
   plan.speed = speed;
-  if (meetsItself(plan.line, lanes)) {
+  Road road;
+  road.lanes = kind.lanes;
+  road.flow = kind.flow;
+  road.height = kind.height;
+  road.speed = speed;
+  if (meetsItself(plan.line, 2 * road.halfWidth())) {
     plan.problem = "the road runs into itself";
     return plan;
   }
@@ -361,10 +413,7 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double
   design.strokes++;
   std::vector<int> nodes, added;
   for (const Stop& stop : way) nodes.push_back(stop.bend ? -1 : nodeAt(design, stop.spot));
-  Road road;
   road.a = nodes[0];
-  road.lanes = lanes;
-  road.speed = speed;
   for (size_t i = 1; i < way.size(); i++) {
     if (way[i].bend) {
       road.via.push_back(way[i].spot.position);
@@ -384,60 +433,113 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, int lanes, double
   return done;
 }
 
+int Editor::planned(int node) const {
+  if (node < static_cast<int>(design_.network.nodes.size())) return node;
+  for (const Road& road : built_.roads)
+    if (road.ring >= 0 && (road.a == node || road.b == node)) return road.ring;
+  return 0;
+}
+
+Editor::Plan Editor::refused(const char* problem) const {
+  Plan plan;
+  plan.cost = cost();
+  plan.problem = problem;
+  return plan;
+}
+
 Editor::Plan Editor::planDemolition(int road) const {
+  if (isRing(road)) return refused("this is part of a roundabout, so change the junction instead");
   Design design = design_;
   const Road& gone = design.network.roads[road];
-  if (isGate(gone.a) || isGate(gone.b)) {
-    Plan plan;
-    plan.cost = cost();
-    plan.problem = "this road leads off the map and has to stay";
-    return plan;
-  }
+  if (isGate(gone.a) || isGate(gone.b)) return refused("this road leads off the map and has to stay");
   design.network.roads.erase(design.network.roads.begin() + road);
   design.origin.erase(design.origin.begin() + road);
   return finished(std::move(design), {});
 }
 
-Editor::Plan Editor::planLanes(int road, int lanes) const {
+Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
+  if (isRing(road)) return refused("a roundabout has one lane");
   Design design = design_;
-  design.network.roads[road].lanes = lanes;
-  return finished(std::move(design), {road});
+  Road& changed = design.network.roads[road];
+  if (flow != changed.flow && (isGate(changed.a) || isGate(changed.b)))
+    return refused("this road leads off the map, so its direction has to stay");
+  const bool wider = (flow == Flow::kTwoWay ? 2 * lanes : lanes) > changed.allLanes();
+  changed.lanes = lanes;
+  changed.flow = flow;
+  return finished(std::move(design), wider ? std::vector<int>{road} : std::vector<int>{});
 }
 
-Editor::Plan Editor::planControl(int node, Control control) const {
-  if (design_.network.roadCount(node) < 3) {
-    Plan plan;
-    plan.cost = cost();
-    plan.problem = "only a junction of three or more roads can have traffic lights";
-    return plan;
-  }
+Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool noLeft) const {
+  node = planned(node);
+  if (countRoads(design_.network)[node] < 3)
+    return refused("only a junction of three or more roads can change");
   Design design = design_;
-  design.network.nodes[node].control = control;
+  Node& changed = design.network.nodes[node];
+  changed.control = control;
+  changed.favoured = control == Control::kRoundabout ? Vec2{} : favoured;
+  changed.noLeft = noLeft && control != Control::kRoundabout;
   return finished(std::move(design), {});
+}
+
+// What stands where a road should go, or an empty string.
+std::string Editor::blocked(const Network& network, int road) const {
+  const double needed = network.roads[road].halfWidth() + kRoadGap;
+  const auto pieces = piecesOf(network, road);
+  for (const Piece& piece : pieces) {
+    if (piece.sunk && !piece.ground) continue;
+    for (const Block& b : blocks_)
+      if (touches(piece, {{b.x1, b.y1}, {b.x2, b.y1}, {b.x2, b.y2}, {b.x1, b.y2}}, needed))
+        return "a building is in the way";
+  }
+  for (const auto& water : waters_) {
+    if (network.roads[road].height != Height::kGround) {
+      if (inside(water, pieces.front().from) || inside(water, pieces.back().to))
+        return "it has to start and end on land";
+      continue;
+    }
+    for (const Piece& piece : pieces)
+      if (touches(piece, water, needed)) return "water is in the way, so a bridge is needed";
+  }
+  return "";
 }
 
 // Checks a changed design. `changed`: roads that are new or wider.
 Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) const {
   Plan plan;
   plan.cost = cost();
-  const int count = static_cast<int>(design.network.roads.size());
-  for (int r : changed) {
-    for (const Block& block : blocks_) {
-      if (!touches(design.network, r, block)) continue;
-      plan.problem = "a building is in the way";
-      return plan;
+  auto check = [&](const Network& network, const std::vector<int>& roads) {
+    const int count = static_cast<int>(network.roads.size());
+    for (int r : roads) {
+      plan.problem = blocked(network, r);
+      if (!plan.problem.empty()) return false;
+      for (int other = 0; other < count; other++) {
+        if (other == r || !tooClose(network, r, other)) continue;
+        plan.problem = "too close to another road";
+        return false;
+      }
     }
-    for (int other = 0; other < count; other++) {
-      if (other == r || !tooClose(design.network, r, other)) continue;
-      plan.problem = "too close to another road";
-      return plan;
-    }
-  }
+    return true;
+  };
+  if (!check(design.network, changed)) return plan;
   tidy(design);
-  plan.problem = withoutName(design.network.build());
+  Network built = design.network;
+  plan.problem = withoutName(withRoundabouts(built));
+  if (!plan.problem.empty()) return plan;
+  std::vector<int> rings;
+  for (size_t r = design.network.roads.size(); r < built.roads.size(); r++)
+    rings.push_back(static_cast<int>(r));
+  // A bridge or tunnel that now ends at a ring comes down further out.
+  for (size_t r = 0; r < design.network.roads.size(); r++) {
+    const Road &road = built.roads[r], &drawn = design.network.roads[r];
+    if (road.height != Height::kGround && (road.a != drawn.a || road.b != drawn.b))
+      rings.push_back(static_cast<int>(r));
+  }
+  if (!check(built, rings)) return plan;
+  plan.problem = withoutName(built.build());
   if (!plan.problem.empty()) return plan;
   plan.cost = costOf(design);
   plan.design = std::move(design);
+  plan.built = std::move(built);
   return plan;
 }
 
@@ -449,8 +551,11 @@ void Editor::tidy(Design& design) const {
   std::vector<int> count = countRoads(network);
   const size_t originals = original_.nodes.size();
   for (size_t n = 0; n < network.nodes.size(); n++)
-    if (count[n] < 3 && (n >= before.size() || count[n] != before[n]))
+    if (count[n] < 3 && (n >= before.size() || count[n] != before[n])) {
       network.nodes[n].control = Control::kGiveWay;
+      network.nodes[n].favoured = {};
+      network.nodes[n].noLeft = false;
+    }
 
   for (int n = static_cast<int>(originals); n < static_cast<int>(network.nodes.size()); n++) {
     if (count[n] != 2) continue;
@@ -460,7 +565,9 @@ void Editor::tidy(Design& design) const {
       if (network.roads[r].a == n) out = r;
     }
     if (in < 0 || out < 0 || in == out || design.origin[in] != design.origin[out] ||
-        network.roads[in].lanes != network.roads[out].lanes)
+        network.roads[in].lanes != network.roads[out].lanes ||
+        network.roads[in].flow != network.roads[out].flow ||
+        network.roads[in].height != network.roads[out].height || network.roads[in].a == network.roads[out].b)
       continue;
     const auto lineIn = centreLine(network, in), after = centreLine(network, out);
     const Vec2 here = network.nodes[n].position;
@@ -490,20 +597,32 @@ double Editor::costOf(const Design& design) const {
   for (size_t r = 0; r < original_.roads.size(); r++)
     gone.push_back(measure(centreLine(original_, static_cast<int>(r))));
   for (size_t r = 0; r < design.network.roads.size(); r++) {
+    const Road& road = design.network.roads[r];
     const double length = measure(centreLine(design.network, static_cast<int>(r)));
-    const int lanes = design.network.roads[r].lanes;
+    const double factor = road.height == Height::kBridge   ? kBridgeFactor
+                          : road.height == Height::kTunnel ? kTunnelFactor
+                                                           : 1;
     if (design.origin[r] < 0) {
-      cost += length * (kRoadCost + (lanes - 1) * kSecondLaneCost);
+      cost += length * factor * (kRoadCost + road.allLanes() * kLaneCost);
       continue;
     }
-    const int more = lanes - original_.roads[design.origin[r]].lanes;
-    cost += length * (more > 0 ? more * kWidenCost : -more * kNarrowCost);
+    const Road& before = original_.roads[design.origin[r]];
+    const int more = road.allLanes() - before.allLanes();
+    cost += length * (more > 0 ? more * kWidenCost * factor : -more * kNarrowCost);
+    if (road.flow != before.flow) cost += length * kDirectionCost;
     gone[design.origin[r]] -= length;
   }
   for (double length : gone) cost += length * kDemolishCost;
+  const Node plain;
   for (size_t n = 0; n < design.network.nodes.size(); n++) {
-    const bool had = n < original_.nodes.size() && original_.nodes[n].control == Control::kSignal;
-    if (design.network.nodes[n].control == Control::kSignal && !had) cost += kSignalCost;
+    const Node& node = design.network.nodes[n];
+    const Node& before = n < original_.nodes.size() ? original_.nodes[n] : plain;
+    if (node.control != before.control)
+      cost += node.control == Control::kSignal       ? kSignalCost
+              : node.control == Control::kRoundabout ? kRoundaboutCost
+                                                     : 0;
+    if (norm(node.favoured) > 0 && norm(node.favoured - before.favoured) > 0) cost += kSignsCost;
+    if (node.noLeft && !before.noLeft) cost += kSignsCost;
   }
   return std::floor(cost / 1000 + 0.5) * 1000;
 }
@@ -513,25 +632,114 @@ double Editor::costOf(const Design& design) const {
 bool Editor::commit(const Plan& plan) {
   if (!plan.problem.empty() || plan.design.origin.empty()) return false;
   redone_.clear();
-  redone_.push_back(plan.design);
-  const bool made = swap(redone_, undone_);
-  redone_.clear();
-  return made;
+  undone_.push_back(std::exchange(design_, plan.design));
+  built_ = plan.built;
+  return true;
 }
 
 bool Editor::swap(std::vector<Design>& from, std::vector<Design>& to) {
   if (from.empty()) return false;
-  Design current = std::move(design_);
-  // Everything else is derived, and large.
-  Network plain;
-  plain.nodes = std::move(current.network.nodes);
-  plain.roads = std::move(current.network.roads);
-  current.network = std::move(plain);
-  to.push_back(std::move(current));
-  design_ = std::move(from.back());
+  to.push_back(std::exchange(design_, std::move(from.back())));
   from.pop_back();
-  design_.network.build();
+  built_ = design_.network;
+  withRoundabouts(built_);
+  built_.build();
   return true;
+}
+
+// ---------------------------------------------------------------- Saving
+
+// Tells whether a saved design belongs to these original roads.
+static uint64_t fingerprint(const Network& network) {
+  uint64_t sum = 14695981039346656037ull;
+  auto add = [&](int value) { sum = (sum ^ static_cast<uint32_t>(value)) * 1099511628211ull; };
+  for (const Road& road : network.roads) {
+    for (int value : {road.a, road.b, road.lanes, static_cast<int>(road.flow), static_cast<int>(road.height)})
+      add(value);
+    for (Vec2 p : road.via) {
+      add(static_cast<int>(p.x));
+      add(static_cast<int>(p.y));
+    }
+  }
+  return sum;
+}
+
+std::string Editor::save() const {
+  std::ostringstream out;
+  out.imbue(std::locale::classic());
+  out.precision(17);
+  const Network& network = design_.network;
+  out << kSavedAs << ' ' << network.nodes.size() << ' ' << network.roads.size() << ' ' << design_.strokes
+      << ' ' << fingerprint(original_) << '\n';
+  for (const Node& n : network.nodes)
+    out << n.position.x << ' ' << n.position.y << ' ' << static_cast<int>(n.control) << ' ' << n.favoured.x
+        << ' ' << n.favoured.y << ' ' << n.noLeft << '\n';
+  for (size_t r = 0; r < network.roads.size(); r++) {
+    const Road& road = network.roads[r];
+    out << road.a << ' ' << road.b << ' ' << road.lanes << ' ' << road.speed << ' '
+        << static_cast<int>(road.flow) << ' ' << static_cast<int>(road.height) << ' ' << design_.origin[r]
+        << ' ' << road.via.size();
+    for (Vec2 p : road.via) out << ' ' << p.x << ' ' << p.y;
+    out << '\n';
+  }
+  return out.str();
+}
+
+bool Editor::restore(const std::string& text) {
+  std::istringstream in(text);
+  in.imbue(std::locale::classic());
+  std::string mark;
+  size_t nodes = 0, roads = 0;
+  Plan plan;
+  Design& design = plan.design;
+  uint64_t scenario = 0;
+  in >> mark >> nodes >> roads >> design.strokes >> scenario;
+  if (!in || mark != kSavedAs || nodes < original_.nodes.size() || nodes > 5000 || roads < 1 ||
+      roads > 5000 || design.strokes < 0 || design.strokes > 1000000 || scenario != fingerprint(original_))
+    return false;
+  auto point = [&](Vec2& p) { in >> p.x >> p.y; };
+  for (size_t n = 0; n < nodes; n++) {
+    Node node;
+    int control = 0;
+    point(node.position);
+    in >> control;
+    point(node.favoured);
+    in >> node.noLeft;
+    if (!in || control < 0 || control > 2) return false;
+    node.control = static_cast<Control>(control);
+    node.name = "new" + std::to_string(n);
+    if (n < original_.nodes.size()) {
+      if (norm(node.position - original_.nodes[n].position) > 0) return false;
+      node.name = original_.nodes[n].name;
+      node.open = original_.nodes[n].open;
+    }
+    design.network.nodes.push_back(node);
+  }
+  for (size_t r = 0; r < roads; r++) {
+    Road road;
+    int flow = 0, height = 0, origin = 0;
+    size_t points = 0;
+    in >> road.a >> road.b >> road.lanes >> road.speed >> flow >> height >> origin >> points;
+    auto isNode = [&](int n) { return n >= 0 && n < static_cast<int>(nodes); };
+    if (!in || !isNode(road.a) || !isNode(road.b) || road.lanes < 1 || road.lanes > kMostLanes ||
+        !(road.speed > 1 && road.speed < 30) || flow < 0 || flow > 2 || height < -1 || height > 1 ||
+        origin >= static_cast<int>(original_.roads.size()) || points > 5000)
+      return false;
+    road.flow = static_cast<Flow>(flow);
+    road.height = static_cast<Height>(height);
+    road.via.resize(points);
+    for (Vec2& p : road.via) point(p);
+    design.network.roads.push_back(road);
+    design.origin.push_back(origin);
+  }
+  if (!in) return false;
+  // The roads off the map cannot change much, so they show whether it is the same scenario.
+  const std::vector<int> count = countRoads(design.network), before = countRoads(original_);
+  for (size_t n = 0; n < gates_.size(); n++)
+    if (gates_[n] && count[n] != before[n]) return false;
+  plan.built = design.network;
+  if (!withRoundabouts(plan.built).empty() || !plan.built.build().empty()) return false;
+  return commit(plan);
 }
 
 }  // namespace traffic

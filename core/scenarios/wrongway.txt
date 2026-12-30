@@ -1,0 +1,52 @@
+traffic-scenario 1
+# Wrong way round. Both one-way streets lead east. Whoever wants to go west has to take the back lane.
+seed 7
+target 42
+delay-limit 100
+tools demolish lanes lights one-way signs
+budget 350000 210000 140000
+
+node west -440 0
+node east 440 0
+node a -240 0
+node b 240 0
+node n1 -120 -110
+node n2 120 -110
+node s1 -120 110
+node s2 120 110
+node abbey 120 -330
+node docks -120 330
+
+road west a lanes 2 speed 50
+road b east lanes 2 speed 50
+road a n1 lanes 2 speed 50 one-way
+road n1 n2 lanes 2 speed 50 one-way
+road n2 b lanes 2 speed 50 one-way
+road a b lanes 1 speed 30
+road a s1 lanes 2 speed 50 one-way
+road s1 s2 lanes 2 speed 50 one-way
+road s2 b lanes 2 speed 50 one-way
+road abbey n2 lanes 1 speed 50
+road docks s1 lanes 1 speed 50
+
+demand west east 736
+demand east west 989
+demand abbey east 103
+demand east abbey 69
+demand docks east 103
+demand east docks 69
+
+block -102 -162 102 -116
+block -102 -104 102 -58
+block -102 58 102 104
+block -102 116 102 162
+block -180 -36 180 -6
+block -180 6 180 36
+block 50 183 107 264
+block -408 56 -320 154
+block -85 -269 2 -213
+block 255 -291 306 -240
+block -308 -205 -223 -114
+block 309 83 382 168
+block 269 220 324 298
+block -238 214 -147 274

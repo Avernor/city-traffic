@@ -1,0 +1,252 @@
+extends SceneTree
+# Headless tests of what is only there to look at and to help: godot --headless --path app --script res://test_look.gd
+
+const Main := preload("res://main.gd")
+const Title := preload("res://title.gd")
+const Clouds := preload("res://clouds.gd")
+const Coach := preload("res://coach.gd")
+const Life := preload("res://life.gd")
+const Progress := preload("res://progress.gd")
+const MapView := preload("res://map_view.gd")
+const Scenery := preload("res://scenery.gd")
+const Levels := preload("res://levels.gd")
+const Feel := preload("res://feel.gd")
+const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
+
+var failures := 0
+
+
+func check(name: String, ok: bool) -> void:
+	print("%s %s" % ["ok  " if ok else "FAIL", name])
+	failures += int(not ok)
+
+
+func _initialize() -> void:
+	root.size = Vector2i(1280, 600)
+	Progress.path = "user://test_look_progress.cfg"
+	DirAccess.remove_absolute(Progress.path)
+	boats()
+	await kinds_of_road()
+	await title()
+	await coach()
+	tunes()
+	await lapse()
+	await levels()
+	print("failures: %d" % failures)
+	quit(mini(failures, 1))
+
+
+func new_app() -> Main:
+	var app := Main.new()
+	root.add_child(app)
+	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await process_frame
+	return app
+
+
+func tunes() -> void:
+	var missing := []
+	for place: Dictionary in Scenery.PLACES.values():
+		for layer in Feel.LAYERS:
+			var file := "res://sounds/%s_%s.ogg" % [place.get("tune", "morning"), layer]
+			if not ResourceLoader.exists(file):
+				missing.append(file)
+	check("every place has its music", missing.is_empty())
+
+
+func boats() -> void:
+	var sea := Life.new(false)
+	var lake := PackedVector2Array([Vector2(0, 0), Vector2(300, 0), Vector2(300, 100), Vector2(100, 100), Vector2(100, 300), Vector2(0, 300)])
+	sea.settle(Rect2(0, 0, 300, 300), [lake])
+	var start: Array = sea.boats.map(func(b: Dictionary) -> Vector2: return b.at)
+	var afloat := true
+	for i in 6000: # ten minutes
+		sea.live(0.1)
+		afloat = afloat and sea.boats.all(func(b: Dictionary) -> bool: return Geometry2D.is_point_in_polygon(b.at, lake))
+	check("boats sail and stay on the water", sea.boats.size() > 0 and afloat and start != sea.boats.map(func(b: Dictionary) -> Vector2: return b.at))
+	sea.settle(Rect2(0, 0, 300, 300), [])
+	check("without water there are none", sea.boats.is_empty())
+	sea.free()
+
+
+func kinds_of_road() -> void:
+	var app: Main = await new_app()
+	var map := app.map
+	var core := map.core
+	check("plain roads need no bridges or tunnels", not map.deck_cars.visible and not map.tunnel_cars.visible)
+	map.scenery.choose("coast")
+	check("a map with water opens", map.open(FileAccess.get_file_as_string("res://scenarios/crossing.txt") + LAKE) == "")
+	var trees := map.scenery.places
+	check("no tree stands in the water", trees.size() > 100 and not Array(trees).any(func(p: Vector2) -> bool: return Rect2(-300, 60, 260, 240).has_point(p)))
+	check("boats are on it", map.boats.boats.size() > 0)
+	var plans := [[[Vector2(-100, -60), Vector2(-70, 40)], 1, 0, 1], [[Vector2(0, -110), Vector2(100, 0)], 1, 0, -1], [[Vector2(120, 0), Vector2(200, -120)], 3, 1, 0]]
+	for p: Array in plans:
+		var plan := core.plan_road(PackedVector2Array(p[0]), p[1], 5, p[2], p[3])
+		check("a road can be planned" + plan.problem, plan.problem == "" and core.commit())
+	core.plan_junction(core.junction_at(Vector2.ZERO, 5), 2, Vector2.ZERO, false)
+	check("and a roundabout", core.commit())
+	map.show_roads()
+	check("the bridge and the tunnel are drawn on their own", map.deck_cars.visible and map.tunnel_cars.visible
+			and map.decks.mesh.get_surface_count() == 1 and map.tunnels.mesh.get_surface_count() == 1)
+	check("the roundabout has an island", map.scenery.islands.mesh.get_surface_count() == 1)
+	var values := PackedFloat32Array()
+	values.resize(core.road_count())
+	map.wash(values)
+	check("every height gets its wash", map.loads.mesh.get_surface_count() == 1 and map.deck_loads.mesh.get_surface_count() == 1)
+	var ring := {"centre": Vector2(10, 0), "radius": 20.0}
+	var piece := MapView.bent([Vector2(30, 0), Vector2(10, 20)], [{"centre": Vector2(900, 0), "radius": 20.0}, ring])
+	check("the wash follows the ring", Array(piece).all(func(p: Vector2) -> bool: return absf(p.distance_to(ring.centre) - 20.0) < 0.01))
+	var long := MapView.bent([Vector2(30, 0), Vector2(10, 20), Vector2(-10, 0), Vector2(10, -20)], [ring])
+	check("also when it is most of the ring", Array(long).any(func(p: Vector2) -> bool: return p.distance_to(Vector2(-10, 0)) < 0.1) and MapView.Strips.length(long) > 90.0)
+	app.queue_free()
+	await process_frame
+
+
+func title() -> void:
+	var app: Main = await new_app()
+	app.show_title()
+	await process_frame
+	var screen: Title = app.get_children().filter(func(c: Node) -> bool: return c is Title)[0]
+	check("the title hides the controls", not app.panel.visible)
+	screen.start.pressed.emit()
+	screen.start.pressed.emit() # an impatient second tap
+	check("clouds cover the way into the game", app.get_children().filter(func(c: Node) -> bool: return c is Clouds).size() == 1)
+	await create_timer(1.6).timeout
+	check("then the title and the clouds are gone", app.panel.visible and not is_instance_valid(screen)
+			and not app.get_children().any(func(c: Node) -> bool: return c is Clouds))
+	app.queue_free()
+	await process_frame
+
+
+func coach() -> void:
+	var app: Main = await new_app()
+	var line := PackedVector2Array([Vector2(-200, 0), Vector2(-150, -110), Vector2(0, -190)])
+	var guide := Coach.new(app, line)
+	app.panel.add_child(guide)
+	guide.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	guide._process(0.1)
+	check("the guide waits for the budget", guide.step == "" and not guide.bubble.visible)
+	app.choose_budget(0)
+	guide._process(0.1)
+	check("first it points at the tool", guide.step == "tool" and guide.target() == app.tools.buttons["build"])
+	app.tools.choose("build")
+	guide._process(0.1)
+	check("then at the way", guide.step == "draw" and guide.target() == null)
+	await create_timer(0.9).timeout # the camera flies there
+	var free := Rect2(0, 0, app.map.size.x - guide.bubble.size.x - 12, app.map.size.y)
+	check("which is on the screen, beside the words", Array(line).all(func(p: Vector2) -> bool: return free.has_point(app.map.to_screen(p))))
+	app.tools.press(line[0])
+	app.tools.aim(line[1])
+	app.tools.aim(line[2])
+	app.tools.release(line[2])
+	guide._process(0.1)
+	check("then at the button that builds it", guide.step == "agree" and guide.target() == app.tools.yes and guide.target().is_visible_in_tree())
+	app.tools.agree()
+	guide._process(0.1)
+	check("then at the test", guide.step == "test")
+	app.tools.step_back(true)
+	guide._process(0.1)
+	check("after undo it starts again", guide.step == "draw" or guide.step == "tool")
+	app.press_test()
+	guide._process(0.1)
+	check("it explains the test", guide.step == "watch")
+	var left := [false]
+	guide.finished.connect(func() -> void: left[0] = true)
+	app.press_test()
+	guide._process(0.1)
+	check("and leaves with the result", left[0] and not app.map.shields.has(guide.bubble))
+	app.queue_free()
+	await process_frame
+
+
+# Lets time fly to its end, and returns what the game says about it.
+func outcome(app: Main) -> String:
+	app.tools.changed.emit()
+	for i in 480: # eight seconds
+		if app.lapse:
+			app._process(0.0167)
+	return (app.get_child(-1) as Label).text if app.lapse == 0 else "still flying"
+
+
+# After a change, time flies until its effect can be seen.
+func lapse() -> void:
+	var app: Main = await new_app()
+	app.set_process(false)
+	app.open("village")
+	app.choose_budget(0)
+	var core: TrafficCore = app.map.core
+	app.tools.changed.emit()
+	var start: float = core.time()
+	app.tools.working = true
+	app._process(0.0167)
+	app.tools.working = false
+	app.tools.plan = {"problem": "none"}
+	app._process(0.0167)
+	app.tools.plan = {}
+	app.level.show()
+	app._process(0.0167)
+	app.level.hide()
+	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
+	start = core.time()
+	check("nothing changed: no praise and no blame", outcome(app) == "Still jammed")
+	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
+	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
+	core.commit()
+	check("a good road is praised", outcome(app) == "Ready for the test!")
+	app.budgets[0] = 1.0
+	check("not when it is too expensive", outcome(app) == "Over your budget")
+	app.open("estate")
+	app.choose_budget(0)
+	core.plan_demolition(2)
+	core.commit()
+	check("nor a road that is missing", outcome(app).contains("cut off"))
+	app.tools.changed.emit()
+	app.press_test()
+	app.level.hide()
+	core.undo()
+	app.press_test()
+	check("the test ends it", app.lapse == 0)
+	app.queue_free()
+	await process_frame
+
+
+func levels() -> void:
+	var app: Main = await new_app()
+	var place := app.map.world.position
+	var event := InputEventScreenTouch.new()
+	event.position = Vector2(900, 300)
+	event.pressed = true
+	root.push_input(event, true)
+	var move := InputEventScreenDrag.new()
+	move.position = Vector2(930, 300)
+	root.push_input(move, true)
+	check("the map keeps its place beside the first card", app.map.world.position == place)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	await process_frame
+	var stop := app.list.road.get_child(0)
+	check("back leads to the list, which is drawn in full", app.list.visible and stop.way.size == stop.size and stop.size.x > 100)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check("and back again to the level", not app.list.visible and not app.paused)
+	app.map.fly(5.0, Vector2.ZERO, 0.0)
+	app.set_paused(true)
+	app.show_list()
+	app.close_list()
+	check("a pause outlasts the list", app.paused)
+	check("the map is beside its card again", app.map.world.scale.x < 2.0)
+	app.map.look()
+	check("also in a window of another size", app.map.world.scale.x < 2.0)
+	app.set_paused(false)
+	app.map.weather.fall("snow")
+	app.set_paused(true)
+	check("paused snow is not drawn", not app.map.weather.visible)
+	app.set_paused(false)
+	check("and falls again after it", app.map.weather.visible)
+	app.choose_budget(1)
+	app.map.changed_at = app.map.wind
+	app.press_test()
+	app.press_test()
+	app.back_to_work()
+	check("nobody is glad about a lost test", app.map.relief.is_empty())
+	app.queue_free()
+	await process_frame

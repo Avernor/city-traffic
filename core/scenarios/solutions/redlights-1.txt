@@ -1,0 +1,4 @@
+# $0k, 5%
+junction 200 0 give-way
+junction -200 0 give-way
+junction 0 0 give-way

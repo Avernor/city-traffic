@@ -1,0 +1,56 @@
+traffic-scenario 1
+# Change of shift. The early shift goes home, the late shift arrives, and both want the same gate.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 1450000 900000 600000
+
+node works 0 -300
+node gate 0 -120
+node steel -240 -300
+node glass 240 -300
+node w -240 -120
+node e 240 -120
+node west -460 100
+node east 460 100
+node a -240 100
+node b 0 100
+node c 240 100
+node south 0 340
+
+road works gate lanes 1 speed 50
+road gate b lanes 1 speed 50
+road b south lanes 1 speed 50
+road steel w lanes 1 speed 50
+road w gate lanes 1 speed 50
+road gate e lanes 1 speed 50
+road e glass lanes 1 speed 50
+road west a lanes 2 speed 50
+road a b lanes 2 speed 50
+road b c lanes 2 speed 50
+road c east lanes 2 speed 50
+
+demand works west 130
+demand west works 130
+demand works east 130
+demand east works 130
+demand steel east 120
+demand east steel 120
+demand glass west 120
+demand west glass 120
+demand steel south 60
+demand south steel 60
+demand glass south 60
+demand south glass 60
+demand west east 340
+demand east west 340
+
+block 352 -238 410 -152
+block 77 190 143 247
+block 69 -241 132 -185
+block 282 186 381 236
+block -399 -259 -343 -189
+block -209 -54 -135 39
+block 110 -43 206 8
+block -90 188 -33 285

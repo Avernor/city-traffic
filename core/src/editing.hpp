@@ -7,16 +7,27 @@
 
 namespace traffic {
 
-// Money, for each metre. Balanced on scenarios/junction.txt (docs/tasks/TASK-007-first-playable-junction.md).
-constexpr double kRoadCost = 1000, kSecondLaneCost = 600;  // A new road, with one or two lanes each way.
-constexpr double kWidenCost = 500, kNarrowCost = 100, kDemolishCost = 100;
-constexpr double kSignalCost = 50000;  // For each junction.
+// Money, for each metre. Balanced on the levels (docs/tasks/TASK-007-first-playable-junction.md, TASK-009).
+constexpr double kRoadCost = 400, kLaneCost = 300;    // A new road, and each of its lanes.
+constexpr double kWidenCost = 250, kNarrowCost = 50;  // For each lane.
+constexpr double kDirectionCost = 100;                // Another direction for the traffic.
+constexpr double kDemolishCost = 100;
+constexpr double kBridgeFactor = 3, kTunnelFactor = 5;  // Times the price of building or widening a road.
+// For each junction.
+constexpr double kSignalCost = 50000, kRoundaboutCost = 120000, kSignsCost = 10000;
 
 constexpr double kNewRoadSpeed = 50 / 3.6;  // Less in a tight bend.
 
+// How a road is built. A one-way road leads the way it was drawn.
+struct RoadKind {
+  int lanes = 1;  // In each direction that may be used.
+  Flow flow = Flow::kTwoWay;
+  Height height = Height::kGround;
+};
+
 class Editor {
   struct Design {
-    Network network;
+    Network network;  // As planned: a roundabout is still one junction.
     // For each road: the original road it is a piece of, or for a new one a number below zero that all pieces
     // of one stroke share.
     std::vector<int> origin;
@@ -35,11 +46,13 @@ class Editor {
    private:
     friend class Editor;
     Design design;
+    Network built;
   };
 
   explicit Editor(const Scenario& original);
 
-  const Network& network() const { return design_.network; }
+  // With roundabouts as rings of roads. All numbers of roads and junctions below are those of this network.
+  const Network& network() const { return built_; }
   // Of the finished design compared with the original roads, however it came about.
   double cost() const { return costOf(design_); }
 
@@ -48,13 +61,26 @@ class Editor {
 
   // A road along the line a finger drew: one smooth curve, or straight if the finger nearly was. It bends a
   // little to pass through junctions very close to it, and joins every road it crosses.
-  Plan planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const;
+  // A bridge or a tunnel only joins others at its ends.
+  Plan planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach) const;
+  Plan planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const {
+    return planRoad(stroke, RoadKind{lanes, Flow::kTwoWay, Height::kGround}, reach);
+  }
   Plan planRoad(Vec2 from, Vec2 to, int lanes, double reach) const {
     return planRoad(std::vector<Vec2>{from, to}, lanes, reach);
   }
   Plan planDemolition(int road) const;
-  Plan planLanes(int road, int lanes) const;
-  Plan planControl(int node, Control control) const;
+  Plan planLanes(int road, int lanes, Flow flow = Flow::kTwoWay) const;
+  // favoured: the direction of the roads that get a longer green, or priority without a signal, or zero.
+  Plan planControl(int node, Control control, Vec2 favoured = {}, bool noLeft = false) const;
+  // The junction as planned: a roundabout is one, also if `node` is on its ring.
+  const Node& junction(int node) const { return design_.network.nodes[planned(node)]; }
+
+  // The whole design as text, to go on with it another time. The history is not in it.
+  std::string save() const;
+  // Takes a saved design over as one change. Returns false, and changes nothing, if the text is damaged or
+  // belongs to another scenario.
+  bool restore(const std::string& text);
 
   // Makes a change that was planned since the last one. Does nothing if the plan has a problem.
   bool commit(const Plan& plan);
@@ -73,19 +99,22 @@ class Editor {
   bool isGate(int node) const { return node < static_cast<int>(gates_.size()) && gates_[node]; }
   Spot spotAt(const Network& network, Vec2 at, double reach) const;
   int nodeAt(Design& design, const Spot& spot) const;
+  int planned(int node) const;
+  bool isRing(int road) const { return road >= static_cast<int>(design_.network.roads.size()); }
+  Plan refused(const char* problem) const;
   Plan finished(Design design, const std::vector<int>& changed) const;
+  std::string blocked(const Network& network, int road) const;
   void tidy(Design& design) const;
   double costOf(const Design& design) const;
   bool swap(std::vector<Design>& from, std::vector<Design>& to);
 
   Network original_;
   std::vector<Block> blocks_;
+  std::vector<std::vector<Vec2>> waters_;
   std::vector<bool> gates_;  // For each original node: its one road leads off the map.
   Design design_;
-  std::vector<Design> undone_, redone_;  // Without the derived parts of the networks.
+  Network built_;
+  std::vector<Design> undone_, redone_;
 };
-
-// The points of a road from node to node.
-std::vector<Vec2> centreLine(const Network& network, int road);
 
 }  // namespace traffic

@@ -9,7 +9,11 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `tools.gd` | The four tools: plan a change, show it with its price, make it, undo and redo |
 | `scenery.gd`, `ground`, `haze`, `raised` and `tree.gdshader` | Meadows, houses, trees and the clouds at the edge of the map |
 | `effects.gd`, `works.gdshader` | Short movements when roads change, floating prices, confetti |
-| `feel.gd`, `sounds/` | Sound and vibration. `sounds/make.py` makes the sounds |
+| `life.gd`, `weather.gd`, `water.gdshader` | Boats, birds, a balloon, snow and leaves, water |
+| `title.gd`, `clouds.gd`, `level_select.gd` | Title screen, the clouds between places, and the levels as stops along a road |
+| `coach.gd` | The guide on the first level |
+| `jam.gdshader` | The colours of slow roads |
+| `feel.gd`, `sounds/` | Sound and vibration. `sounds/make.py` makes the sounds and `sounds/music.py` the music |
 | `main.gd`, `ui.gd`, `dial.gd` | Buttons, the congestion dial, simulation clock, and showing the rush-hour test |
 | `level.gd` | The cards of a level: goal, budgets and the result of the test |
 | `phone_test.gd` | The test in the menu: same result as the PC, and the budgets of [ROADMAP.md](../docs/ROADMAP.md) |

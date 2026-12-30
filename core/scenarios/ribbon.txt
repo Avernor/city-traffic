@@ -1,0 +1,63 @@
+traffic-scenario 1
+# Ribbon town. One endless road, ten little side roads, and everybody turns off somewhere.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 350000 200000 130000
+
+node west -560 0
+node east 560 0
+node m0 -400 0
+node x0 -400 230
+node m1 -240 0
+node x1 -240 -230
+node m2 -80 0
+node x2 -80 230
+node m3 80 0
+node x3 80 -230
+node m4 240 0
+node x4 240 230
+node m5 400 0
+node x5 400 -230
+
+road m0 x0 lanes 1 speed 50
+road m1 x1 lanes 1 speed 50
+road m2 x2 lanes 1 speed 50
+road m3 x3 lanes 1 speed 50
+road m4 x4 lanes 1 speed 50
+road m5 x5 lanes 1 speed 50
+road west m0 lanes 1 speed 50
+road m0 m1 lanes 1 speed 50
+road m1 m2 lanes 1 speed 50
+road m2 m3 lanes 1 speed 50
+road m3 m4 lanes 1 speed 50
+road m4 m5 lanes 1 speed 50
+road m5 east lanes 1 speed 50
+
+demand west east 310
+demand east west 310
+demand x0 x3 80
+demand x3 x0 80
+demand x1 x4 80
+demand x4 x1 80
+demand x2 x5 80
+demand x5 x2 80
+demand x0 east 57
+demand east x0 57
+demand x5 west 57
+demand west x5 57
+demand x1 x5 57
+demand x5 x1 57
+demand x2 west 46
+demand west x2 46
+
+block -23 30 43 87
+block 250 -199 327 -111
+block -504 132 -453 183
+block -98 -186 -5 -123
+block -306 35 -242 128
+block 373 55 441 142
+block 149 60 204 138
+block -215 114 -135 166
+block -127 -113 -40 -26

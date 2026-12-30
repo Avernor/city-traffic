@@ -1,0 +1,49 @@
+traffic-scenario 1
+# Quiet, please. The hospital stands in the middle of the only through road. Every car passes under its windows.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 2350000 1450000 950000
+
+node west -460 0
+node a -230 0
+node b 230 0
+node east 460 0
+node n -230 -300
+node s 230 300
+node n2 230 -300
+node s2 -230 300
+node clinic 0 0
+
+road west a lanes 1 speed 50
+road b east lanes 1 speed 50
+road a clinic lanes 1 speed 30
+road clinic b lanes 1 speed 30
+road n a lanes 1 speed 50
+road s b lanes 1 speed 50
+road n2 b lanes 1 speed 50
+road s2 a lanes 1 speed 50
+
+demand west east 310
+demand east west 310
+demand n s 148
+demand s n 148
+demand n2 s2 148
+demand s2 n2 148
+demand n east 68
+demand east n 68
+demand s2 east 68
+demand east s2 68
+demand west s 68
+demand s west 68
+
+block -90 20 90 120
+block 352 -238 410 -152
+block -428 86 -330 185
+block 308 140 386 207
+block -326 -108 -262 -21
+block -77 -152 8 -88
+block 40 -122 133 -58
+block 139 58 190 134
+block 330 -100 398 -43

@@ -1,0 +1,8 @@
+# $1119k, 35%
+lanes 400 140 two-way 2
+build two-way 1 405 -142 234 139
+lanes 36 140 two-way 2
+lanes -175 -140 two-way 2
+build two-way 1 -361 -140 -339 140
+lanes -357 140 two-way 2
+lanes -120 -277 two-way 2

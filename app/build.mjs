@@ -1,7 +1,7 @@
 // Builds the app: node app/build.mjs linux | android
 // Needs Godot 4.8, SCons and CMake on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, utimesSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,8 +26,8 @@ if (!arch) {
 }
 
 // The app compares its results with those of the command-line core, built here from the same source.
-const MAPS = ["junction", "crossing", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
-for (const map of MAPS.slice(0, 3)) copyFileSync(join(app, `../core/scenarios/${map}.txt`), join(app, `scenarios/${map}.txt`));
+const MAPS = ["junction", "town", "city"], MINUTES = 40, STEPS_A_MINUTE = 300;
+for (const file of readdirSync(join(app, "../core/scenarios")).filter((f) => f.endsWith(".txt"))) copyFileSync(join(app, "../core/scenarios", file), join(app, "scenarios", file));
 run("node", "../core/check.mjs", "build");
 const results = {};
 for (const map of MAPS) {

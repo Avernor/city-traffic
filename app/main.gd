@@ -8,15 +8,22 @@ const Level := preload("res://level.gd")
 const Dial := preload("res://dial.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
+const Title := preload("res://title.gd")
+const Clouds := preload("res://clouds.gd")
 const PhoneTest := preload("res://phone_test.gd")
+const Levels := preload("res://levels.gd")
+const Progress := preload("res://progress.gd")
+const LevelSelect := preload("res://level_select.gd")
+const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
-const MAPS: Dictionary[String, String] = {
-	"junction": "Play: the crossroads", "crossing": "Free play: one crossing", "town": "Free play: small town", "city": "Free play: busy city"}
 const HEAD_START := 1500 # steps: five minutes, so that a map does not open empty
 const JAM_START := 3000 # ten minutes for a level, so that its jam is there
 const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the queues
-const TEST_PACE := 20 # steps in a sixtieth of a second: the rush-hour test takes 6 to 10 s to watch
+const TEST_PACE := 20 # steps in a sixtieth of a second, once it is at full speed: the rush-hour test takes 8 to 12 s to watch
+const LAPSE := 3600 # steps: twelve minutes that fly by after a change. A jam needs that long to dissolve, and at normal speed nobody would see it
+const LAPSE_PACE := 12 # steps in a sixtieth of a second, at most
+const CLOSE := 0.75 # of the goal: from here on, drums
 const DAWN := Color(1.0, 0.80, 0.70) # the light in which the rush hour begins
 const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether it can end
 
@@ -27,10 +34,18 @@ var gauge := Dial.new() # congestion, in a level
 var purse := ProgressBar.new() # money left
 var status := UI.label("", 22)
 var level := Level.new()
+var key := "" # of the map that is open
+var list := LevelSelect.new()
+var coach: Coach
+var jams_button := UI.tile("Jams", toggle_jams, "jam")
 var budgets := PackedFloat64Array() # empty in free play
 var difficulty := 1
 var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
+var lapse := 0 # steps still to fly by
+var lapse_from := 0.0 # congestion before the change
+var worst := {} # congestion, and the place of the slowest road at that moment of the test
+var next_drum := 0.0 # seconds
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
@@ -38,16 +53,19 @@ var menu := UI.panel()
 var menu_button := UI.tile("Menu", toggle_menu, "menu")
 var pause_button := UI.tile("Pause", toggle_pause, "pause")
 var speed_button := UI.tile("1×", next_speed, "fast")
-var sound_button := UI.button("", switch_sound)
+var sound_button := UI.button("", switch_sound.bind("sound"))
+var music_button := UI.button("", switch_sound.bind("music"))
 var tools: Tools
 var test: PhoneTest
 var paused := false
+var was_paused := false # before the list of levels opened
 var speed := 1
 var next_horn := 5.0 # seconds
 var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
 
 
 func _ready() -> void:
+	add_child(Feel.new())
 	Engine.max_fps = 60 # saves battery
 	for control: Control in [map, panel]:
 		add_child(control)
@@ -73,7 +91,6 @@ func _ready() -> void:
 	row.add_child(gauge)
 	row.add_child(texts)
 	info.add_child(row)
-	add_child(Feel.new())
 	info.position = Vector2(12, 12)
 	panel.add_child(info)
 	tools = Tools.new(map)
@@ -81,7 +98,7 @@ func _ready() -> void:
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
 	tools.avoid = info
-	for button: Button in [tools.undo_button, tools.redo_button, menu_button]:
+	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
 	for group: HBoxContainer in [top, bar]:
@@ -95,10 +112,11 @@ func _ready() -> void:
 	column.columns = 2
 	column.add_theme_constant_override("h_separation", 12)
 	column.add_theme_constant_override("v_separation", 12)
-	for key in MAPS:
-		column.add_child(UI.button(MAPS[key], open.bind(key), "", UI.YELLOW if key == "junction" else UI.PAPER))
+	column.add_child(UI.button("All levels", show_list, "", UI.YELLOW))
+	column.add_child(UI.button("Start this level afresh", start_afresh))
 	show_sound()
 	column.add_child(sound_button)
+	column.add_child(music_button)
 	column.add_child(UI.button("Test this phone (about 1 minute)", start_test))
 	column.add_child(UI.button("Close", toggle_menu))
 	for button: Control in column.get_children():
@@ -108,20 +126,50 @@ func _ready() -> void:
 	level.hide()
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
+	level.jam.connect(show_jam)
+	level.next.connect(func() -> void: Clouds.over(self, open.bind(Levels.after(key)), map.scenery.noise))
 	panel.add_child(level)
 	panel.add_child(menu)
+	list.hide()
+	list.picked.connect(func(which: String) -> void: Clouds.over(self, open.bind(which), map.scenery.noise))
+	list.closed.connect(close_list)
+	add_child(list)
+	list.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for card: Control in [menu, level]:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [top, bar, menu, level, tools.bar, tools.hint, tools.answer]
+	map.shields = [list, top, bar, menu, level, tools.bar, tools.hint, tools.answer]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
 	add_child(timer)
 	timer.start(1.0)
 	clear_camera_hole()
+	if get_tree().current_scene == self:
+		show_title()
+	else: # in a test
+		open("junction")
+
+
+func show_title() -> void:
 	open("junction")
+	panel.hide()
+	map.bubbles.hide()
+	var title := Title.new(map)
+	add_child(title)
+	title.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	title.started.connect(Clouds.over.bind(self, leave_title.bind(title), map.scenery.noise))
+
+
+func leave_title(title: Control) -> void:
+	title.queue_free()
+	panel.show()
+	map.bubbles.show()
+	if Progress.total() == 0: # nothing to choose yet
+		open(Levels.ALL[0].key)
+	else:
+		show_list()
 
 
 func corner(control: Control, preset: LayoutPreset) -> void:
@@ -131,14 +179,49 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 	control.grow_vertical = GROW_DIRECTION_BEGIN if preset == PRESET_BOTTOM_RIGHT else GROW_DIRECTION_END
 
 
-func open(key: String) -> void:
+func show_list() -> void:
+	menu.hide()
+	list.open(key if Levels.find(key) and Progress.stars(key) == 0 else Progress.next())
+	was_paused = paused
+	set_paused(true)
+	show_status() # and so the sound of the traffic
+
+
+func close_list() -> void:
+	list.hide()
+	set_paused(was_paused)
+	if map.locked: # the camera may have been elsewhere, behind the title
+		map.look()
+
+
+func toggle_jams() -> void:
+	map.show_loads = not map.show_loads
+	UI.paint(jams_button, UI.YELLOW if map.show_loads else UI.PAPER)
+
+
+func start_afresh() -> void:
+	Progress.keep_roads(key, "")
+	open(key)
+
+
+func open(which: String) -> void:
+	key = which
 	menu.hide()
 	level.hide()
-	map.world.modulate = Color.WHITE
+	list.hide()
+	if coach:
+		coach.leave()
+		coach = null
+	if map.show_loads:
+		toggle_jams()
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
-	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
+	map.scenery.choose(Levels.find(key).get("place", key))
+	map.light = map.scenery.look_of.light
+	Feel.music(map.scenery.look_of.tune)
+	map.opening = MapView.OPENING
+	map.locked = false
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
 		status.text = problem
@@ -147,16 +230,24 @@ func open(key: String) -> void:
 	budgets = map.core.budgets()
 	tools.budget = INF
 	tools.start_over()
+	var before := Progress.roads(key)
+	var restored := before != "" and map.core.restore(before)
+	if restored:
+		map.show_roads()
+		map.changed_at = -INF # not a change to be glad about
+		tools.show_history()
 	set_process(true)
 	start_traffic()
+	map.locked = not budgets.is_empty()
 	if budgets:
 		show_controls(false)
-		map.look(true)
-		level.introduce(map.core.target(), budgets)
+		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
+		map.look_beside(panel.position.x + level.position.x + level.size.x)
 
 
 # From empty roads.
 func start_traffic() -> void:
+	lapse = 0
 	pause_button.show()
 	speed_button.show()
 	test_button.text = "Rush-hour test"
@@ -164,6 +255,7 @@ func start_traffic() -> void:
 		@warning_ignore("integer_division")
 		map.core.run((JAM_START if budgets else HEAD_START) / 30)
 	clock = 0.0
+	map.core.relieved() # that was before the player looked
 	map.show_step()
 	set_paused(false)
 	show_controls(true)
@@ -180,17 +272,24 @@ func show_controls(on: bool) -> void:
 # ---------------------------------------------------------------- The level
 
 func choose_budget(which: int) -> void:
+	map.locked = false
 	difficulty = which
 	tools.budget = budgets[which]
-	if map.world.scale.x < LEVEL_OPENING: # down from the view over the whole town
-		map.fly(LEVEL_OPENING, map.main_junction(), 1.4)
+	var close_by := minf(LEVEL_OPENING, map.whole_map() * 2.2)
+	if map.world.scale.x < close_by * 0.9: # down from the view over the whole place
+		map.fly(close_by, map.main_junction(), 1.4)
 	back_to_work()
+	var lesson: Array = Levels.find(key).get("lesson", [])
+	if lesson and Progress.stars(key) == 0 and not map.core.can_undo() and not is_instance_valid(coach):
+		coach = Coach.new(self, PackedVector2Array(lesson))
+		panel.add_child(coach)
+		coach.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
 
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
-	map.world.modulate = Color.WHITE
+	map.light = map.scenery.look_of.light
 	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
@@ -213,6 +312,9 @@ func press_test() -> void:
 		level.refuse(problem)
 		return
 	test_steps = 0
+	lapse = 0
+	worst = {}
+	map.fly(map.farthest, map.bounds.get_center(), 1.2) # to see all of it
 	set_paused(false)
 	info.show()
 	bar.show()
@@ -223,24 +325,109 @@ func press_test() -> void:
 
 
 func run_test() -> void:
-	map.core.run(TEST_PACE)
-	test_steps += TEST_PACE
-	map.world.modulate = DAWN.lerp(Color.WHITE, minf(map.core.time() / 900.0, 1.0))
+	# It starts slowly, and stops at every full minute to look.
+	@warning_ignore("integer_division")
+	var steps := mini(mini(2 + test_steps / 60, TEST_PACE), TEST_CHECK - test_steps % TEST_CHECK)
+	map.core.run(steps)
+	test_steps += steps
+	if test_steps % TEST_CHECK == 0:
+		remember_worst()
+	map.light = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
 		show_controls(false)
-		level.report(result, map.core.target(), map.core.cost(), budgets[difficulty], difficulty, last_result)
+		var cost := map.core.cost()
+		var earned := stars(cost) if result.won else 0
+		if earned:
+			Progress.won(key, earned, cost)
+		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "")
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
 
 
+# One for each budget the roads stay within.
+func stars(cost: float) -> int:
+	return Array(budgets).filter(func(b: float) -> bool: return cost <= b).size()
+
+
+func remember_worst() -> void:
+	var now := map.core.congestion_now()
+	if now <= worst.get("congestion", 0.0):
+		return
+	var loads := map.core.road_loads()
+	var slowest := 0
+	for i in loads.size():
+		if loads[i] > loads[slowest]:
+			slowest = i
+	var line := map.core.road_line(slowest)
+	# Its queue stands at a junction, not where the road leaves the map.
+	var place := line[-1] if map.core.road_open(slowest, 0) else line[0] if map.core.road_open(slowest, 1) else Effects.along(line, Effects.length(line) / 2)
+	worst = {"congestion": now, "place": place}
+
+
+# After a test: where it was worst, in the colours of the traffic.
+func show_jam() -> void:
+	back_to_work()
+	if not map.show_loads:
+		toggle_jams()
+	if worst:
+		map.fly(maxf(map.farthest, LEVEL_OPENING), worst.place, 1.0)
+
+
+# Faster and faster while the congestion gets close to the goal.
+func drum(delta: float) -> void:
+	var near := map.core.congestion_now() / map.core.target()
+	next_drum -= delta
+	if near > CLOSE and next_drum < 0.0:
+		next_drum = remap(clampf(near, CLOSE, 1.2), CLOSE, 1.2, 0.55, 0.24)
+		Feel.play("drum", remap(clampf(near, CLOSE, 1.2), CLOSE, 1.2, -14.0, -3.0))
+		if near > 1.0:
+			UI.pop(gauge)
+
+
 # The roads are different now.
 func show_change() -> void:
+	Progress.keep_roads(key, map.core.save())
 	clock = 0.0
+	if budgets:
+		if lapse == 0:
+			lapse_from = map.core.congestion_now()
+		lapse = LAPSE
 	show_status()
+
+
+# Not while the player plans a road or reads a card.
+func time_flies() -> bool:
+	return lapse > 0 and not paused and not tools.working and not tools.plan and not level.visible
+
+
+# Slow at first and at the end, so that the eye can follow.
+func fly_by() -> void:
+	@warning_ignore("integer_division")
+	var steps := mini(clampi(1 + mini(LAPSE - lapse, lapse) / 40, 1, LAPSE_PACE), lapse)
+	map.core.run(steps)
+	lapse -= steps
+
+
+# What the change did, once its twelve minutes are over.
+func tell_change() -> void:
+	var now := map.core.congestion_now()
+	var at := gauge.get_global_rect().get_center() + Vector2(190, 130)
+	if map.core.routes_cut_off(): # and so there is less traffic, but the test would be refused
+		Effects.price(self, at, cut_off_routes(), UI.BAD, 1.5)
+	elif map.core.cost() > budgets[difficulty]:
+		Effects.price(self, at, "Over your budget", UI.BAD, 1.5)
+	elif now <= map.core.target():
+		Effects.price(self, at, "Ready for the test!", UI.GOOD, 1.5)
+		UI.pop(test_button)
+	elif now < lapse_from - 3.0:
+		Effects.price(self, at, "%d%% less congestion" % roundi(lapse_from - now), UI.GOOD, 1.5)
+		Feel.play("relief")
+	else: # not "more": the jam may have grown only because it was still growing, and the test starts with empty roads
+		Effects.price(self, at, "Still jammed", UI.INK, 1.5)
 
 
 func _process(delta: float) -> void:
@@ -254,7 +441,18 @@ func _process(delta: float) -> void:
 			map.show_step()
 			map.show_cars(1.0)
 			show_status()
+			drum(delta)
 		return
+	if time_flies():
+		for i in clampi(roundi(delta * 60.0), 1, 3):
+			fly_by()
+		map.show_step()
+		map.show_cars(1.0)
+		show_status()
+		if lapse == 0:
+			tell_change()
+		return
+	map.keep_up(delta)
 	clock += minf(delta, 0.1) * speed / STEP
 	var stepped := clock >= 1.0
 	while clock >= 1.0:
@@ -274,6 +472,7 @@ func _process(delta: float) -> void:
 
 func show_status() -> void:
 	var core := map.core
+	Feel.mood(0.35 + core.congestion_now() / 90.0, test_steps >= 0, 0.0 if paused else core.driving() / 150.0)
 	gauge.visible = not budgets.is_empty()
 	purse.visible = gauge.visible and test_steps < 0
 	if budgets:
@@ -310,6 +509,9 @@ func show_level_status() -> void:
 	status.text = "%s left of %s (%s)" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
 			else "%s over the budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
 	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if time_flies():
+		@warning_ignore("integer_division")
+		status.text += "\nTime flies: %d minutes later" % ((LAPSE - lapse) / 300)
 	if core.waiting():
 		status.text += "\n%d %s waiting outside the map" % [core.waiting(), "car is" if core.waiting() == 1 else "cars are"]
 	if core.routes_cut_off():
@@ -328,6 +530,7 @@ func set_paused(on: bool) -> void:
 
 func toggle_pause() -> void:
 	set_paused(not paused)
+	show_status() # and so the sound of the traffic
 
 
 func next_speed() -> void:
@@ -340,13 +543,14 @@ func toggle_menu() -> void:
 	UI.pop(menu)
 
 
-func switch_sound() -> void:
-	Feel.switch()
+func switch_sound(what: String) -> void:
+	Feel.switch(what)
 	show_sound()
 
 
 func show_sound() -> void:
 	sound_button.text = "Sound and vibration: %s" % ("on" if Feel.on else "off")
+	music_button.text = "Music: %s" % ("on" if Feel.music_on else "off")
 
 
 func start_test() -> void:
@@ -386,11 +590,15 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if test:
 			end_test()
+		elif list.visible:
+			close_list()
 		elif menu.visible:
 			toggle_menu()
 		elif test_steps >= 0 or level.visible and level.optional:
 			back_to_work()
 		elif tools.tool:
 			tools.choose("")
-		else:
+		elif panel.visible:
+			show_list()
+		else: # the title
 			get_tree().quit()

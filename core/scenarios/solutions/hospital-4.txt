@@ -1,0 +1,4 @@
+# $1001k, 15%
+lanes -230 203 two-way 2
+lanes 230 0 two-way 2
+build two-way 2 -230 300 230 300

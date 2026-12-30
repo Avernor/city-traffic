@@ -1,0 +1,48 @@
+traffic-scenario 1
+# Final call. Runways on both sides, one road in the middle, and the plane leaves in twenty minutes.
+seed 7
+target 42
+delay-limit 100
+tools lanes lights tunnel build demolish signs roundabout
+budget 400000 240000 160000
+
+node terminal 0 -250
+node a 0 -60
+node cargo -260 -60
+node hotel 260 -60
+node city 0 380
+node m 0 200
+node west -480 200
+node east 480 200
+
+road terminal a lanes 1 speed 50
+road a m lanes 1 speed 50
+road m city lanes 1 speed 50
+road cargo a lanes 1 speed 50
+road a hotel lanes 1 speed 50
+road west m lanes 1 speed 50
+road m east lanes 1 speed 50
+
+demand city terminal 210
+demand terminal city 210
+demand west terminal 140
+demand terminal west 140
+demand east terminal 140
+demand terminal east 140
+demand city cargo 60
+demand cargo city 60
+demand east hotel 60
+demand hotel east 60
+demand west cargo 60
+demand cargo west 60
+demand west east 160
+demand east west 160
+
+block -420 0 -30 130
+block 30 0 420 130
+block 335 -219 423 -121
+block -346 241 -282 328
+block -428 -194 -358 -143
+block 119 252 170 328
+block -110 238 -53 335
+block 20 245 106 317

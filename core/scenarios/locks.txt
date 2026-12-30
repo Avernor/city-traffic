@@ -1,0 +1,61 @@
+traffic-scenario 1
+# Two rivers. The town sits between two rivers. Each has one bridge, and they are at opposite ends.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights bridge signs roundabout
+budget 5050000 3150000 2100000
+
+node a -260 -220
+node b 0 -220
+node c 0 220
+node d 260 220
+node w1 -520 -220
+node w2 -260 200
+node w3 -520 60
+node e1 520 220
+node e2 260 -200
+node e3 520 -60
+node m 0 0
+node w -260 60
+node e 260 -60
+
+road w1 a lanes 1 speed 50
+road a b lanes 1 speed 50 bridge
+road b m lanes 1 speed 50
+road m c lanes 1 speed 50
+road c d lanes 1 speed 50 bridge
+road d e1 lanes 1 speed 50
+road a w lanes 1 speed 50
+road w w2 lanes 1 speed 50
+road w w3 lanes 1 speed 50
+road d e lanes 1 speed 50
+road e e2 lanes 1 speed 50
+road e e3 lanes 1 speed 50
+
+demand w1 e1 208
+demand e1 w1 208
+demand w2 e2 176
+demand e2 w2 176
+demand w3 e3 208
+demand e3 w3 208
+demand w1 w2 96
+demand w2 w1 96
+demand e1 e2 96
+demand e2 e1 96
+demand w3 e2 80
+demand e2 w3 80
+demand e3 w2 80
+demand w2 e3 80
+
+block 290 -189 367 -101
+block 175 87 226 138
+block -461 80 -384 176
+block 289 45 382 109
+block 413 65 481 152
+block -462 -73 -383 15
+block 326 129 393 186
+block -418 -151 -365 -82
+block 409 -171 459 -86
+water -160 -500 -90 -500 -90 500 -160 500
+water 90 -500 160 -500 160 500 90 500

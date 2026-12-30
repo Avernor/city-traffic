@@ -1,0 +1,55 @@
+traffic-scenario 1
+# The school run. Parents drop the children, turn around and go back the way they came.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 400000 240000 160000
+
+node school 0 -230
+node a 0 -60
+node b 0 120
+node west -440 120
+node east 440 120
+node south 0 360
+node l1 -220 -60
+node l2 -220 120
+node r1 220 -60
+node r2 220 120
+node home -440 -60
+node park 440 -60
+
+road school a lanes 1 speed 50
+road a b lanes 1 speed 50
+road west l2 lanes 1 speed 50
+road l2 b lanes 1 speed 50
+road b r2 lanes 1 speed 50
+road r2 east lanes 1 speed 50
+road b south lanes 1 speed 50
+road home l1 lanes 1 speed 50
+road l1 l2 lanes 1 speed 50
+road park r1 lanes 1 speed 50
+road r1 r2 lanes 1 speed 50
+
+demand west school 202
+demand school west 202
+demand east school 202
+demand school east 202
+demand south school 148
+demand school south 148
+demand home school 81
+demand school home 81
+demand park school 81
+demand school park 81
+demand west east 148
+demand east west 148
+
+block -196 -152 -105 -78
+block -408 156 -320 254
+block 328 210 406 277
+block -306 -38 -242 49
+block 333 -186 396 -109
+block 60 -52 153 12
+block 234 170 290 231
+block 101 233 169 320
+block -162 180 -110 260

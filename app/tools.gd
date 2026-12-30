@@ -8,17 +8,18 @@ const UI := preload("res://ui.gd")
 const Feel := preload("res://feel.gd")
 const MapView := preload("res://map_view.gd")
 const Effects := preload("res://effects.gd")
-const TOOLS: Dictionary[String, String] = {"build": "Build", "demolish": "Demolish", "lanes": "Lanes", "lights": "Lights"}
+const TOOLS: Dictionary[String, String] = {"build": "Build", "demolish": "Demolish", "lanes": "Lanes", "lights": "Junction"}
 const HINTS: Dictionary[String, String] = {
 	"build": "Draw a road, straight or curved. Two fingers move the map.",
 	"demolish": "Tap the road to remove.",
-	"lanes": "Tap a road to change its lanes.",
-	"lights": "Tap a junction to change its traffic lights.",
+	"lanes": "Tap a road to change its lanes or direction.",
+	"lights": "Tap a junction to change who may go.",
 }
 const REACH := 40.0 # screen units a finger may miss, about 4 mm on the reference phone
 const RING := 62.0 # wider than a fingertip, so that it shows around it
 const HANDLE := 17.0 # screen units: what can be dragged once a road is drawn
 const LANE := 3.5
+const HEIGHTS: Array[String] = ["Road", "Bridge", "Tunnel"]
 const SPACING := 5.0 # screen units between the points of a stroke
 const GOOD := Color(0.16, 0.50, 0.96, 0.85)
 const BAD := Color(0.90, 0.26, 0.22, 0.85)
@@ -27,7 +28,9 @@ var map: MapView
 var core: TrafficCore
 var tool := ""
 var budget := INF
-var lanes := 1 # of the next road
+var lanes := 1 # of the next road, in each direction it has
+var one_way := false
+var height := 0 # 1: bridge, -1: tunnel
 var stroke := PackedVector2Array() # what the finger drew, on the map
 var held := -1 # handle under the finger: 0 start, 1 middle, 2 end of the stroke
 var reached := 0.0 # how far the finger could miss when it drew, in metres
@@ -40,11 +43,16 @@ var bar := HBoxContainer.new()
 var hint := UI.panel(10) # what to do with the tool
 var advice := UI.label("", 21)
 var width_button := UI.button("", change_width)
+var way_button := UI.button("", change_way, "oneway")
+var height_button := UI.button("", change_height, "bridge")
 var answer := UI.panel(10) # at the place of the plan: its price, and the choice
 var message := UI.label("", 28)
 var detail := UI.label("", 18, UI.SOFT)
 var yes := UI.button("", agree, "yes", UI.GOOD)
 var no := UI.button("", clear, "no")
+var options := HBoxContainer.new() # other things to do with the road or junction that was tapped
+var choices: Array[Dictionary] = []
+var chosen := 0
 var avoid: Control # the answer keeps clear of it
 var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
 var redo_button := UI.tile("Redo", step_back.bind(false), "redo")
@@ -65,8 +73,8 @@ func _ready() -> void:
 	hint.size_flags_horizontal = SIZE_SHRINK_BEGIN
 	var help := HBoxContainer.new()
 	help.add_theme_constant_override("separation", 14)
-	width_button.custom_minimum_size.y = 76
-	for part: Control in [width_button, advice]:
+	for part: Control in [height_button, way_button, width_button, advice]:
+		part.custom_minimum_size.y = 76
 		help.add_child(part)
 	hint.add_child(help)
 	column.add_child(hint)
@@ -93,7 +101,13 @@ func _ready() -> void:
 	no.custom_minimum_size.x = 84
 	for part: Control in [no, words, yes]:
 		row.add_child(part)
-	answer.add_child(row)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 10)
+	options.add_theme_constant_override("separation", 8)
+	options.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_child(options)
+	stack.add_child(row)
+	answer.add_child(stack)
 	add_child(answer)
 
 	ghost.material = MapView.shader_material(preload("res://works.gdshader"))
@@ -108,8 +122,20 @@ func _ready() -> void:
 	choose("")
 
 
+# Whether the player has a tool on this map.
+func has(key: String) -> bool:
+	return core.tools().is_empty() or core.tools().has(key)
+
+
 # Call when another map has been opened.
 func start_over() -> void:
+	lanes = 1
+	one_way = false
+	height = 0
+	for key in TOOLS:
+		buttons[key].visible = has(key)
+	way_button.visible = has("one-way")
+	height_button.visible = has("bridge") or has("tunnel")
 	choose("")
 	show_history()
 
@@ -136,6 +162,7 @@ func clear() -> void:
 	stroke.clear()
 	plan = {}
 	target = -1
+	choices.clear()
 	felt = ""
 	show_answer()
 
@@ -153,10 +180,32 @@ func let_go() -> void:
 
 func change_width() -> void:
 	lanes = 3 - lanes
-	if plan:
-		propose(core.plan_road(stroke, lanes, reached))
+	plan_again()
+
+
+func change_way() -> void:
+	one_way = not one_way
+	plan_again()
+
+
+func change_height() -> void:
+	var kinds := [0]
+	for kind: Array in [["bridge", 1], ["tunnel", -1]]:
+		if has(kind[0]):
+			kinds.append(kind[1])
+	height = kinds[(kinds.find(height) + 1) % kinds.size()]
+	plan_again()
+
+
+func plan_again() -> void:
+	if plan and tool == "build":
+		propose(plan_road())
 	else:
 		show_answer()
+
+
+func plan_road() -> Dictionary:
+	return core.plan_road(stroke, lanes, reached, int(one_way), height)
 
 
 # ---------------------------------------------------------------- Planning
@@ -179,7 +228,7 @@ func aim(at: Vector2) -> void:
 	if tool == "build":
 		draw_to(at)
 		reached = reach()
-		propose(core.plan_road(stroke, lanes, reached))
+		propose(plan_road())
 		return
 	var found := core.junction_at(at, reach() * 1.5) if tool == "lights" else core.road_at(at, maxf(reach(), 2 * LANE))
 	if found == target and found >= 0:
@@ -190,10 +239,103 @@ func aim(at: Vector2) -> void:
 		show_answer()
 	elif tool == "demolish":
 		propose(core.plan_demolition(target))
-	elif tool == "lanes":
-		propose(core.plan_lanes(target, 3 - core.road_lanes(target)))
 	else:
-		propose(core.plan_lights(target, not core.has_lights(target)))
+		choices = road_choices(target) if tool == "lanes" else junction_choices(target)
+		show_choices()
+		if choices:
+			pick(0)
+		else: # a one-way street where nothing may be turned around
+			plan = {}
+			show_answer()
+
+
+# What a road can become. way: along the road on the map, for an arrow.
+func road_choices(road: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var flow := core.road_flow(road)
+	var now := core.road_lanes(road)
+	if flow == 0:
+		out.append({"lanes": 3 - now, "flow": 0})
+	elif now > 1:
+		out.append({"lanes": now, "flow": -flow}) # the other way round
+	if has("one-way"):
+		if flow == 0:
+			for way: int in [1, -1]:
+				out.append({"lanes": now * 2, "flow": way})
+		else:
+			if now == 1:
+				out.append({"lanes": 1, "flow": -flow})
+			if now < 4:
+				out.append({"lanes": mini(now * 2, 4), "flow": flow})
+			for each: int in [1, 2]:
+				out.append({"lanes": each, "flow": 0})
+	for choice in out:
+		choice.text = "%d + %d" % [choice.lanes, choice.lanes] if choice.flow == 0 else "%d %s" % [choice.lanes, "lane" if choice.lanes == 1 else "lanes"]
+		choice.yes = "Make it %d %s" % [choice.lanes, "lane" if choice.lanes == 1 else "lanes"] if choice.flow == 0 else "Make it one-way"
+		if choice.flow:
+			var line := core.road_line(road)
+			choice.way = (line[-1] - line[0]) * choice.flow
+			choice.icon = "arrow"
+	return out
+
+
+# What a junction can become. The first one is what players want most often: lights, or none.
+func junction_choices(node: int) -> Array[Dictionary]:
+	var control := core.junction_control(node)
+	var favoured := core.junction_favoured(node)
+	var no_left := core.junction_no_left(node)
+	var plain := favoured == Vector2.ZERO and not no_left
+	var out: Array[Dictionary] = []
+	if control != 1 or not plain:
+		out.append({"control": 1, "text": "Lights", "icon": "lights", "yes": "Add lights" if control != 1 else "Equal green"})
+	if control != 0 or not plain:
+		out.append({"control": 0, "text": "Give way", "icon": "give_way", "yes": "Remove lights" if control == 1 else "Make it give way"})
+	if control == 1 and plain:
+		out.reverse()
+	if control != 2 and has("roundabout"):
+		out.append({"control": 2, "text": "Roundabout", "icon": "roundabout", "yes": "Build it"})
+	if control != 2 and has("signs"):
+		for way in core.junction_ways(node):
+			if absf(way.dot(favoured)) < 0.8:
+				out.append({"control": control, "favoured": way, "no_left": no_left, "icon": "arrow", "way": way,
+						"text": "Longer green" if control == 1 else "Goes first", "yes": "Longer green" if control == 1 else "Let it go first"})
+		out.append({"control": control, "favoured": favoured, "no_left": not no_left, "icon": "no_left",
+				"text": "Left turns" if no_left else "No left", "yes": "Allow left turns" if no_left else "Forbid left turns"})
+	return out
+
+
+func show_choices() -> void:
+	for old in options.get_children():
+		options.remove_child(old)
+		old.queue_free()
+	for i in choices.size():
+		var choice := choices[i]
+		var button := UI.tile(choice.text, pick.bind(i), choice.get("icon", "lanes"))
+		if choice.has("way"): # the arrow turns, the button does not
+			var arrow := TextureRect.new()
+			arrow.texture = button.icon
+			arrow.modulate = UI.INK
+			arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			arrow.mouse_filter = MOUSE_FILTER_IGNORE
+			arrow.size = Vector2(38, 38)
+			arrow.pivot_offset = arrow.size / 2
+			arrow.rotation = (choice.way as Vector2).angle()
+			button.add_child(arrow)
+			button.icon = null
+			button.text = "\n" + button.text
+			button.resized.connect(func() -> void: arrow.position = Vector2((button.size.x - 38) / 2, 8))
+		options.add_child(button)
+
+
+func pick(index: int) -> void:
+	chosen = index
+	for i in options.get_child_count():
+		UI.paint(options.get_child(i), UI.YELLOW if i == index else UI.PAPER)
+	var choice := choices[index]
+	if tool == "lanes":
+		propose(core.plan_lanes(target, choice.lanes, choice.flow))
+	else:
+		propose(core.plan_junction(target, choice.control, choice.get("favoured", Vector2.ZERO), choice.get("no_left", false)))
 
 
 # Draws the stroke on, or pulls at one of its handles.
@@ -316,7 +458,16 @@ func show_history() -> void:
 func show_answer() -> void:
 	hint.visible = tool != "" and not working
 	width_button.visible = tool == "build"
-	width_button.text = "1 lane each way" if lanes == 1 else "2 lanes each way"
+	width_button.text = ("1 lane" if lanes == 1 else "2 lanes") + ("" if one_way else " each way")
+	way_button.visible = width_button.visible and has("one-way")
+	way_button.text = "One-way" if one_way else "Two-way"
+	UI.paint(way_button, UI.YELLOW if one_way else UI.PAPER)
+	height_button.visible = width_button.visible and (has("bridge") or has("tunnel"))
+	height_button.text = HEIGHTS[height]
+	height_button.icon = load("res://icons/%s.svg" % ("tunnel" if height < 0 else "bridge" if height > 0 else "build"))
+	UI.paint(height_button, UI.YELLOW if height else UI.PAPER)
+	advice.visible = not way_button.visible # by then the player knows, and the room is needed for the map
+	options.visible = choices.size() > 1 and not working
 	advice.text = "Drag a dot to change the road." if plan and tool == "build" else HINTS.get(tool, "")
 	bar.modulate.a = 0.35 if working else 1.0 # to see what is being drawn behind it
 	answer.visible = not plan.is_empty()
@@ -344,14 +495,15 @@ func show_answer() -> void:
 				yes.text = "Build it"
 			"demolish":
 				yes.text = "Remove it"
-			"lanes":
-				yes.text = "Make it 1 lane" if core.road_lanes(target) == 2 else "Make it 2 lanes"
-			"lights":
-				yes.text = "Remove lights" if core.has_lights(target) else "Add lights"
+			"lanes", "lights":
+				yes.text = choices[chosen].yes
 	detail.visible = detail.text != ""
 	if ghost.visible:
 		var line: PackedVector2Array = plan.line if tool == "build" else core.road_line(target)
-		var width := lanes if tool == "build" else 3 - core.road_lanes(target) if tool == "lanes" else core.road_lanes(target)
+		# In lanes each way, so a one-way road counts half.
+		var width := lanes * (0.5 if one_way else 1.0) if tool == "build" else core.road_width(target) / 2 / LANE
+		if tool == "lanes":
+			width = choices[chosen].lanes * (0.5 if choices[chosen].flow else 1.0)
 		ghost.visible = line[0].distance_to(line[-1]) > 0.1
 		if ghost.visible:
 			ghost.mesh = MapView.strip(line, width)

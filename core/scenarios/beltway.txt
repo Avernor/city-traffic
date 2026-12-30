@@ -1,0 +1,61 @@
+traffic-scenario 1
+# The broken ring. Somebody planned a ring road and ran out of money at two thirds.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 750000 450000 270000
+
+node r0 -260 -150
+node g0 -455 -262
+node r1 0 -300
+node g1 0 -525
+node r2 260 -150
+node g2 455 -262
+node r3 260 150
+node g3 455 262
+node r4 0 300
+node g4 0 525
+node r5 -260 150
+node g5 -455 262
+node c 0 0 signal
+
+road g0 r0 lanes 1 speed 50
+road g1 r1 lanes 1 speed 50
+road g2 r2 lanes 1 speed 50
+road g3 r3 lanes 1 speed 50
+road g4 r4 lanes 1 speed 50
+road g5 r5 lanes 1 speed 50
+road r0 r1 lanes 1 speed 70
+road r1 r2 lanes 1 speed 70
+road r2 r3 lanes 1 speed 70
+road r3 r4 lanes 1 speed 70
+road r0 c lanes 1 speed 50
+road r2 c lanes 1 speed 50
+road r4 c lanes 1 speed 50
+road r5 c lanes 1 speed 50
+
+demand g5 g0 176
+demand g0 g5 176
+demand g5 g4 176
+demand g4 g5 176
+demand g5 g2 122
+demand g2 g5 122
+demand g0 g3 108
+demand g3 g0 108
+demand g1 g4 108
+demand g4 g1 108
+demand g4 g0 108
+demand g0 g4 108
+demand g3 g5 108
+demand g5 g3 108
+
+block 357 -431 415 -345
+block 82 284 148 341
+block -329 4 -229 67
+block 313 326 391 393
+block 23 12 106 76
+block 219 246 275 307
+block 335 -155 403 -98
+block 86 371 154 458
+block 178 378 260 453

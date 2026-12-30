@@ -1,0 +1,53 @@
+traffic-scenario 1
+# The harbour dam. Lorries from the harbour and bathers for the beach share one dam.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights bridge roundabout signs one-way
+budget 1150000 700000 450000
+
+node west -480 -60
+node a 0 -60
+node east 480 -60
+node city 0 -360
+node dam 0 340
+node port -330 400
+node beach 330 400
+node end -560 400
+node pier 560 400
+
+road west a lanes 1 speed 50
+road a east lanes 1 speed 50
+road city a lanes 1 speed 50
+road a dam lanes 1 speed 50
+road dam port lanes 1 speed 50
+road port end lanes 1 speed 50
+road dam beach lanes 1 speed 50
+road beach pier lanes 1 speed 50
+
+demand west end 148
+demand end west 148
+demand west pier 94
+demand pier west 94
+demand east end 108
+demand end east 108
+demand east pier 108
+demand pier east 108
+demand city end 94
+demand end city 94
+demand city pier 148
+demand pier city 148
+demand west east 216
+demand east west 216
+
+block 371 -348 429 -262
+block 57 -150 123 -93
+block -421 -181 -365 -100
+block -178 -263 -84 -185
+block -125 -365 -38 -309
+block 252 -270 302 -196
+block 329 -145 422 -81
+block -327 -210 -231 -142
+block 51 -365 126 -292
+water -600 40 -60 40 -60 300 -600 300
+water 60 40 600 40 600 300 60 300

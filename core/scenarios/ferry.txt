@@ -1,0 +1,55 @@
+traffic-scenario 1
+# The ferry has retired. The ferry is gone, and the only bridge is far upstream. The whole town drives around.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes bridge
+budget 3850000 2400000 1600000
+
+node west -440 -200
+node a -160 -200
+node b 180 -200
+node east 440 -200
+node sw -440 200
+node c -160 200
+node d 180 200
+node se 440 200
+node hill -160 -400
+node beach -160 400
+node u 330 -200
+node v 330 200
+
+road west a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b u lanes 1 speed 50
+road u east lanes 1 speed 50
+road sw c lanes 1 speed 50
+road c d lanes 1 speed 50
+road d v lanes 1 speed 50
+road v se lanes 1 speed 50
+road u v lanes 1 speed 50 bridge
+road hill a lanes 1 speed 50
+road beach c lanes 1 speed 50
+
+demand hill beach 304
+demand beach hill 304
+demand west sw 240
+demand sw west 240
+demand west se 96
+demand se west 96
+demand sw east 96
+demand east sw 96
+demand west east 96
+demand east west 96
+
+block -379 -348 -323 -278
+block 144 -361 195 -270
+block 130 -143 226 -92
+block -174 -146 -110 -74
+block -114 -348 -16 -269
+block -95 259 -15 311
+block 213 -365 305 -280
+block 153 228 243 289
+block -298 269 -233 336
+block 21 -178 95 -107
+water -700 -60 260 -60 700 -100 700 60 260 60 -700 60

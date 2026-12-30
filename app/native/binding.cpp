@@ -13,6 +13,7 @@
 #include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
@@ -72,6 +73,7 @@ class TrafficCore : public RefCounted {
 	bool testing = false;  // The traffic is that of a rush-hour test, and the roads must not change.
 	std::vector<Pose> before, now;
 	std::vector<Slide> slides;
+	std::vector<Vector2> freed;  // Drivers who can go on after a long wait, since relieved() was asked.
 	std::vector<int> standing;  // Steps each vehicle has stood still, less what it has recovered since.
 	std::vector<int> lanes;  // At the last step, to notice lane changes.
 	std::vector<Bar> stop_bars;
@@ -92,7 +94,16 @@ class TrafficCore : public RefCounted {
 		}
 		if (scenario.network.roadCount(link.from) == 1) p.visible = float(smooth(v.x / kFade));
 		if (scenario.network.roadCount(link.to) == 1) p.visible *= float(smooth((lane.path.length - v.x) / kFade));
+		// In a tunnel only a hint of it is seen through the ground.
+		if (scenario.network.roads[lane.link / 2].height == traffic::Height::kTunnel)
+			p.visible *= float(1 - 0.65 * smooth(std::min(v.x, lane.path.length - v.x) / kFade));
 		return p;
+	}
+
+	float level(const traffic::Vehicle &v) const {
+		if (v.lane < 0) return 0;
+		const traffic::Height height = scenario.network.roads[scenario.network.lanes[v.lane].link / 2].height;
+		return height == traffic::Height::kBridge ? 2.0f : height == traffic::Height::kTunnel ? 4.0f : 0.0f;
 	}
 
 	// Takes the state of the core over for drawing. Without `follow`, nothing moves smoothly from the state before.
@@ -123,7 +134,11 @@ class TrafficCore : public RefCounted {
 			if (i >= before.size() || before[i].trip != v.trip)
 				standing[i] = 0;
 			else  // Creeping on in a queue does not help, but an open road does, and quickly.
-				standing[i] = std::clamp(standing[i] + (v.v < 1 ? steps : v.v > 6 ? -4 * steps : 0), 0, kFedUp);
+			{
+				const int waited = standing[i];
+				standing[i] = std::clamp(waited + (v.v < 1 ? steps : v.v > 6 ? -4 * steps : 0), 0, kFedUp);
+				if (waited > kFedUp / 2 && standing[i] <= kFedUp / 2) freed.push_back((next.nose + next.tail) / 2);
+			}
 			now[i] = next;
 		}
 		if (!follow) before = now;
@@ -171,6 +186,9 @@ class TrafficCore : public RefCounted {
 		return d;
 	}
 
+	static traffic::Flow flow_of(int flow) { return flow == 0 ? traffic::Flow::kTwoWay : flow > 0 ? traffic::Flow::kForward : traffic::Flow::kBackward; }
+	static bool kind_exists(int lanes, int flow) { return lanes >= 1 && lanes <= (flow ? traffic::kMostLanes : 2); }
+
 	void start_traffic(double until) {
 		traffic = std::make_unique<traffic::Traffic>(scenario, kStep, until);
 		congestion = 0;
@@ -190,6 +208,7 @@ class TrafficCore : public RefCounted {
 public:
 	// Returns what is wrong with the scenario, or an empty string.
 	String load(const String &text) {
+		freed.clear();
 		traffic.reset();
 		editor.reset();
 		plan = {};
@@ -229,6 +248,7 @@ public:
 
 	// MultiMesh buffer: 2D transform and colour, 12 floats a vehicle. t is the position between the last two steps.
 	// The transform turns a square of size 1 into the car. Colour: a number to pick the paint, brake light, impatience, opacity.
+	// On a bridge the opacity is 2 more, in a tunnel 4 more.
 	// Free slots stay zero, which draws nothing, and the size grows in blocks so that the MultiMesh rarely has to.
 	PackedFloat32Array vehicles(double t) const {
 		PackedFloat32Array out;
@@ -245,12 +265,19 @@ public:
 			const bool braking = all[i].v < 0.5 || all[i].a < -1;
 			const float values[12] = { x.x, y.x, 0, centre.x, x.y, y.y, 0, centre.y,
 				float(uint32_t(all[i].trip) * 2654435761u >> 16) / 65536.0f, braking ? 1.0f : 0.0f, float(standing[i]) / kFedUp,
-				before[i].visible + (now[i].visible - before[i].visible) * float(t) };
+				before[i].visible + (now[i].visible - before[i].visible) * float(t) + level(all[i]) };
 			std::copy(values, values + 12, p);
 		}
 		return out;
 	}
 
+	// Where drivers got going after a long wait, since the last time this was asked.
+	PackedVector2Array relieved() {
+		PackedVector2Array out;
+		for (Vector2 p : freed) out.push_back(p);
+		freed.clear();
+		return out;
+	}
 	// Where the drivers are who have had enough: one in three of them, so that the map stays readable.
 	PackedVector2Array fed_up() const {
 		PackedVector2Array out;
@@ -268,7 +295,8 @@ public:
 		uint8_t *hit = out.ptrw();
 		for (int r = 0; r < road_count(); r++) {
 			const auto line = traffic::centreLine(scenario.network, r);
-			const float needed = float(scenario.network.roads[r].lanes * traffic::kLaneWidth + room);
+			if (scenario.network.roads[r].height == traffic::Height::kTunnel) continue;
+			const float needed = float(scenario.network.roads[r].halfWidth() + room);
 			for (size_t i = 1; i < line.size(); i++) {
 				const Vector2 a = screen(line[i - 1]), piece = screen(line[i]) - a;
 				for (int64_t p = 0; p < places.size(); p++) {
@@ -321,11 +349,57 @@ public:
 	PackedVector2Array road_line(int road) const {
 		PackedVector2Array out;
 		ERR_FAIL_INDEX_V(road, road_count(), out);
-		const traffic::Network &network = scenario.network;
-		const traffic::Link &there = network.links[road * 2], &back = network.links[road * 2 + 1];
-		const auto &a = network.lanes[there.firstLane + there.lanes - 1].path.points;
-		const auto &b = network.lanes[back.firstLane + back.lanes - 1].path.points;
-		for (size_t i = 0; i < a.size(); i++) out.push_back((screen(a[i]) + screen(b[b.size() - 1 - i])) / 2);
+		for (traffic::Vec2 p : scenario.network.middles[road].points) out.push_back(screen(p));
+		return out;
+	}
+	// 0: two-way, 1: only from the start of road_line() to its end, -1: only back. road_lanes() counts one direction.
+	int road_flow(int road) const {
+		ERR_FAIL_INDEX_V(road, road_count(), 0);
+		const traffic::Flow flow = scenario.network.roads[road].flow;
+		return flow == traffic::Flow::kTwoWay ? 0 : flow == traffic::Flow::kForward ? 1 : -1;
+	}
+	// From kerb to kerb, in metres.
+	double road_width(int road) const {
+		ERR_FAIL_INDEX_V(road, road_count(), 7);
+		return 2 * scenario.network.roads[road].halfWidth();
+	}
+	// 0: on the ground, 1: a bridge, -1: a tunnel.
+	int road_height(int road) const {
+		ERR_FAIL_INDEX_V(road, road_count(), 0);
+		return int(scenario.network.roads[road].height);
+	}
+	// Whether it is part of a roundabout.
+	bool road_ring(int road) const {
+		ERR_FAIL_INDEX_V(road, road_count(), false);
+		return scenario.network.roads[road].ring >= 0;
+	}
+	// For each road, how slow its traffic is: 0 at full speed or empty, 1 at a standstill.
+	PackedFloat32Array road_loads() const {
+		PackedFloat32Array out;
+		for (int r = 0; traffic && r < road_count(); r++) out.push_back(float(std::max(traffic->slowness(2 * r), traffic->slowness(2 * r + 1))));
+		return out;
+	}
+	TypedArray<Dictionary> roundabouts() const {
+		TypedArray<Dictionary> out;
+		int last = -1;
+		for (const traffic::Road &road : scenario.network.roads) {
+			if (road.ring < 0 || road.ring == last) continue;
+			last = road.ring;
+			Dictionary d;
+			d["centre"] = screen(scenario.network.nodes[road.ring].position);
+			d["radius"] = traffic::norm(scenario.network.nodes[road.a].position - scenario.network.nodes[road.ring].position);
+			out.push_back(d);
+		}
+		return out;
+	}
+	// Outlines of the water.
+	TypedArray<PackedVector2Array> waters() const {
+		TypedArray<PackedVector2Array> out;
+		for (const auto &outline : original.waters) {
+			PackedVector2Array points;
+			for (traffic::Vec2 p : outline) points.push_back(screen(p));
+			out.push_back(points);
+		}
 		return out;
 	}
 
@@ -346,12 +420,12 @@ public:
 			if (junction.approaches.size() < 2) continue;
 			PackedVector2Array corners;
 			for (int in : junction.approaches) {
-				const auto &kerb = network.lanes[network.links[in].firstLane].path.points;
-				const auto &opposite = network.lanes[network.links[in ^ 1].firstLane].path.points;
-				const Vector2 a = screen(kerb.back()), b = screen(opposite.front());
-				const Vector2 across = (a - b).normalized() * float(traffic::kLaneWidth / 2);
-				corners.push_back(a + across);
-				corners.push_back(b - across);
+				const auto &line = network.middles[in / 2].points;
+				const size_t last = line.size() - 1;
+				const Vector2 end = screen(in % 2 ? line[0] : line[last]), before = screen(in % 2 ? line[1] : line[last - 1]);
+				const Vector2 ahead = (end - before).normalized(), across = Vector2(-ahead.y, ahead.x) * float(network.roads[in / 2].halfWidth());
+				corners.push_back(end + across);
+				corners.push_back(end - across);
 			}
 			TypedArray<PackedVector2Array> paths;
 			for (int t : junction.turns) {
@@ -373,11 +447,12 @@ public:
 	}
 
 	// Changing the roads: plan a change, look at it, then commit() it. `reach` is how far a finger may miss, in metres.
-	Dictionary plan_road(const PackedVector2Array &stroke, int lanes, double reach) {
-		ERR_FAIL_COND_V(!editor || testing || stroke.size() < 2 || lanes < 1 || lanes > 2, Dictionary());
+	// flow and height: as in road_flow() and road_height(). A one-way road leads the way it was drawn.
+	Dictionary plan_road(const PackedVector2Array &stroke, int lanes, double reach, int flow, int height) {
+		ERR_FAIL_COND_V(!editor || testing || stroke.size() < 2 || !kind_exists(lanes, flow) || height < -1 || height > 1, Dictionary());
 		std::vector<traffic::Vec2> points;
 		for (const Vector2 &p : stroke) points.push_back({ p.x, p.y });
-		plan = editor->planRoad(points, lanes, reach);
+		plan = editor->planRoad(points, traffic::RoadKind{ lanes, flow_of(flow), traffic::Height(height) }, reach);
 		return planned();
 	}
 	Dictionary plan_demolition(int road) {
@@ -385,15 +460,23 @@ public:
 		plan = editor->planDemolition(road);
 		return planned();
 	}
-	Dictionary plan_lanes(int road, int lanes) {
-		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || lanes < 1 || lanes > 2, Dictionary());
-		plan = editor->planLanes(road, lanes);
+	Dictionary plan_lanes(int road, int lanes, int flow) {
+		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || !kind_exists(lanes, flow), Dictionary());
+		plan = editor->planLanes(road, lanes, flow_of(flow));
 		return planned();
 	}
-	Dictionary plan_lights(int node, bool lights) {
-		ERR_FAIL_COND_V(!editor || testing || node < 0 || node >= int(scenario.network.nodes.size()), Dictionary());
-		plan = editor->planControl(node, lights ? traffic::Control::kSignal : traffic::Control::kGiveWay);
+	// control: 0 give way, 1 lights, 2 roundabout. favoured: the direction of the roads that get a longer green, or zero.
+	Dictionary plan_junction(int node, int control, Vector2 favoured, bool no_left) {
+		ERR_FAIL_COND_V(!editor || testing || node < 0 || node >= int(scenario.network.nodes.size()) || control < 0 || control > 2, Dictionary());
+		plan = editor->planControl(node, traffic::Control(control), { favoured.x, favoured.y }, no_left);
 		return planned();
+	}
+	// The design as text, for another day.
+	String save() const { return editor ? String(editor->save().c_str()) : String(); }
+	bool restore(const String &text) {
+		if (!editor || testing || !editor->restore(text.utf8().get_data())) return false;
+		take_roads();
+		return true;
 	}
 	bool commit() {
 		if (!editor || testing || !editor->commit(plan)) return false;
@@ -494,11 +577,41 @@ public:
 	}
 	Vector2 junction_place(int node) const {
 		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), Vector2());
-		return screen(scenario.network.nodes[node].position);
+		return screen(editor->junction(node).position);
 	}
-	bool has_lights(int node) const {
-		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), false);
-		return scenario.network.nodes[node].control == traffic::Control::kSignal;
+	// 0: give way, 1: lights, 2: roundabout, also for a junction on its ring.
+	int junction_control(int node) const {
+		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), 0);
+		return int(editor->junction(node).control);
+	}
+	Vector2 junction_favoured(int node) const {
+		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), Vector2());
+		return screen(editor->junction(node).favoured);
+	}
+	bool junction_no_left(int node) const {
+		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), false);
+		return editor->junction(node).noLeft;
+	}
+	// The directions in which roads lead through a junction, each only once.
+	PackedVector2Array junction_ways(int node) const {
+		PackedVector2Array out;
+		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), out);
+		for (int link : scenario.network.junctions[node].approaches) {
+			const auto &points = scenario.network.middles[link / 2].points;
+			const size_t last = points.size() - 1;
+			const Vector2 way = (link % 2 ? screen(points[1]) - screen(points[0]) : screen(points[last]) - screen(points[last - 1])).normalized();
+			bool known = false;
+			for (const Vector2 &w : out) known = known || std::abs(w.dot(way)) > 0.8;
+			if (!known) out.push_back(way);
+		}
+		return out;
+	}
+	bool has_lights(int node) const { return junction_control(node) == 1; }
+	// The names of the player's tools on this map. Empty: all.
+	PackedStringArray tools() const {
+		PackedStringArray out;
+		for (const std::string &t : original.tools) out.push_back(t.c_str());
+		return out;
 	}
 
 	double time() const { return traffic ? traffic->time() : 0; }
@@ -531,6 +644,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("load", "text"), &TrafficCore::load);
 		ClassDB::bind_method(D_METHOD("run", "steps"), &TrafficCore::run);
 		ClassDB::bind_method(D_METHOD("vehicles", "t"), &TrafficCore::vehicles);
+		ClassDB::bind_method(D_METHOD("relieved"), &TrafficCore::relieved);
 		ClassDB::bind_method(D_METHOD("fed_up"), &TrafficCore::fed_up);
 		ClassDB::bind_method(D_METHOD("on_roads", "places", "room"), &TrafficCore::on_roads);
 		ClassDB::bind_method(D_METHOD("bars"), &TrafficCore::bars);
@@ -540,11 +654,25 @@ protected:
 		ClassDB::bind_method(D_METHOD("road_lanes", "road"), &TrafficCore::road_lanes);
 		ClassDB::bind_method(D_METHOD("road_line", "road"), &TrafficCore::road_line);
 		ClassDB::bind_method(D_METHOD("road_open", "road", "end"), &TrafficCore::road_open);
+		ClassDB::bind_method(D_METHOD("road_flow", "road"), &TrafficCore::road_flow);
+		ClassDB::bind_method(D_METHOD("road_width", "road"), &TrafficCore::road_width);
+		ClassDB::bind_method(D_METHOD("road_height", "road"), &TrafficCore::road_height);
+		ClassDB::bind_method(D_METHOD("road_ring", "road"), &TrafficCore::road_ring);
+		ClassDB::bind_method(D_METHOD("roundabouts"), &TrafficCore::roundabouts);
+		ClassDB::bind_method(D_METHOD("waters"), &TrafficCore::waters);
+		ClassDB::bind_method(D_METHOD("junction_control", "node"), &TrafficCore::junction_control);
+		ClassDB::bind_method(D_METHOD("junction_favoured", "node"), &TrafficCore::junction_favoured);
+		ClassDB::bind_method(D_METHOD("junction_no_left", "node"), &TrafficCore::junction_no_left);
+		ClassDB::bind_method(D_METHOD("road_loads"), &TrafficCore::road_loads);
+		ClassDB::bind_method(D_METHOD("junction_ways", "node"), &TrafficCore::junction_ways);
+		ClassDB::bind_method(D_METHOD("tools"), &TrafficCore::tools);
 		ClassDB::bind_method(D_METHOD("junctions"), &TrafficCore::junctions);
-		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach"), &TrafficCore::plan_road);
+		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach", "flow", "height"), &TrafficCore::plan_road, DEFVAL(0), DEFVAL(0));
 		ClassDB::bind_method(D_METHOD("plan_demolition", "road"), &TrafficCore::plan_demolition);
-		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes"), &TrafficCore::plan_lanes);
-		ClassDB::bind_method(D_METHOD("plan_lights", "node", "lights"), &TrafficCore::plan_lights);
+		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes", "flow"), &TrafficCore::plan_lanes, DEFVAL(0));
+		ClassDB::bind_method(D_METHOD("plan_junction", "node", "control", "favoured", "no_left"), &TrafficCore::plan_junction);
+		ClassDB::bind_method(D_METHOD("save"), &TrafficCore::save);
+		ClassDB::bind_method(D_METHOD("restore", "text"), &TrafficCore::restore);
 		ClassDB::bind_method(D_METHOD("commit"), &TrafficCore::commit);
 		ClassDB::bind_method(D_METHOD("undo"), &TrafficCore::undo);
 		ClassDB::bind_method(D_METHOD("redo"), &TrafficCore::redo);

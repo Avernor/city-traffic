@@ -2,6 +2,9 @@ extends SceneTree
 # Headless tests of the app: godot --headless --path app --script res://test.gd
 
 const Main := preload("res://main.gd")
+const Level := preload("res://level.gd")
+const Levels := preload("res://levels.gd")
+const Progress := preload("res://progress.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const LIGHTS: Array[Color] = [Color(0.30, 0.86, 0.52), Color(1.0, 0.76, 0.25), Color(0.95, 0.30, 0.30)]
 
@@ -14,9 +17,12 @@ func check(name: String, ok: bool) -> void:
 
 
 func _initialize() -> void:
+	Progress.path = "user://test_progress.cfg"
+	DirAccess.remove_absolute(Progress.path)
 	same_result()
-	for key in Main.MAPS:
+	for key: String in ["junction", "town", "city", "river"]:
 		smooth(key)
+	levels()
 	lights()
 	mistakes()
 	numbers()
@@ -40,11 +46,31 @@ func opened(key: String) -> TrafficCore:
 
 func same_result() -> void:
 	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PhoneTest.EXPECTED))
-	check("a result is expected for every map", expected.results.keys() == Main.MAPS.keys())
 	for key: String in expected.results:
 		var core := opened(key)
 		core.run(int(expected.steps))
 		check("%s: same result as the command-line core" % key, core.checksum() == expected.results[key])
+
+
+func levels() -> void:
+	var files := Array(DirAccess.get_files_at("res://scenarios")).filter(func(f: String) -> bool: return f.ends_with(".txt")).map(func(f: String) -> String: return f.get_basename())
+	var seen := {}
+	for level in Levels.ALL:
+		var core := TrafficCore.new()
+		check("level %s opens" % level.key, files.has(level.key) and core.load(scenario(level.key)) == "" and core.budgets().size() == 3 and core.target() > 0.0)
+		check("and can be told apart", level.title != "" and level.story != "" and not seen.has(level.key) and not seen.has(level.title))
+		seen[level.key] = true
+		seen[level.title] = true
+	check("a new player can choose between a few levels", Progress.next() == Levels.ALL[0].key and Progress.is_open(Levels.ALL[2].key) and not Progress.is_open(Levels.ALL[3].key))
+	Progress.won(Levels.ALL[1].key, 2, 5e5)
+	Progress.won(Levels.ALL[1].key, 1, 9e5)
+	check("the best result counts", Progress.stars(Levels.ALL[1].key) == 2 and Progress.best(Levels.ALL[1].key) == 5e5 and Progress.total() == 2)
+	check("a win opens another level", Progress.is_open(Levels.ALL[3].key) and Progress.next() == Levels.ALL[0].key)
+	Progress.keep_roads("river", "some\nroads")
+	Progress.file = null # as after a new start of the app
+	check("progress is kept", Progress.stars(Levels.ALL[1].key) == 2 and Progress.roads("river") == "some\nroads")
+	Progress.file = ConfigFile.new()
+	Progress.file.save(Progress.path)
 
 
 # Follows every car from step to step, as drawn.
@@ -197,7 +223,14 @@ func touch() -> void:
 	check("after the last speed comes the first", app.speed == 1)
 	tap(app.menu_button)
 	await process_frame
-	tap(app.menu.find_children("*", "Button", true, false)[3])
+	tap(app.menu.find_children("*", "Button", true, false)[0])
+	for i in 3:
+		await process_frame
+	check("the menu leads to the list of levels", app.list.visible and app.list.cards.size() == Levels.ALL.size() + Levels.FREE.size() and app.paused)
+	var card: Button = app.list.cards[Levels.ALL[0].key]
+	check("which shows the open and the closed ones", not card.disabled and app.list.cards[Levels.ALL[-1].key].disabled)
+	app.list.cards.city.pressed.emit()
+	await create_timer(1.6).timeout
 	check("another map opens", map.core.road_count() > 100 and not app.menu.visible)
 
 	app.start_test()
@@ -304,7 +337,7 @@ func editing() -> void:
 
 	tap(tools.buttons.lanes)
 	stroke(map, Vector2(0, 120), Vector2(0, 120))
-	check("lanes", tools.yes.text == "Make it 2 lanes")
+	check("lanes", tools.yes.text == "Make it 2 lanes" and tools.options.get_child_count() == 3)
 	await process_frame
 	tap(tools.yes)
 	tap(tools.buttons.lights)
@@ -345,8 +378,12 @@ func editing() -> void:
 	check("also in the middle of a stroke", not tools.plan and tools.tool == "")
 	stroke(map, Vector2.ZERO, Vector2(50, 20))
 	check("then one finger moves the map again", map.world.position != place)
+	var left := core.road_count()
+	app.open("river")
 	app.open("town")
-	check("opening a map starts over", core.cost() == 0.0 and core.road_count() == roads and tools.undo_button.disabled)
+	check("the roads are still there another time", core.cost() == map.core.cost() and core.road_count() == left and not tools.undo_button.disabled)
+	app.start_afresh()
+	check("or the map starts over", core.cost() == 0.0 and core.road_count() == roads and tools.undo_button.disabled)
 
 	# The largest map. The budgets of 50 and 100 ms are for the phone, so this leaves some room.
 	app.open("city")
@@ -439,7 +476,8 @@ func play() -> void:
 	tap(app.test_button)
 	check("the test starts on empty roads, without tools", core.time() < 1.0 and app.test_steps == 0 and not tools.visible)
 	check("and the roads cannot change", core.plan_demolition(0).is_empty())
-	app._process(0.0167)
+	for i in 15:
+		app._process(0.0167)
 	check("it runs fast", core.time() > 3.0 and app.status.text.contains("minute 0 of 25"))
 	await process_frame
 	tap(app.test_button)
@@ -489,12 +527,12 @@ func play() -> void:
 	await process_frame
 	print("     the test took %d frames to watch, congestion %.1f" % [frames, app.last_result])
 	check("the win", level.title.text == "You solved it!" and frames < 610)
-	check("a win on Hard has no harder budget", answers.call().size() == 1)
+	check("a win leads to the next level", answers.call().size() == 2)
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
 	check("the roads stay after the test", core.road_count() == 10 and not level.visible)
 
-	app.open("junction")
+	app.start_afresh()
 	await process_frame
 	tap(answers.call()[0])
 	await process_frame
@@ -503,7 +541,7 @@ func play() -> void:
 	core.commit()
 	core.plan_road([Vector2(200, 0), Vector2(0, 200)], 1, 5)
 	core.commit()
-	core.plan_lights(core.junction_at(Vector2.ZERO, 5), false)
+	core.plan_junction(core.junction_at(Vector2.ZERO, 5), 0, Vector2.ZERO, false)
 	core.commit()
 	tap(app.test_button)
 	await process_frame
@@ -511,8 +549,9 @@ func play() -> void:
 	await process_frame
 	# Printed by rushHourTest for the same roads. An intended change in how traffic behaves changes it.
 	check("with the verdict of the core's own test", absf(app.last_result - 28.356202218345462) < 1e-9)
-	check("a win on Easy offers Normal", answers.call().size() == 2)
-	tap(answers.call()[1])
+	var stars := level.lines.get_child(0) as Level.Stars
+	check("with a star for each budget it stays within", stars and stars.earned == 3 and core.cost() <= app.budgets[2] and Progress.stars("junction") == 3)
+	app.choose_budget(1)
 	await process_frame
 	check("with the same roads", not level.visible and app.difficulty == 1 and core.road_count() == 10 and app.status.text.contains("of $800k (Normal)"))
 	for at: Vector2 in [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0)]:

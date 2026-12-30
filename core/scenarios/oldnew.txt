@@ -1,0 +1,51 @@
+traffic-scenario 1
+# Bridge for sale. Two bridges, but the big one is a one-way street in the wrong direction every morning.
+seed 7
+target 42
+delay-limit 100
+tools lanes one-way lights signs roundabout demolish
+budget 900000 550000 350000
+
+node a -150 -130
+node b 150 -130
+node c -150 130
+node d 150 130
+node nw -440 -130
+node ne 440 -130
+node sw -440 130
+node se 440 130
+node top -150 -360
+node low 150 360
+
+road a b lanes 3 speed 50 one-way bridge
+road c d lanes 1 speed 50 bridge
+road nw a lanes 1 speed 50
+road b ne lanes 1 speed 50
+road sw c lanes 1 speed 50
+road d se lanes 1 speed 50
+road a c lanes 1 speed 50
+road b d lanes 1 speed 50
+road top a lanes 1 speed 50
+road low d lanes 1 speed 50
+
+demand nw ne 192
+demand ne nw 528
+demand sw se 192
+demand se sw 416
+demand nw se 64
+demand se nw 144
+demand sw ne 64
+demand ne sw 144
+demand top low 96
+demand low top 144
+
+block -346 -69 -288 17
+block -388 -304 -318 -253
+block 159 -228 210 -152
+block 331 -27 392 63
+block 191 181 260 249
+block 269 190 324 268
+block -243 203 -187 302
+block 213 -325 305 -240
+block 217 9 306 109
+water -60 -500 60 -500 60 500 -60 500

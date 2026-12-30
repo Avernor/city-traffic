@@ -56,6 +56,10 @@ class Traffic {
   // Vehicles have blocked each other in a closed ring for at least a minute.
   bool gridlocked() const { return ringSince_ >= 0 && time() - ringSince_ >= 60; }
 
+  // How slow the cars on a link are, averaged over about a minute: 0 at full speed or empty, 1 at a
+  // standstill.
+  double slowness(int link) const;
+
   Light light(int turn) const;  // Green at a give-way junction.
   const std::vector<Vehicle>& vehicles() const { return vehicles_; }
   const std::vector<Trip>& trips() const { return trips_; }
@@ -86,7 +90,7 @@ class Traffic {
   void enterVehicles();
   void changeLanes();
   bool leadsOn(int lane, const std::vector<int>& route) const;
-  void changeLane(int id);
+  bool changeLane(int id, int other);
   void clearVehicles();
   void clearJunction(int node);
   void withdrawClearances(int link);
@@ -112,6 +116,8 @@ class Traffic {
   bool hasSpace(int lane, int more) const;
   bool hasSpace(int lane) const;
   int waitingBeside(int lane) const;
+  bool ringFull(int node, int toLane) const;
+  int towards(int lane, int nextLink) const;
   double roomToLeave(const Vehicle& vehicle, int lane, double x) const;
   double toLine(const Vehicle& vehicle) const { return network_.lanes[vehicle.lane].path.length - vehicle.x; }
   int destinationOf(const Vehicle& vehicle) const { return demandDestination_[trips_[vehicle.trip].demand]; }

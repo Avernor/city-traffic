@@ -2,6 +2,7 @@
 // Exit code 77 means the check could not run here. In CI that is a failure.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,7 +14,7 @@ const CLANG_VERSION = 18; // Other versions format and warn differently.
 const STEP_LIMIT_MS = 0.4 / 2;
 
 const STANDARD_HEADERS = new Set(
-  "algorithm chrono cmath cstdint cstdio cstdlib cstring deque fstream functional limits map numeric optional queue set sstream string string_view tuple utility vector".split(" "),
+  "algorithm chrono cmath cstdint cstdio cstdlib cstring deque fstream functional limits locale map numeric optional queue set sstream string string_view tuple utility vector".split(" "),
 );
 // Results of these differ between systems, or between runs.
 const NOT_REPEATABLE =
@@ -107,6 +108,19 @@ const checks = {
     run(program("traffic_tests"), ["unit"]);
   },
   integration: () => run(program("traffic_tests"), ["integration", "scenarios"]),
+  // Every level with stored designs can still be won with them, and is lost without them.
+  async levels() {
+    const keys = new Set(readdirSync(join(core, "scenarios", "solutions")).map((f) => f.replace(/-\d+\.txt$/, "")));
+    const search = program("traffic_search");
+    const waiting = [...keys].map((key) => join(core, "scenarios", key + ".txt"));
+    let bad = 0;
+    const work = async () => {
+      while (waiting.length) bad += await new Promise((done) => spawn(search, ["check", waiting.pop()], { stdio: "inherit" }).on("close", (code) => done(code === 0 ? 0 : 1)));
+    };
+    await Promise.all(Array.from({ length: availableParallelism() }, work));
+    console.log(`${keys.size} levels, ${bad} with a problem`);
+    process.exit(bad ? 1 : 0);
+  },
   performance: () => run(program("traffic_bench"), ["speed", String(STEP_LIMIT_MS)]),
 };
 

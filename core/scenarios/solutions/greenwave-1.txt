@@ -1,0 +1,3 @@
+# $10k, 39%
+junction -120 0 give-way
+junction 120 0 lights longer -1 0

@@ -1,0 +1,38 @@
+traffic-scenario 1
+# The narrow bit. A wide road squeezes through a gap between old houses, right where the station street joins.
+seed 7
+target 40
+delay-limit 100
+tools build demolish lanes lights
+budget 450000 270000 160000
+
+node west -420 0
+node east 420 0
+node a -170 0
+node m 0 0 signal
+node b 170 0
+node station 0 -300
+
+road west a lanes 2 speed 50
+road a m lanes 1 speed 50
+road m b lanes 1 speed 50
+road b east lanes 2 speed 50
+road station m lanes 1 speed 50
+
+demand west east 560
+demand east west 560
+demand station west 110
+demand west station 110
+demand station east 110
+demand east station 110
+
+block -152 -52 -18 -6
+block -152 6 -18 52
+block -326 -205 -268 -119
+block 70 -150 127 -69
+block -176 -246 -85 -172
+block -368 -264 -298 -213
+block 42 -263 135 -200
+block 179 -106 230 -30
+block 254 -195 310 -134
+block 330 -113 382 -44

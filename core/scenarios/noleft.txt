@@ -1,0 +1,46 @@
+traffic-scenario 1
+# Everyone turns left. One driver waits to turn left, and twenty wait behind.
+seed 7
+target 42
+delay-limit 100
+tools demolish lanes lights one-way signs roundabout build
+budget 200000 120000 50000
+
+node west -400 0
+node east 400 0
+node north 0 -330
+node south 0 330
+node c 0 0 signal
+node ne 170 -170
+node t1 170 0
+node t2 0 -170
+
+road west c lanes 1 speed 50
+road c t1 lanes 1 speed 50
+road t1 east lanes 1 speed 50
+road north t2 lanes 1 speed 50
+road t2 c lanes 1 speed 50
+road c south lanes 1 speed 50
+road t2 ne lanes 1 speed 40
+road ne t1 lanes 1 speed 40
+
+demand west north 218
+demand north west 69
+demand east south 218
+demand south east 69
+demand west east 264
+demand east west 264
+demand north south 195
+demand south north 195
+
+block -330 -52 -70 -6
+block -330 6 -70 52
+block -52 20 -6 310
+block 6 20 52 310
+block 90 183 147 264
+block -156 -204 -65 -130
+block -348 -274 -278 -223
+block -361 90 -270 174
+block 62 -271 155 -208
+block 199 -198 250 -122
+block 163 102 262 162

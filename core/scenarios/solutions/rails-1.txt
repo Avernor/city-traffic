@@ -1,0 +1,4 @@
+# $270k, 21%
+lanes 320 25 two-way 2
+junction 320 200 give-way
+lanes 460 200 two-way 2
