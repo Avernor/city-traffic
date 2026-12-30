@@ -133,6 +133,8 @@ class Stars:
 		mouse_filter = MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
 		var before := age
 		age += delta
 		for i in earned:

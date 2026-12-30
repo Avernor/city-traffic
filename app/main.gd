@@ -54,6 +54,7 @@ var music_button := UI.button("", switch_sound.bind("music"))
 var tools: Tools
 var test: PhoneTest
 var paused := false
+var was_paused := false # before the list of levels opened
 var speed := 1
 var next_horn := 5.0 # seconds
 var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
@@ -177,12 +178,14 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 func show_list() -> void:
 	menu.hide()
 	list.open(key if Levels.find(key) and Progress.stars(key) == 0 else Progress.next())
+	was_paused = paused
 	set_paused(true)
+	show_status() # and so the sound of the traffic
 
 
 func close_list() -> void:
 	list.hide()
-	set_paused(false)
+	set_paused(was_paused)
 
 
 func toggle_jams() -> void:
@@ -224,12 +227,14 @@ func open(which: String) -> void:
 	var restored := before != "" and map.core.restore(before)
 	if restored:
 		map.show_roads()
+		map.changed_at = -INF # not a change to be glad about
 		tools.show_history()
 	set_process(true)
 	start_traffic()
+	map.locked = not budgets.is_empty()
 	if budgets:
 		show_controls(false)
-		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored)
+		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
 		var right := panel.position.x + level.position.x + level.size.x
 		map.look_beside(Rect2(right, 0, map.size.x - right, map.size.y))
 
@@ -243,6 +248,7 @@ func start_traffic() -> void:
 		@warning_ignore("integer_division")
 		map.core.run((JAM_START if budgets else HEAD_START) / 30)
 	clock = 0.0
+	map.core.relieved() # that was before the player looked
 	map.show_step()
 	set_paused(false)
 	show_controls(true)
@@ -259,6 +265,7 @@ func show_controls(on: bool) -> void:
 # ---------------------------------------------------------------- The level
 
 func choose_budget(which: int) -> void:
+	map.locked = false
 	difficulty = which
 	tools.budget = budgets[which]
 	var close_by := minf(LEVEL_OPENING, map.whole_map() * 2.2)
@@ -528,11 +535,15 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if test:
 			end_test()
+		elif list.visible:
+			close_list()
 		elif menu.visible:
 			toggle_menu()
 		elif test_steps >= 0 or level.visible and level.optional:
 			back_to_work()
 		elif tools.tool:
 			tools.choose("")
-		else:
+		elif panel.visible:
+			show_list()
+		else: # the title
 			get_tree().quit()

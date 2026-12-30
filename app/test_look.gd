@@ -27,6 +27,7 @@ func _initialize() -> void:
 	await kinds_of_road()
 	await title()
 	await coach()
+	await levels()
 	print("failures: %d" % failures)
 	quit(mini(failures, 1))
 
@@ -140,5 +141,33 @@ func coach() -> void:
 	app.press_test()
 	guide._process(0.1)
 	check("and leaves with the result", left[0] and not app.map.shields.has(guide.bubble))
+	app.queue_free()
+	await process_frame
+
+
+func levels() -> void:
+	var app: Main = await new_app()
+	var place := app.map.world.position
+	var event := InputEventScreenTouch.new()
+	event.position = Vector2(900, 300)
+	event.pressed = true
+	root.push_input(event, true)
+	var move := InputEventScreenDrag.new()
+	move.position = Vector2(930, 300)
+	root.push_input(move, true)
+	check("the map keeps its place beside the first card", app.map.world.position == place)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	await process_frame
+	var stop := app.list.road.get_child(0)
+	check("back leads to the list, which is drawn in full", app.list.visible and stop.way.size == stop.size and stop.size.x > 100)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	check("and back again to the level", not app.list.visible and not app.paused)
+	app.choose_budget(1)
+	app.map.changed_at = app.map.wind
+	app.press_test()
+	app.press_test()
+	app.back_to_work()
+	check("nobody is glad about a lost test", app.map.relief.is_empty())
 	app.queue_free()
 	await process_frame
