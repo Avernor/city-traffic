@@ -5,6 +5,9 @@ const UI := preload("res://ui.gd")
 const MapView := preload("res://map_view.gd")
 const Tools := preload("res://tools.gd")
 const Level := preload("res://level.gd")
+const Dial := preload("res://dial.gd")
+const Effects := preload("res://effects.gd")
+const Feel := preload("res://feel.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -14,29 +17,33 @@ const HEAD_START := 1500 # steps: five minutes, so that a map does not open empt
 const JAM_START := 3000 # ten minutes for a level, so that its jam is there
 const LEVEL_OPENING := 3.0 # zoom that shows the junction, its houses and the queues
 const TEST_PACE := 20 # steps in a sixtieth of a second: the rush-hour test takes 6 to 10 s to watch
+const DAWN := Color(1.0, 0.80, 0.70) # the light in which the rush hour begins
 const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether it can end
 
 var map := MapView.new()
 var panel := Control.new() # everything over the map, clear of the camera hole
 var info := UI.panel()
-var gauge := UI.label("", 34) # congestion, in a level
-var status := UI.label("", 24)
+var gauge := Dial.new() # congestion, in a level
+var purse := ProgressBar.new() # money left
+var status := UI.label("", 22)
 var level := Level.new()
 var budgets := PackedFloat64Array() # empty in free play
 var difficulty := 1
-var test_button := UI.button("Rush-hour test", press_test)
+var test_button := UI.button("Rush-hour test", press_test, "test", UI.YELLOW)
 var test_steps := -1 # of the rush-hour test that is being shown, or -1
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
 var menu := UI.panel()
-var menu_button := UI.button("Menu", toggle_menu)
-var pause_button := UI.button("Pause", toggle_pause)
-var speed_button := UI.button("1×", next_speed)
+var menu_button := UI.tile("Menu", toggle_menu, "menu")
+var pause_button := UI.tile("Pause", toggle_pause, "pause")
+var speed_button := UI.tile("1×", next_speed, "fast")
+var sound_button := UI.button("", switch_sound)
 var tools: Tools
 var test: PhoneTest
 var paused := false
 var speed := 1
+var next_horn := 5.0 # seconds
 var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
 
 
@@ -49,30 +56,53 @@ func _ready() -> void:
 	info.mouse_filter = MOUSE_FILTER_IGNORE
 	var texts := VBoxContainer.new()
 	texts.mouse_filter = MOUSE_FILTER_IGNORE
-	texts.add_child(gauge)
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	purse.show_percentage = false
+	purse.custom_minimum_size = Vector2(230, 16)
+	purse.mouse_filter = MOUSE_FILTER_IGNORE
+	for part: String in ["background", "fill"]:
+		var style := StyleBoxFlat.new()
+		style.set_corner_radius_all(8)
+		style.bg_color = Color("e6dfcd") if part == "background" else UI.GOOD
+		purse.add_theme_stylebox_override(part, style)
 	texts.add_child(status)
-	info.add_child(texts)
+	texts.add_child(purse)
+	var row := HBoxContainer.new()
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 14)
+	row.add_child(gauge)
+	row.add_child(texts)
+	info.add_child(row)
+	add_child(Feel.new())
 	info.position = Vector2(12, 12)
 	panel.add_child(info)
 	tools = Tools.new(map)
 	panel.add_child(tools)
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
+	tools.avoid = info
 	for button: Button in [tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
-	test_button.modulate = Color(0.65, 0.95, 1.0)
+	for group: HBoxContainer in [top, bar]:
+		group.add_theme_constant_override("separation", 8)
 	bar.alignment = BoxContainer.ALIGNMENT_END
 	bar.add_child(test_button)
 	bar.add_child(pause_button)
 	bar.add_child(speed_button)
 	corner(bar, PRESET_BOTTOM_RIGHT)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	var column := GridContainer.new()
+	column.columns = 2
+	column.add_theme_constant_override("h_separation", 12)
+	column.add_theme_constant_override("v_separation", 12)
 	for key in MAPS:
-		column.add_child(UI.button(MAPS[key], open.bind(key)))
+		column.add_child(UI.button(MAPS[key], open.bind(key), "", UI.YELLOW if key == "junction" else UI.PAPER))
+	show_sound()
+	column.add_child(sound_button)
 	column.add_child(UI.button("Test this phone (about 1 minute)", start_test))
 	column.add_child(UI.button("Close", toggle_menu))
+	for button: Control in column.get_children():
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
 	menu.add_child(column)
 	menu.hide()
 	level.hide()
@@ -84,7 +114,7 @@ func _ready() -> void:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [top, bar, menu, level, tools.bar, tools.answer]
+	map.shields = [top, bar, menu, level, tools.bar, tools.hint, tools.answer]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -104,6 +134,8 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 func open(key: String) -> void:
 	menu.hide()
 	level.hide()
+	map.world.modulate = Color.WHITE
+	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
 	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
@@ -119,6 +151,7 @@ func open(key: String) -> void:
 	start_traffic()
 	if budgets:
 		show_controls(false)
+		map.look(true)
 		level.introduce(map.core.target(), budgets)
 
 
@@ -127,7 +160,9 @@ func start_traffic() -> void:
 	pause_button.show()
 	speed_button.show()
 	test_button.text = "Rush-hour test"
-	map.core.run(JAM_START if budgets else HEAD_START)
+	for i in 30: # in parts, because that is how the drawing learns who has been waiting for long
+		@warning_ignore("integer_division")
+		map.core.run((JAM_START if budgets else HEAD_START) / 30)
 	clock = 0.0
 	map.show_step()
 	set_paused(false)
@@ -147,12 +182,16 @@ func show_controls(on: bool) -> void:
 func choose_budget(which: int) -> void:
 	difficulty = which
 	tools.budget = budgets[which]
+	if map.world.scale.x < LEVEL_OPENING: # down from the view over the whole town
+		map.fly(LEVEL_OPENING, map.main_junction(), 1.4)
 	back_to_work()
 
 
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
+	map.world.modulate = Color.WHITE
+	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
 		map.core.end_test()
@@ -180,16 +219,22 @@ func press_test() -> void:
 	pause_button.hide()
 	speed_button.hide()
 	test_button.text = "Skip"
+	gauge.start_history()
 
 
 func run_test() -> void:
 	map.core.run(TEST_PACE)
 	test_steps += TEST_PACE
+	map.world.modulate = DAWN.lerp(Color.WHITE, minf(map.core.time() / 900.0, 1.0))
+	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
+		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
 		show_controls(false)
 		level.report(result, map.core.target(), map.core.cost(), budgets[difficulty], difficulty, last_result)
 		last_result = result.congestion
+		if result.won:
+			Effects.confetti(self)
 
 
 # The roads are different now.
@@ -218,12 +263,19 @@ func _process(delta: float) -> void:
 	if stepped:
 		map.show_step()
 		show_status()
+		next_horn -= STEP
+		if next_horn < 0.0: # the more drivers have had enough, the more often
+			var angry := map.core.fed_up().size()
+			next_horn = randf_range(3.0, 9.0) * (1.0 if angry > 12 else 2.0)
+			if angry > 3:
+				Feel.play("horn", -14.0, randf_range(0.85, 1.2))
 	map.show_cars(clock)
 
 
 func show_status() -> void:
 	var core := map.core
 	gauge.visible = not budgets.is_empty()
+	purse.visible = gauge.visible and test_steps < 0
 	if budgets:
 		show_level_status()
 		return
@@ -248,18 +300,18 @@ func cut_off_routes() -> String:
 
 func show_level_status() -> void:
 	var core := map.core
-	var now := roundi(core.congestion_now())
-	gauge.text = "Congestion %d%%   Goal %d%%" % [now, core.target()]
-	gauge.modulate = Level.GOOD if now <= core.target() else Level.BAD
+	gauge.goal = core.target()
+	gauge.value = core.congestion_now()
 	if test_steps >= 0:
 		var minute := int(core.time() / 60.0)
-		status.text = "Rush-hour test: minute %d of 25" % minute if minute < 25 else "Waiting for the last cars to arrive"
+		status.text = "Rush-hour test\nminute %d of 25" % minute if minute < 25 else "Waiting for the\nlast cars to arrive"
 		return
 	var left: float = budgets[difficulty] - core.cost()
 	status.text = "%s left of %s (%s)" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
 			else "%s over the budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
+	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if core.waiting():
-		status.text += "\n%d cars waiting outside the map" % core.waiting()
+		status.text += "\n%d %s waiting outside the map" % [core.waiting(), "car is" if core.waiting() == 1 else "cars are"]
 	if core.routes_cut_off():
 		status.text += "\n" + cut_off_routes()
 	if core.gridlocked():
@@ -269,6 +321,7 @@ func show_level_status() -> void:
 func set_paused(on: bool) -> void:
 	paused = on
 	pause_button.text = "Play" if on else "Pause"
+	pause_button.icon = load("res://icons/%s.svg" % ("play" if on else "pause"))
 	OS.low_processor_usage_mode = on # draws only when something changes
 
 
@@ -283,6 +336,16 @@ func next_speed() -> void:
 
 func toggle_menu() -> void:
 	menu.visible = not menu.visible
+	UI.pop(menu)
+
+
+func switch_sound() -> void:
+	Feel.switch()
+	show_sound()
+
+
+func show_sound() -> void:
+	sound_button.text = "Sound and vibration: %s" % ("on" if Feel.on else "off")
 
 
 func start_test() -> void:

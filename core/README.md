@@ -52,7 +52,7 @@ Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory
 ## Changing roads
 `Editor` plans a change, says what it costs or why it is impossible, and makes it on `commit`. `Traffic::changeRoads` takes the new roads over while cars are driving.
 
-- A new road is straight, 50 km/h, and becomes a junction with every road it crosses. Its ends, and its crossings, go to a junction that is less than 30 m away.
+- A new road follows the finger as one smooth curve, or is straight if the finger nearly was. It allows 50 km/h, less in a tight bend, and becomes a junction with every road it crosses. Its ends, and its crossings, go to a junction that is less than 30 m away.
 - Roads that lead off the map cannot be demolished, so every place with demand keeps exactly one road.
 - The cost compares the finished design with the original roads, whatever happened in between. A widened original road costs less than a new one. The prices are in `editing.hpp`.
 - A new or wider road stays a metre clear of buildings. Roads that were there already may be closer.

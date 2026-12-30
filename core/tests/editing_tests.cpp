@@ -160,6 +160,61 @@ void crossingsBecomeJunctions() {
   CHECK(gapBetween(other.snap({-498, 3}, 20), {-470, 0}) < 0.001);
 }
 
+// A quarter of a circle around the origin, as a finger draws it.
+std::vector<Vec2> arc(Vec2 from, Vec2 to, double wobble) {
+  std::vector<Vec2> stroke;
+  for (int i = 0; i <= 16; i++) {
+    const double u = i / 16.0;
+    const Vec2 p = from * (1 - u) + to * u;
+    stroke.push_back(unit(p) * (norm(from) + (i % 2 ? wobble : -wobble)));
+  }
+  return stroke;
+}
+
+void curves() {
+  // Round the corner between two streets.
+  Editor editor(parse(kTown));
+  Editor::Plan plan = editor.planRoad(arc({-150, 0}, {0, -150}, 2), 1, 10);
+  make(editor, plan);
+  CHECK(plan.joins.size() == 2 && plan.joins[0].y == 0 && plan.joins[1].x == 0);
+  CHECK(plan.line.size() > 10 && plan.speed == kNewRoadSpeed);
+  double furthest = 0;
+  for (size_t i = 2; i < plan.line.size(); i++) {
+    const Vec2 a = unit(plan.line[i - 1] - plan.line[i - 2]), b = unit(plan.line[i] - plan.line[i - 1]);
+    furthest = std::max(furthest, std::abs(cross(a, b)));
+  }
+  check(furthest < 0.2, "the wobble of the finger is in the road");
+  CHECK(editor.cost() == std::floor(measure(plan.line) + 0.5) * 1000);
+  // A finger that is nearly straight means straight.
+  plan = editor.planRoad({{300, -200}, {350, -196}, {400, -203}, {500, -200}}, 1, 5);
+  CHECK(plan.line.size() == 2);
+  // Across a street: a junction there, a curve on both sides.
+  Editor other(parse(kTown));
+  plan = other.planRoad(arc({-200, -300}, {200, -300}, 0), 1, 5);
+  make(other, plan);
+  CHECK(plan.joins.size() == 3 && std::abs(plan.joins[1].x) < 1e-9);
+  // A new road through a curve splits it, and gone again leaves it nearly as it was.
+  const double before = other.cost();
+  make(other, other.planRoad({-100, -420}, {-100, -250}, 1, 1));
+  CHECK(other.network().roads.size() == 12 + 1 + 2 + 3);
+  make(other, other.planDemolition(roadAt(other.network(), {-100, -400})));
+  make(other, other.planDemolition(roadAt(other.network(), {-100, -280})));
+  CHECK(std::abs(other.cost() - before) <= 2000);
+  // Tighter bends are slower, and too tight ones are refused.
+  const Vec2 off = {-400, -300};
+  auto bend = [&](double radius) {
+    std::vector<Vec2> stroke = arc({-radius, 0}, {0, -radius}, 0);
+    for (Vec2& p : stroke) p = p + off;
+    return other.planRoad(stroke, 1, 1);
+  };
+  CHECK(bend(150).speed == kNewRoadSpeed);
+  CHECK(bend(45).problem.empty() && bend(45).speed < 11 && bend(45).speed > 6);
+  CHECK(other.planRoad({{-450, -300}, {-250, -300}, {-250, -270}, {-450, -270}}, 1, 1).problem ==
+        "the bend is too tight");
+  CHECK(other.planRoad({{-450, -350}, {-150, -150}, {-150, -450}, {-450, -250}}, 1, 1).problem ==
+        "the road runs into itself");
+}
+
 // ---------------------------------------------------------------- With traffic
 
 void farAwayNothingChanges() {
@@ -333,7 +388,13 @@ Editor::Plan anyPlan(const Editor& editor, Random& random, double size) {
   const double what = random.next();
   const int road = random.below(static_cast<int>(n.roads.size())),
             node = random.below(static_cast<int>(n.nodes.size()));
-  if (what < 0.5) return editor.planRoad(place(), place(), 1 + random.below(2), random.next() * 40);
+  if (what < 0.25) return editor.planRoad(place(), place(), 1 + random.below(2), random.next() * 40);
+  if (what < 0.5) {
+    std::vector<Vec2> stroke = {place(), place()};
+    const Vec2 middle = (stroke[0] + stroke[1]) * 0.5, across = rightOf(stroke[1] - stroke[0]) * 0.5;
+    stroke.insert(stroke.begin() + 1, middle + across * (random.next() * 2 - 1));
+    return editor.planRoad(stroke, 1 + random.below(2), random.next() * 40);
+  }
   if (what < 0.75) return editor.planDemolition(road);
   if (what < 0.9) return editor.planLanes(road, 1 + random.below(2));
   return editor.planControl(node, random.next() < 0.5 ? Control::kSignal : Control::kGiveWay);
@@ -540,6 +601,7 @@ std::vector<Test> editingTests() {
           {"impossible changes are refused", refusals},
           {"buildings are in the way", buildingsAreInTheWay},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
+          {"a finger draws curves", curves},
           {"a change far away is not noticed", farAwayNothingChanges},
           {"cars keep their planned way", plansStay},
           {"jams and closures stay", jamsAndClosuresStay},

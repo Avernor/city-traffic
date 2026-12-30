@@ -243,7 +243,7 @@ func editing() -> void:
 
 	tap(tools.buttons.build)
 	stroke(map, Vector2(-200, 6), Vector2(4, 240))
-	check("a stroke shows a road and its price", tools.plan.problem == "" and tools.plan.cost > 300e3 and tools.message.text.begins_with("Costs $") and tools.yes.visible)
+	check("a stroke shows a road and its price", tools.plan.problem == "" and tools.plan.cost > 300e3 and tools.message.text.begins_with("$") and tools.yes.visible)
 	check("its ends snap to the roads", tools.plan.line[0].is_equal_approx(Vector2(-200, 0)) and tools.plan.line[-1].is_equal_approx(Vector2(0, 250)))
 	check("the map stays where it is", map.world.position == place)
 	check("nothing is built yet", core.road_count() == roads and core.cost() == 0.0)
@@ -269,25 +269,27 @@ func editing() -> void:
 	app.set_paused(true)
 
 	stroke(map, Vector2(-200, -100), Vector2(-150, -100))
-	finger(Vector2(300, 200), true)
-	finger(Vector2(500, 200), true, 1)
-	drag(Vector2(600, 200), 1)
-	finger(Vector2(300, 200), false)
-	finger(Vector2(600, 200), false, 1)
+	finger(Vector2(700, 300), true) # clear of the answer
+	finger(Vector2(900, 300), true, 1)
+	drag(Vector2(1000, 300), 1)
+	finger(Vector2(700, 300), false)
+	finger(Vector2(1000, 300), false, 1)
 	check("two fingers still zoom, and leave the plan alone", map.world.scale.x > 1.6 and tools.plan)
 	map.place(1.5, Vector2(500, 260))
-	finger(Vector2(300, 200), true)
-	drag(Vector2(400, 200))
-	finger(Vector2(500, 300), true, 1)
+	finger(Vector2(700, 200), true)
+	drag(Vector2(800, 200))
+	check("a stroke can start anywhere", not tools.plan.is_empty())
+	finger(Vector2(700, 400), true, 1)
 	check("a second finger ends a stroke", not tools.plan)
-	finger(Vector2(400, 200), false)
-	finger(Vector2(500, 300), false, 1)
+	finger(Vector2(800, 200), false)
+	finger(Vector2(700, 400), false, 1)
 	stroke(map, Vector2(-200, 40), Vector2(-200, 45))
 	check("a tap builds nothing", not tools.plan)
 	stroke(map, Vector2(60, 8), Vector2(200, 8))
 	stroke(map, Vector2(0, 0), Vector2(250, 0))
-	check("an impossible road says why", tools.plan.problem != "" and tools.message.text.begins_with("Not possible") and not tools.yes.visible)
+	check("an impossible road says why", tools.plan.problem != "" and tools.message.text == "Not possible" and not tools.yes.visible)
 
+	await curves(app)
 	tap(tools.buttons.demolish)
 	check("another tool starts afresh", not tools.plan)
 	stroke(map, Vector2(125, 5), Vector2(125, 5))
@@ -358,6 +360,43 @@ func editing() -> void:
 	await process_frame
 
 
+# A bent stroke, and pulling at its dots. Leaves the roads as they were.
+func curves(app: Main) -> void:
+	var map := app.map
+	var tools := app.tools
+	var core: TrafficCore = map.core
+	var count := core.road_count()
+	var spent := core.cost()
+	map.place(1.2, Vector2(820, 180))
+	var corner := func(t: float) -> Vector2: return map.to_screen(Vector2(-330, 0).lerp(Vector2(-330, 200), t).lerp(Vector2(-330, 200).lerp(Vector2(-120, 200), t), t))
+	finger(corner.call(0.0), true)
+	for i in 21:
+		drag(corner.call(i / 20.0))
+	check("while the finger is down only the price is shown", tools.answer.visible and not tools.yes.visible and not tools.no.visible)
+	finger(corner.call(1.0), false)
+	check("a bent stroke is a curve", tools.plan.problem == "" and tools.plan.line.size() > 10 and tools.yes.visible)
+	var cost: float = tools.plan.cost
+	var dots := tools.handles()
+	check("with a dot at each end and one between", dots.size() == 3 and dots[0].is_equal_approx(tools.plan.joins[0]) and dots[2].is_equal_approx(tools.plan.joins[-1]))
+	stroke(map, dots[2], dots[2] + Vector2(-60, 60))
+	check("pulling the end moves only that end", tools.plan.joins[0].distance_to(dots[0]) < 0.01 and tools.plan.joins[-1].distance_to(dots[2] + Vector2(-60, 60)) < 1.0 and tools.plan.cost != cost)
+	dots = tools.handles()
+	cost = tools.plan.cost
+	stroke(map, dots[1], dots[1] + Vector2(-25, 25))
+	check("pulling the middle bends the road more", tools.plan.joins[0].distance_to(dots[0]) < 0.01 and tools.plan.joins[-1].distance_to(dots[2]) < 0.01 and tools.plan.cost > cost)
+	var trees: int = map.scenery.trees.multimesh.instance_count
+	var before := map.Effects.survey(core)
+	tools.agree()
+	var after := map.Effects.survey(core)
+	check("the curve is built", core.road_count() == count + 2 and core.cost() > spent)
+	check("only the new road is shown as new", map.Effects.missing(after, before).size() == 1 and map.Effects.missing(before, after).is_empty())
+	check("trees make way", map.scenery.trees.multimesh.instance_count <= trees and not core.on_roads(map.scenery.places, 0.0).is_empty())
+	tools.step_back(true)
+	check("and come back", map.scenery.trees.multimesh.instance_count == trees and core.road_count() == count and core.cost() == spent)
+	map.place(1.5, Vector2(500, 260))
+	await process_frame
+
+
 # The first level by touch, from the first card to a win.
 func play() -> void:
 	var app := Main.new()
@@ -398,7 +437,7 @@ func play() -> void:
 	app.set_paused(true)
 	tap(tools.buttons.build)
 	stroke(map, Vector2(-60, 0), Vector2(0, -60))
-	check("houses are in the way", tools.message.text == "Not possible: a building is in the way.")
+	check("houses are in the way", tools.detail.text == "A building is in the way")
 	var build := func(from: Vector2, to: Vector2) -> void:
 		stroke(map, from, to)
 		await process_frame
@@ -408,7 +447,7 @@ func play() -> void:
 	await build.call(Vector2(200, 0), Vector2(0, 200))
 	check("two roads are built and paid for", core.road_count() == 10 and app.status.text.begins_with("$48k left"))
 	stroke(map, Vector2(-250, 0), Vector2(0, 250))
-	check("a price over the budget is marked", tools.message.text.ends_with(", over your budget") and tools.yes.visible)
+	check("a price over the budget is marked", tools.detail.text == "Over your budget" and tools.yes.visible)
 	await build.call(Vector2(-250, 0), Vector2(0, 250))
 	check("a third is over the budget", app.status.text.contains("over the budget"))
 	tap(app.test_button)
@@ -443,9 +482,9 @@ func play() -> void:
 	tap(answers.call()[0])
 	await process_frame
 	check("a new start on Easy", core.cost() == 0.0 and app.status.text.begins_with("$1.25M left"))
-	core.plan_road(Vector2(-190, 0), Vector2(0, -190), 1, 5)
+	core.plan_road([Vector2(-190, 0), Vector2(0, -190)], 1, 5)
 	core.commit()
-	core.plan_road(Vector2(200, 0), Vector2(0, 200), 1, 5)
+	core.plan_road([Vector2(200, 0), Vector2(0, 200)], 1, 5)
 	core.commit()
 	core.plan_lights(core.junction_at(Vector2.ZERO, 5), false)
 	core.commit()

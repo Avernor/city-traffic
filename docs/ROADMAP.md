@@ -12,7 +12,7 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 | 5 | Road editing with cost and undo | 1, 2 | Undo restores the exact network; random edits never break it; vehicles on a demolished road reroute or are reported as stranded |
 | 6 | First playable prototype | 3, 4, 5 | Final target set from played designs; five new players improve the jam unaided, and most want another try |
 | 7 | Performance and battery | 6 | All budgets met on the reference phone and one cheaper one |
-| 8 | More tools: one-way and curved roads, turn lanes, signal timing, roundabouts, speed limits, ramps, bridges and tunnels | 6 | Each tool changes the best answer in at least one scenario; roundabout entry stays within 20% of the published curve |
+| 8 | More tools: one-way roads (curved ones came early, with [TASK-008](tasks/TASK-008-look-and-feel.md)), turn lanes, signal timing, roundabouts, speed limits, ramps, bridges and tunnels | 6 | Each tool changes the best answer in at least one scenario; roundabout entry stays within 20% of the published curve |
 | 9 | Scenarios and progression | 8 | Two wins on Hard per scenario, using different kinds of change |
 | 10 | Art, sound, release | 7, 9 | Closed test and store checks passed |
 
