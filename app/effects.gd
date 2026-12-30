@@ -131,6 +131,12 @@ func ring(at: Vector2, delay := 0.0, color := Color.WHITE, reach := 16.0) -> voi
 	tween.tween_callback(circle.queue_free)
 
 
+# A block of houses comes down.
+func dust(block: Rect2) -> void:
+	for i in 3:
+		puff(block.position + block.size * Vector2(0.2 + 0.3 * i, 0.5), 24, Color("cbb89a"), minf(block.size.x, block.size.y) * 0.4)
+
+
 func puff(at: Vector2, amount: int, color: Color, spread: float) -> CPUParticles2D:
 	var p := CPUParticles2D.new()
 	p.position = at

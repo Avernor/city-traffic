@@ -285,13 +285,12 @@ func junction_choices(node: int) -> Array[Dictionary]:
 	var control := core.junction_control(node)
 	var favoured := core.junction_favoured(node)
 	var no_left := core.junction_no_left(node)
-	var plain := favoured == Vector2.ZERO and not no_left
 	var out: Array[Dictionary] = []
-	if control != 1 or not plain:
-		out.append({"control": 1, "text": "Lights" if control != 1 else "Equal green", "icon": "lights"})
-	if control != 0 or not plain:
-		out.append({"control": 0, "text": "No lights" if control == 1 else "Give way", "icon": "give_way"})
-	if control == 1 and plain:
+	if control != 1 or favoured:
+		out.append({"control": 1, "no_left": no_left, "text": "Lights" if control != 1 else "Equal green", "icon": "lights"})
+	if control != 0 or favoured:
+		out.append({"control": 0, "no_left": no_left, "text": "No lights" if control == 1 else "Give way", "icon": "give_way"})
+	if control == 1 and not favoured:
 		out.reverse()
 	if control != 2 and has("roundabout"):
 		out.append({"control": 2, "text": "Roundabout", "icon": "roundabout"})
@@ -516,6 +515,8 @@ func show_answer() -> void:
 			if plan.cost > 0 and core.cost() + plan.cost > budget:
 				detail.text = "Over your budget"
 				message.add_theme_color_override("font_color", UI.BAD)
+			elif sold():
+				detail.text = "%d block%s of houses must go" % [sold().size(), "" if sold().size() == 1 else "s"]
 			elif plan.speed < 50:
 				detail.text = "Tight bend: %d km/h" % plan.speed
 	detail.visible = detail.text != ""
@@ -528,6 +529,12 @@ func show_answer() -> void:
 		look.set_shader_parameter("half_width", width * LANE + 0.6)
 		look.set_shader_parameter("paint", BAD if plan.get("problem", "") else GOOD)
 	answer.reset_size()
+
+
+# The blocks of houses that the plan needs the place of.
+func sold() -> Array:
+	var gone := core.bought(false)
+	return core.bought(true).filter(func(block: Rect2) -> bool: return not block in gone)
 
 
 # The middle of what is planned.
@@ -546,6 +553,14 @@ func draw_marks() -> void:
 	if picked or not plan:
 		return
 	var color := Color(BAD if plan.problem else GOOD, 1.0)
+	for block: Rect2 in sold():
+		marks.draw_rect(block, Color(UI.YELLOW, 0.45))
+		marks.draw_rect(block, UI.YELLOW, false, 5 / zoom)
+	var obstacle: PackedVector2Array = plan.get("obstacle", [])
+	if obstacle.size() > 2:
+		marks.draw_colored_polygon(obstacle, Color(BAD, 0.15))
+		obstacle.append(obstacle[0])
+		marks.draw_polyline(obstacle, color, 5 / zoom, true)
 	for place: Vector2 in plan.joins: # where it joins, or ends
 		marks.draw_arc(place, (RING if working else 26.0) / zoom, 0, TAU, 48, color, 5 / zoom, true)
 	if not working:

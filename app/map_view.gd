@@ -148,7 +148,9 @@ func show_roads() -> void:
 	draw_roads()
 	loads_age = INF
 	changed_at = wind
+	var sold := core.bought(false)
 	if standing.is_empty(): # another map
+		scenery.sold = sold
 		land = land_around()
 		scenery.build(core, land)
 		for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
@@ -156,6 +158,13 @@ func show_roads() -> void:
 		weather.fall(scenery.look_of.falls if detail < 1 else "")
 		for some: Life in [boats, birds]:
 			some.settle(land, core.waters() if scenery.look_of.falls != "snow" else [])
+	elif sold != scenery.sold: # houses come down, or come back
+		for block: Rect2 in sold:
+			if not block in scenery.sold:
+				effects.dust(block)
+		scenery.sold = sold
+		scenery.build(core, land)
+		standing.clear()
 	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing

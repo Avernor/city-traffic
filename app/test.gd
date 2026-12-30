@@ -374,14 +374,14 @@ func editing() -> void:
 		tap(tools.redo_button)
 		await process_frame
 	check("redo makes it again", core.cost() == total and tools.redo_button.disabled)
-	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("cut off"))
+	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("Cut off"))
 	map.place(1.0, Vector2(900, 150)) # clear of the buttons
 	for at: Vector2 in [Vector2(-40, 210), Vector2(0, 60), Vector2(100, 250)]:
 		stroke(map, at, at)
 		await process_frame
 		tap(option(tools, "Remove"))
 	map.place(1.5, Vector2(500, 260))
-	check("a route that is cut off is reported", core.routes_cut_off() > 0 and app.status.text.contains("cut off"))
+	check("a route that is cut off is reported", core.routes_cut_off() > 0 and app.status.text.contains("Cut off"))
 	stroke(map, Vector2(-200, 40), Vector2(-200, 40))
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	check("back lets go of a road", not tools.picked)

@@ -366,7 +366,7 @@ func press_test() -> void:
 	var problem := map.core.start_test(budgets[difficulty])
 	show_controls(false)
 	if problem:
-		level.refuse(problem)
+		level.refuse(cut_off_routes().replace("\n", " ") if map.core.routes_cut_off() else problem)
 		return
 	test_steps = 0
 	lapse = 0
@@ -647,8 +647,8 @@ func show_status() -> void:
 
 
 func cut_off_routes() -> String:
-	var count := map.core.routes_cut_off()
-	return "%d %s cut off" % [count, "route is" if count == 1 else "routes are"]
+	var pair := map.core.cut_off_pair()
+	return "Cut off: from %s\nto %s" % [Level.place(pair.from, pair.from_at), Level.place(pair.to, pair.to_at)]
 
 
 func show_level_status() -> void:
@@ -665,7 +665,7 @@ func show_level_status() -> void:
 	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if time_flies():
 		@warning_ignore("integer_division")
-		status.text += "\nTime flies: %d minutes later" % ((LAPSE - lapse) / 300)
+		status.text += "\nTime flies: %d min later" % ((LAPSE - lapse) / 300)
 	if core.waiting():
 		status.text += "\n%d %s waiting outside the map" % [core.waiting(), "car is" if core.waiting() == 1 else "cars are"]
 	if core.routes_cut_off():
