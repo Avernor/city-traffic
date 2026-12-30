@@ -1,0 +1,62 @@
+traffic-scenario 1
+# Behind the canal. A dead straight canal with three small bridges, and all traffic picks the middle one.
+seed 7
+target 42
+delay-limit 100
+tools demolish lanes lights one-way roundabout signs
+budget 110000 60000 30000
+
+node n0 -220 -70
+node s0 -220 70
+node n1 0 -70
+node s1 0 70
+node n2 220 -70
+node s2 220 70
+node west -440 -70
+node east 440 -70
+node wharf -440 70
+node mill 440 70
+node north 0 -340
+node south 0 340
+
+road n0 s0 lanes 1 speed 30 bridge
+road n1 s1 lanes 1 speed 50 bridge
+road n2 s2 lanes 1 speed 30 bridge
+road n0 n1 lanes 1 speed 50
+road n1 n2 lanes 1 speed 50
+road s0 s1 lanes 1 speed 50
+road s1 s2 lanes 1 speed 50
+road west n0 lanes 1 speed 50
+road n2 east lanes 1 speed 50
+road wharf s0 lanes 1 speed 50
+road s2 mill lanes 1 speed 50
+road north n1 lanes 1 speed 50
+road south s1 lanes 1 speed 50
+
+demand north south 200
+demand south north 200
+demand west mill 130
+demand mill west 130
+demand wharf east 130
+demand east wharf 130
+demand west south 70
+demand south west 70
+demand east south 70
+demand south east 70
+demand north wharf 70
+demand wharf north 70
+demand north mill 70
+demand mill north 70
+
+block -202 -122 -18 -76
+block 18 -122 202 -76
+block 50 173 107 254
+block -196 -214 -105 -140
+block -408 146 -320 244
+block -388 -284 -318 -233
+block 22 -281 115 -218
+block 159 -208 210 -132
+block -70 202 -13 299
+block 191 201 260 269
+block 269 210 324 288
+water -500 -18 500 -18 500 18 -500 18

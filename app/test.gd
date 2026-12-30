@@ -66,9 +66,9 @@ func levels() -> void:
 	Progress.won(Levels.ALL[1].key, 1, 9e5)
 	check("the best result counts", Progress.stars(Levels.ALL[1].key) == 2 and Progress.best(Levels.ALL[1].key) == 5e5 and Progress.total() == 2)
 	check("a win opens another level", Progress.is_open(Levels.ALL[3].key) and Progress.next() == Levels.ALL[0].key)
-	Progress.keep_roads("river", "some\nroads", 2)
+	Progress.keep_roads("river", "some\nroads")
 	Progress.file = null # as after a new start of the app
-	check("progress is kept", Progress.stars(Levels.ALL[1].key) == 2 and Progress.roads("river") == "some\nroads" and Progress.difficulty("river") == 2)
+	check("progress is kept", Progress.stars(Levels.ALL[1].key) == 2 and Progress.roads("river") == "some\nroads")
 	Progress.file = ConfigFile.new()
 	Progress.file.save(Progress.path)
 

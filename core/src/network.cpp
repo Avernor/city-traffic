@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <tuple>
+#include <utility>
 
 namespace traffic {
 namespace {
@@ -315,14 +316,30 @@ void Network::rankTurns(int node) {
   int mainA = -1, mainB = -1;
   std::tuple<bool, bool, double, bool, int, double, double> best;
   const Vec2 favoured = nodes[node].favoured;
-  auto useful = [&](int link) { return roadCount(links[link].from) > 1 || nodes[links[link].from].open; };
+  // Whether a road leads off the map without coming back here first.
+  auto useful = [&](int link) {
+    std::vector<int> found = {links[link].from};
+    std::vector<char> seen(nodes.size(), 0);
+    seen[node] = seen[found[0]] = 1;
+    for (size_t i = 0; i < found.size(); i++) {
+      if (nodes[found[i]].open) return true;
+      for (int way : junctions[found[i]].approaches) {
+        const int next = links[way].from;
+        if (!std::exchange(seen[next], 1)) found.push_back(next);
+      }
+    }
+    return false;
+  };
+  std::vector<char> leadsAway;
+  leadsAway.reserve(in.size());
+  for (int link : in) leadsAway.push_back(useful(link));
   for (size_t i = 0; i < in.size(); i++) {
     for (size_t j = i + 1; j < in.size(); j++) {
       const Vec2 a = heading(in[i]), b = heading(in[j]) * -1;
       const Road &first = roads[in[i] / 2], &second = roads[in[j] / 2];
       const std::tuple<bool, bool, double, bool, int, double, double> key = {
           first.ring >= 0 && second.ring >= 0,
-          useful(in[i]) && useful(in[j]),
+          leadsAway[i] && leadsAway[j],
           std::abs(dot(a, favoured)) + std::abs(dot(b, favoured)),
           isStraight(a, b),
           first.allLanes() + second.allLanes(),
@@ -473,6 +490,7 @@ std::string makeRing(Network& network, int centre) {
         return "roundabout: another junction is too close";
       arms.push_back({static_cast<int>(r), 0, unit(outside(static_cast<int>(r), radius)[0] - middle)});
     }
+    if (arms.size() < 3) return "roundabout: it needs at least three roads";
     for (Arm& arm : arms) arm.angle = turnedBy(arms[0].out, arm.out);
     arms[0].angle = 0;
     std::sort(arms.begin(), arms.end(), [](const Arm& a, const Arm& b) { return a.angle < b.angle; });

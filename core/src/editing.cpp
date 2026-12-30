@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <locale>
 #include <sstream>
 #include <utility>
@@ -15,7 +16,7 @@ constexpr double kShortestSpan = 60;     // Of a bridge or a tunnel, with its ra
 constexpr double kJunctionPull = 30;     // A place on a road this close to its junction means the junction.
 constexpr double kRoadGap = 1;           // Between the kerbs of roads that do not meet.
 constexpr int kMostJunctions = 40;       // On one new road.
-const char* const kSavedAs = "roads-1";  // First word of a saved design: the version of its format.
+const char* const kSavedAs = "roads-2";  // First word of a saved design: the version of its format.
 constexpr double kStraight =
     0.04;  // A stroke that bends less than this share of its length is meant straight.
 constexpr double kStraightEnd = 20;        // Metres without a bend at a junction, so that any junction fits.
@@ -527,6 +528,12 @@ Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) co
   std::vector<int> rings;
   for (size_t r = design.network.roads.size(); r < built.roads.size(); r++)
     rings.push_back(static_cast<int>(r));
+  // A bridge or tunnel that now ends at a ring comes down further out.
+  for (size_t r = 0; r < design.network.roads.size(); r++) {
+    const Road &road = built.roads[r], &drawn = design.network.roads[r];
+    if (road.height != Height::kGround && (road.a != drawn.a || road.b != drawn.b))
+      rings.push_back(static_cast<int>(r));
+  }
   if (!check(built, rings)) return plan;
   plan.problem = withoutName(built.build());
   if (!plan.problem.empty()) return plan;
@@ -642,13 +649,28 @@ bool Editor::swap(std::vector<Design>& from, std::vector<Design>& to) {
 
 // ---------------------------------------------------------------- Saving
 
+// Tells whether a saved design belongs to these original roads.
+static uint64_t fingerprint(const Network& network) {
+  uint64_t sum = 14695981039346656037ull;
+  auto add = [&](int value) { sum = (sum ^ static_cast<uint32_t>(value)) * 1099511628211ull; };
+  for (const Road& road : network.roads) {
+    for (int value : {road.a, road.b, road.lanes, static_cast<int>(road.flow), static_cast<int>(road.height)})
+      add(value);
+    for (Vec2 p : road.via) {
+      add(static_cast<int>(p.x));
+      add(static_cast<int>(p.y));
+    }
+  }
+  return sum;
+}
+
 std::string Editor::save() const {
   std::ostringstream out;
   out.imbue(std::locale::classic());
   out.precision(17);
   const Network& network = design_.network;
   out << kSavedAs << ' ' << network.nodes.size() << ' ' << network.roads.size() << ' ' << design_.strokes
-      << '\n';
+      << ' ' << fingerprint(original_) << '\n';
   for (const Node& n : network.nodes)
     out << n.position.x << ' ' << n.position.y << ' ' << static_cast<int>(n.control) << ' ' << n.favoured.x
         << ' ' << n.favoured.y << ' ' << n.noLeft << '\n';
@@ -670,8 +692,10 @@ bool Editor::restore(const std::string& text) {
   size_t nodes = 0, roads = 0;
   Plan plan;
   Design& design = plan.design;
-  in >> mark >> nodes >> roads >> design.strokes;
-  if (!in || mark != kSavedAs || nodes < original_.nodes.size() || nodes > 5000 || roads < 1 || roads > 5000)
+  uint64_t scenario = 0;
+  in >> mark >> nodes >> roads >> design.strokes >> scenario;
+  if (!in || mark != kSavedAs || nodes < original_.nodes.size() || nodes > 5000 || roads < 1 ||
+      roads > 5000 || design.strokes < 0 || design.strokes > 1000000 || scenario != fingerprint(original_))
     return false;
   auto point = [&](Vec2& p) { in >> p.x >> p.y; };
   for (size_t n = 0; n < nodes; n++) {

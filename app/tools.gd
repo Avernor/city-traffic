@@ -242,7 +242,11 @@ func aim(at: Vector2) -> void:
 	else:
 		choices = road_choices(target) if tool == "lanes" else junction_choices(target)
 		show_choices()
-		pick(0)
+		if choices:
+			pick(0)
+		else: # a one-way street where nothing may be turned around
+			plan = {}
+			show_answer()
 
 
 # What a road can become. way: along the road on the map, for an arrow.

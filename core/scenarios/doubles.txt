@@ -1,0 +1,49 @@
+traffic-scenario 1
+# Double trouble. Two crossings with lights stand so close that each fills the other.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 750000 450000 290000
+
+node west -400 0
+node east 400 0
+node a -60 0 signal
+node b 60 0 signal
+node theatre -60 -320
+node school -60 320
+node library 60 -320
+node pool 60 320
+
+road west a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b east lanes 1 speed 50
+road theatre a lanes 1 speed 50
+road a school lanes 1 speed 50
+road library b lanes 1 speed 50
+road b pool lanes 1 speed 50
+
+demand west east 230
+demand east west 230
+demand theatre pool 130
+demand pool theatre 130
+demand school library 130
+demand library school 130
+demand theatre school 60
+demand school theatre 60
+demand library pool 60
+demand pool library 60
+demand west library 50
+demand library west 50
+demand east theatre 50
+demand theatre east 50
+
+block -306 -160 -248 -74
+block -368 66 -280 164
+block -348 -264 -278 -213
+block -361 190 -270 274
+block 100 -142 164 -44
+block 199 182 250 258
+block -30 168 27 265
+block -176 -135 -99 -53
+block 163 112 262 172

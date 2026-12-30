@@ -1029,7 +1029,10 @@ void Traffic::changeRoads(const Network& next) {
     if (vehicle.trip < 0) continue;
     const bool inLane = vehicle.lane >= 0;
     const std::vector<int> planned = std::exchange(vehicle.route, {});
-    if (inLane ? link[planned[0]] >= 0 : node[old.turns[vehicle.turn].node] >= 0) {
+    // A rule such as "no left turns" can take away the turn that a vehicle is making.
+    const bool turnGone =
+        (!inLane && newTurn(vehicle.turn) < 0) || (vehicle.leaving >= 0 && newTurn(vehicle.leaving) < 0);
+    if (!turnGone && (inLane ? link[planned[0]] >= 0 : node[old.turns[vehicle.turn].node] >= 0)) {
       const bool cleared = inLane && vehicle.turn >= 0;
       if (inLane) vehicle.lane = newLane(vehicle.lane);
       vehicle.turn = newTurn(vehicle.turn);
@@ -1067,7 +1070,8 @@ void Traffic::changeRoads(const Network& next) {
 
   for (size_t n = 0; n < node.size(); n++)
     for (int id : oldInJunction[n])
-      if (node[n] >= 0 && vehicles_[id].trip >= 0) inJunction_[node[n]].push_back(id);
+      if (node[n] >= 0 && vehicles_[id].trip >= 0 && (vehicles_[id].turn >= 0 || vehicles_[id].leaving >= 0))
+        inJunction_[node[n]].push_back(id);
   for (const LaneState& lane : oldLanes)
     for (int id : lane.expected)
       if (vehicles_[id].trip >= 0 && vehicles_[id].turn >= 0)

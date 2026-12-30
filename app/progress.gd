@@ -26,7 +26,7 @@ static func best(key: String) -> float:
 static func won(key: String, with_stars: int, cost: float) -> void:
 	open().set_value(key, "stars", maxi(stars(key), with_stars))
 	open().set_value(key, "cost", cost if best(key) < 0.0 else minf(best(key), cost))
-	file.save(path)
+	save()
 
 
 # The design a player left, as text for the core.
@@ -34,14 +34,15 @@ static func roads(key: String) -> String:
 	return str(open().get_value(key, "roads", ""))
 
 
-static func keep_roads(key: String, design: String, difficulty: int) -> void:
+static func keep_roads(key: String, design: String) -> void:
 	open().set_value(key, "roads", design)
-	file.set_value(key, "difficulty", difficulty)
-	file.save(path)
+	save()
 
 
-static func difficulty(key: String) -> int:
-	return clampi(int(open().get_value(key, "difficulty", 1)), 0, 2)
+# Never leaves half a file behind, also when the phone stops the app here.
+static func save() -> void:
+	if file.save(path + ".new") == OK:
+		DirAccess.rename_absolute(path + ".new", path)
 
 
 static func total() -> int:

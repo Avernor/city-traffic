@@ -1,0 +1,53 @@
+traffic-scenario 1
+# Final whistle. The match is over. Everyone leaves at once, and nobody arrives.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 400000 250000 160000
+
+node stadium 0 0
+node a 0 -170
+node nw -400 -170
+node ne 400 -170
+node se 400 170
+node s 0 340
+node c 170 -170
+node d 170 170
+node e 0 170
+node sw -400 170
+
+road stadium a lanes 1 speed 50
+road nw a lanes 1 speed 50
+road a c lanes 1 speed 50
+road c ne lanes 1 speed 50
+road c d lanes 1 speed 50
+road sw e lanes 1 speed 50
+road e d lanes 1 speed 50
+road d se lanes 1 speed 50
+road e s lanes 1 speed 50
+
+demand stadium nw 256
+demand nw stadium 27
+demand stadium ne 256
+demand ne stadium 27
+demand stadium se 230
+demand se stadium 27
+demand stadium s 162
+demand s stadium 27
+demand stadium sw 162
+demand sw stadium 27
+demand nw ne 135
+demand ne nw 135
+demand sw se 135
+demand se sw 135
+
+block -140 -110 -40 110
+block -306 -10 -248 76
+block 29 81 110 132
+block -339 -129 -283 -59
+block -134 206 -70 278
+block 274 230 330 291
+block 54 200 151 275
+block 191 219 252 292
+block 221 40 303 112

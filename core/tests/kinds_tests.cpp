@@ -194,8 +194,56 @@ void savedDesigns() {
   // Damaged text changes nothing.
   for (size_t cut = 0; cut < text.size(); cut += 7) again.restore(text.substr(0, cut));
   CHECK(!again.restore("") && !again.restore("roads-9 1 1 1") && !again.restore(text.substr(0, 200)));
+  // Damaged numbers.
+  auto field = [&](int skip) {
+    size_t at = 0;
+    for (int i = 0; i < skip; i++) at = text.find(' ', at) + 1;
+    return at;
+  };
+  const size_t strokes = field(3), end = text.find(' ', strokes);
+  CHECK(!again.restore(text.substr(0, strokes) + "-5000" + text.substr(end)));
+  // The lonely node x as a roundabout.
+  std::string lonely = Editor(s).save();
+  const size_t x = lonely.find("390 390 0");
+  CHECK(x != std::string::npos);
+  CHECK(!again.restore(lonely.replace(x, 9, "390 390 2")));
   Editor other(parse("node a 0 0\nnode b 300 0\nroad a b lanes 1 speed 50\ndemand a b 10\n"));
   CHECK(!other.restore(text));
+}
+
+// Forbidding left turns while cars are turning left.
+void noLeftInTraffic() {
+  const Scenario s = parse(kCross);
+  Editor editor(s);
+  Watched w(s);
+  w.run(100);
+  int turning = 0;
+  for (int i = 0; i < 60; i++) {
+    const Control control = i % 2 ? Control::kSignal : Control::kGiveWay;
+    make(editor, editor.planControl(4, control));
+    w.changeRoads(editor.network());
+    w.run(120 + i);  // Everybody who wants to turn left has gone home at the last change.
+    for (const Vehicle& v : w.traffic.vehicles())
+      if (v.trip >= 0 && v.lane < 0 && v.turn >= 0) turning += editor.network().turns[v.turn].left;
+    make(editor, editor.planControl(4, control, {}, true));
+    w.changeRoads(editor.network());
+    w.run(5);
+  }
+  checkBetween("cars turning left", turning, 10, 1000);
+}
+
+// A chain of stubs must not turn a side road into the main road.
+void stubsHaveNoPriority() {
+  const Scenario s = parse(
+      "node w -400 0\nnode e 400 0\nnode s 0 300\nnode c 0 0\nroad w c lanes 1 speed 50\n"
+      "road c e lanes 1 speed 50\nroad s c lanes 1 speed 50\ndemand w e 100\n");
+  Editor editor(s);
+  make(editor, editor.planRoad({{0, 0}, {0, -40}}, {2}, 5));
+  make(editor, editor.planRoad({{0, -40}, {0, -80}}, {2}, 5));
+  for (const Turn& turn : editor.network().turns)
+    if (turn.node == 3 && editor.network().links[turn.fromLink].from == 0 &&
+        editor.network().links[turn.toLink].to == 1)
+      CHECK(turn.rank == 1);
 }
 
 // Everything at once, with cars on the roads.
@@ -257,5 +305,7 @@ std::vector<Test> kindsTests() {
           {"roundabouts keep moving", roundaboutsKeepMoving},
           {"signs at junctions", signsAtJunctions},
           {"saved designs", savedDesigns},
+          {"no left turns in traffic", noLeftInTraffic},
+          {"stubs have no priority", stubsHaveNoPriority},
           {"random kinds of roads in traffic", randomKindsInTraffic}};
 }

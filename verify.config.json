@@ -9,7 +9,7 @@
     "dependencies": { "skip": "the core has none, and architecture enforces that" },
     "unit": "node core/check.mjs unit",
     "app": "node app/test.mjs",
-    "integration": "node core/check.mjs integration",
+    "integration": "node core/check.mjs integration && node core/check.mjs levels",
     "build": "node core/check.mjs build",
     "performance": "node core/check.mjs performance"
   }

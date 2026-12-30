@@ -1,0 +1,54 @@
+traffic-scenario 1
+# Saturday at the mall. One car park, one gate, and the sale has just begun.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs
+budget 1200000 750000 500000
+
+node mall 0 260
+node gate 0 60
+node m 0 -60 signal
+node west -460 -60
+node east 460 -60
+node p -200 60
+node q 200 60
+node w -200 -60
+node e 200 -60
+node north 0 -340
+node nw -200 -340
+node park -200 260
+
+road west w lanes 2 speed 50
+road w m lanes 2 speed 50
+road m e lanes 2 speed 50
+road e east lanes 2 speed 50
+road m gate lanes 1 speed 50
+road gate mall lanes 1 speed 50
+road north m lanes 1 speed 50
+road nw w lanes 1 speed 50
+road p gate lanes 1 speed 30
+road gate q lanes 1 speed 30
+road p park lanes 1 speed 30
+
+demand west mall 200
+demand mall west 160
+demand east mall 200
+demand mall east 160
+demand north mall 90
+demand mall north 70
+demand west east 420
+demand east west 420
+demand nw park 70
+demand park nw 70
+demand nw east 50
+demand east nw 50
+
+block 40 90 170 230
+block 352 -278 410 -192
+block -428 46 -330 145
+block 308 100 386 167
+block 40 -162 133 -98
+block 330 -140 398 -83
+block 250 -222 325 -146
+block 168 -218 229 -133

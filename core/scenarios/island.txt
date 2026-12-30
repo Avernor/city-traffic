@@ -1,0 +1,51 @@
+traffic-scenario 1
+# An island for two. The island lives from its visitors, and they all come over the same bridge at nine.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes lights bridge tunnel roundabout one-way signs
+budget 1150000 700000 300000
+
+node north -560 -180
+node south -560 180
+node shore -360 0
+node quay -60 0
+node hotel 180 -200
+node beach 180 200
+node p 60 0
+node far 560 0
+node e 440 0
+
+road north shore lanes 1 speed 50
+road shore south lanes 1 speed 50
+road shore quay lanes 1 speed 50 bridge
+road quay p lanes 1 speed 50
+road p hotel lanes 1 speed 50
+road p beach lanes 1 speed 50
+road p e lanes 1 speed 50 bridge
+road e far lanes 1 speed 50
+
+demand north hotel 272
+demand hotel north 144
+demand south beach 272
+demand beach south 144
+demand north far 208
+demand far north 208
+demand south far 208
+demand far south 208
+demand far hotel 80
+demand hotel far 80
+demand far beach 80
+demand beach far 80
+
+block -98 -156 -5 -93
+block 418 -159 497 -91
+block -18 69 78 164
+block -88 39 -25 127
+block 406 78 491 150
+block -413 -150 -358 -74
+block -69 -85 -9 -28
+block -520 -19 -468 32
+block -421 93 -351 162
+water -260 -420 -120 -420 -120 420 -260 420
+water 240 -420 380 -420 380 420 240 420

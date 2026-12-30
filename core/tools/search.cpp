@@ -177,24 +177,69 @@ bool readDesign(const char* name, std::vector<Change>& changes) {
   return true;
 }
 
+bool readLevel(const std::string& name, Scenario& level) {
+  std::ifstream file(name, std::ios::binary);
+  std::stringstream text;
+  text << file.rdbuf();
+  const std::string problem = level.load(text.str());
+  if (!problem.empty()) std::fprintf(stderr, "%s: %s\n", name.c_str(), problem.c_str());
+  return problem.empty();
+}
+
+// Whether a level is as it should be: lost with the roads as they are, won by every stored design
+// (solutions/LEVEL-1.txt and so on) for three rush hours, and at least one of them within the Hard budget.
+bool sound(const std::string& name) {
+  Search search;
+  if (!readLevel(name, search.level)) return false;
+  const Scenario& level = search.level;
+  search.seeds = {level.seed, 1, 2};
+  auto wrong = [&](const std::string& what) {
+    std::printf("%s: %s\n", name.c_str(), what.c_str());
+    return false;
+  };
+  if (level.budgets.empty()) return wrong("has no budgets");
+  search.budget = level.budgets[0];
+  Design nothing;
+  search.evaluate(nothing, 1e9);
+  if (nothing.score < 0) return wrong("is won by doing nothing");
+  const size_t slash = name.find_last_of("/\\");
+  const std::string folder = name.substr(0, slash + 1) + "solutions/";
+  const std::string key = name.substr(slash + 1, name.size() - slash - 5);
+  double cheapest = 1e18;
+  int found = 0;
+  for (;; found++) {
+    const std::string stored = folder + key + "-" + std::to_string(found + 1) + ".txt";
+    if (!std::ifstream(stored)) break;
+    Design d;
+    if (!readDesign(stored.c_str(), d.changes)) return false;
+    const size_t changes = d.changes.size();
+    search.evaluate(d, 1e9);
+    if (d.changes.size() != changes) return wrong("design " + std::to_string(found + 1) + " cannot be built");
+    if (d.score >= 0) return wrong("design " + std::to_string(found + 1) + " does not win");
+    cheapest = std::min(cheapest, d.cost);
+  }
+  if (found == 0) return wrong("has no stored design");
+  return cheapest <= level.budgets[2] || wrong("nothing stored is within the Hard budget");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc > 2 && std::string(argv[1]) == "check") {
+    int bad = 0;
+    for (int i = 2; i < argc; i++) bad += !sound(argv[i]);
+    return bad ? 1 : 0;
+  }
   if (argc < 4) {
     std::fprintf(stderr,
                  "usage: traffic_search LEVEL_FILE BUDGET SECONDS [seed N] [scale DEMAND] [only TOOL,TOOL] "
                  "[without TOOL,TOOL] [scale DEMAND] [from "
-                 "DESIGN_FILE]\n  0 seconds: only judges the design of `from`\n");
+                 "DESIGN_FILE]\n       traffic_search check LEVEL_FILE...\n  0 seconds: only judges the "
+                 "design of `from`\n");
     return 2;
   }
-  std::ifstream file(argv[1], std::ios::binary);
-  std::stringstream text;
-  text << file.rdbuf();
   Search search;
-  if (const std::string problem = search.level.load(text.str()); !problem.empty()) {
-    std::fprintf(stderr, "%s: %s\n", argv[1], problem.c_str());
-    return 2;
-  }
+  if (!readLevel(argv[1], search.level)) return 2;
   Scenario& level = search.level;
   search.budget = std::atof(argv[2]);
   const double seconds = std::atof(argv[3]);

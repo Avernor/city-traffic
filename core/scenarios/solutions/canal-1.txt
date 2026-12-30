@@ -1,0 +1,2 @@
+# $14k, 33%
+lanes 0 70 one-way 2 east

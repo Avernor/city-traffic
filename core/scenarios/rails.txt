@@ -1,0 +1,62 @@
+traffic-scenario 1
+# Behind the tracks. Warehouses block every short cut. The old tunnel under the yard has been closed for years.
+seed 7
+target 42
+delay-limit 100
+tools build demolish lanes tunnel lights
+budget 1200000 750000 500000
+
+node nw -460 -200
+node ne 460 -200
+node sw -460 200
+node se 460 200
+node a -100 -200
+node b 320 -200
+node c -100 200
+node d 320 200
+node n -100 -400
+node s -100 400
+
+road nw a lanes 1 speed 50
+road a b lanes 1 speed 50
+road b ne lanes 1 speed 50
+road sw c lanes 1 speed 50
+road c d lanes 1 speed 50
+road d se lanes 1 speed 50
+road b d lanes 1 speed 50
+road n a lanes 1 speed 50
+road s c lanes 1 speed 50
+
+demand n s 256
+demand s n 256
+demand nw sw 162
+demand sw nw 162
+demand nw se 108
+demand se nw 108
+demand sw ne 108
+demand ne sw 108
+demand nw ne 81
+demand ne nw 81
+demand sw se 81
+demand se sw 81
+
+block -420 -150 -334 -20
+block -420 0 -334 150
+block -320 -150 -234 -20
+block -320 0 -234 150
+block -220 -150 -134 -20
+block -220 0 -134 150
+block -120 -150 -34 -20
+block -120 0 -34 150
+block -20 -150 66 -20
+block -20 0 66 150
+block 80 -150 166 -20
+block 80 0 166 150
+block 180 -150 266 -20
+block 180 0 266 150
+block 352 -306 410 -220
+block 139 287 190 363
+block 173 -335 255 -260
+block 71 -340 146 -267
+block -198 -358 -138 -276
+block -318 269 -253 336

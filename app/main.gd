@@ -191,7 +191,7 @@ func toggle_jams() -> void:
 
 
 func start_afresh() -> void:
-	Progress.keep_roads(key, "", difficulty)
+	Progress.keep_roads(key, "")
 	open(key)
 
 
@@ -375,7 +375,7 @@ func drum(delta: float) -> void:
 
 # The roads are different now.
 func show_change() -> void:
-	Progress.keep_roads(key, map.core.save(), difficulty)
+	Progress.keep_roads(key, map.core.save())
 	clock = 0.0
 	show_status()
 

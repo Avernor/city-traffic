@@ -1,0 +1,75 @@
+traffic-scenario 1
+# The alleys. A web of alleys without a single sign. You can build nothing here, only make rules.
+seed 7
+target 45
+delay-limit 100
+tools lanes lights one-way signs demolish
+budget 350000 200000 90000
+
+node n00 -170 -150
+node n01 -170 0
+node n02 -170 150
+node n10 0 -150
+node n11 0 0
+node n12 0 150
+node n20 170 -150
+node n21 170 0
+node n22 170 150
+node baker -170 -380
+node smith 170 -380
+node well -170 380
+node mint 0 380
+node inn -420 0
+node wall 420 0
+node cellar 170 380
+
+road n00 n10 lanes 1 speed 40
+road n00 n01 lanes 1 speed 40
+road n01 n11 lanes 1 speed 40
+road n01 n02 lanes 1 speed 40
+road n02 n12 lanes 1 speed 40
+road n10 n20 lanes 1 speed 40
+road n10 n11 lanes 1 speed 40
+road n11 n21 lanes 1 speed 40
+road n11 n12 lanes 1 speed 40
+road n12 n22 lanes 1 speed 40
+road n20 n21 lanes 1 speed 40
+road n21 n22 lanes 1 speed 40
+road baker n00 lanes 1 speed 50
+road smith n20 lanes 1 speed 50
+road well n02 lanes 1 speed 50
+road mint n12 lanes 1 speed 50
+road inn n01 lanes 1 speed 50
+road wall n21 lanes 1 speed 50
+road cellar n22 lanes 1 speed 50
+
+demand inn wall 351
+demand wall inn 351
+demand baker cellar 162
+demand cellar baker 162
+demand smith well 162
+demand well smith 162
+demand baker mint 81
+demand mint baker 81
+demand inn smith 81
+demand smith inn 81
+demand wall well 81
+demand well wall 81
+demand mint smith 81
+demand smith mint 81
+
+block -156 -206 -14 -156
+block -156 -144 -14 -94
+block -156 -56 -14 -6
+block -156 6 -14 56
+block -156 94 -14 144
+block -156 156 -14 206
+block 14 -206 156 -156
+block 14 -144 156 -94
+block 14 -56 156 -6
+block 14 6 156 56
+block 14 94 156 144
+block 14 156 156 206
+block -388 106 -300 204
+block -368 -324 -298 -273
+block 42 -321 135 -258
