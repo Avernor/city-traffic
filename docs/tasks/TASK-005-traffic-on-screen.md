@@ -1,6 +1,6 @@
 ---
 id: TASK-005
-status: review
+status: blocked
 owner: thread "Show real traffic on phone"
 ---
 # TASK-005: Traffic on screen
@@ -52,7 +52,7 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 Review: PASSED on 6a786d1, by an agent that did not write it. A first review of 177ede0 asked for changes.
-Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. The phone test passed. UNVERIFIED: the Product Owner's opinion of the traffic.
+Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and the Android app is built, signed and aligned for 16 KB pages. The phone test passed. PARTIAL: the Product Owner's opinion. In 0.1 everything seemed to move smoothly, but it was too far away to see well. In 0.1.1 maps open closer, at a junction. That version also fixes cars and lights that stayed hidden after a change of map; seen in rendered pictures, because the headless tests cannot see it.
 
 ### Phone test, 2026-12-30, app 0.1
 Run by the Product Owner on the reference phone, a moto g86 power 5G with its screen at 60 Hz. Everything is within budget.

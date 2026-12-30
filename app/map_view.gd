@@ -3,7 +3,7 @@ extends Control
 
 # Zoom: screen units for a metre.
 const CLOSEST := 14.0
-const OPENING := 2.2 # close enough to tell cars apart
+const OPENING := 6.0 # a car is 3 mm long on the reference phone
 
 var core := TrafficCore.new()
 var world := Node2D.new()
@@ -46,6 +46,9 @@ func open(text: String) -> String:
 	if problem:
 		return problem
 	roads.mesh = road_mesh()
+	# Godot does not notice that the shapes moved, and would hide them where there were none at first.
+	for shapes: MultiMeshInstance2D in [bars, cars]:
+		RenderingServer.canvas_item_set_custom_rect(shapes.get_canvas_item(), true, bounds.grow(20))
 	look()
 	show_step()
 	show_cars(1.0)
@@ -155,14 +158,22 @@ class Strips:
 
 # ---------------------------------------------------------------- Moving and zooming
 
-# Shows the middle of the map, or all of it.
+# Shows the junction nearest to the middle of the map, or all of it.
 func look(all := false) -> void:
 	if not bounds.has_area() or size.x <= 0.0 or size.y <= 0.0:
 		return
 	farthest = minf(size.x / bounds.size.x, size.y / bounds.size.y) * 0.95
 	fingers.clear()
 	var zoom := farthest if all else maxf(farthest, OPENING)
-	place(zoom, size / 2 - bounds.get_center() * zoom)
+	var middle := bounds.get_center()
+	if not all:
+		var nearest := INF
+		for junction in core.junctions():
+			var centre: Vector2 = junction.centre
+			if centre.distance_to(bounds.get_center()) < nearest:
+				nearest = centre.distance_to(bounds.get_center())
+				middle = centre
+	place(zoom, size / 2 - middle * zoom)
 
 
 # Applies a zoom and the screen position of the world origin, and keeps the map in sight.
