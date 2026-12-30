@@ -1,0 +1,45 @@
+= capital
+eval 'gap'
+B -283,-283 0,-400
+S
+T
+= capital
+eval 'gap+free'
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+eval 'gap+round'
+B -283,-283 0,-400
+J 170 0 Round
+J 0 170 Round
+J -170 0 Round
+J 0 -170 Round
+notool
+S
+T
+= capital
+eval 'gap wide+ring+free'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L 141 -341
+L 341 -141
+notool
+B -283,-283 0,-400
+L -141 -341
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T

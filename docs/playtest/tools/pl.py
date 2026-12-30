@@ -2,7 +2,7 @@
 import sys,subprocess,re
 # pl.py INSTANCE LEVEL [difficulty]: high-level plays from stdin
 inst,level=sys.argv[1:3]; diff=sys.argv[3] if len(sys.argv)>3 else "Normal"
-out=[] if level=="-" else [f"goto {level}","wait 1",f"press {diff}","wait 1.6"]
+out=[] if level=="-" else [f"goto {level}","wait 1",f"press {diff}","wait 1.6","press Menu","wait 0.4","press Start this level afresh","wait 1.2","press "+diff,"wait 1.6"]
 n=0
 for l in sys.stdin:
     a=l.split('#')[0].split()

@@ -1,0 +1,97 @@
+= downtown
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T
+C
+shot t1
+L -300 0 Whole
+shot t2
+= downtown
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+L 0 -300 Whole
+notool
+L 0 300 Whole
+notool
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+L -300 0 Whole
+notool
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T
+= capital
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+S
+T
+= capital
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= downtown
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+L 0 -300 Whole
+notool
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T

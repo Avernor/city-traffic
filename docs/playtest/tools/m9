@@ -1,0 +1,186 @@
+= capital
+eval 'I'
+L 145 60
+L 60 145
+L -60 145
+L -145 60
+L -145 -60
+L -60 -145
+L 60 -145
+L 145 -60
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+eval 'R+I+free'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+L 145 60
+L 60 145
+L -60 145
+L -145 60
+L -145 -60
+L -60 -145
+L 60 -145
+L 145 -60
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+eval 'R+I+round'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+L 145 60
+L 60 145
+L -60 145
+L -145 60
+L -145 -60
+L -60 -145
+L 60 -145
+L 145 -60
+notool
+J 170 0 Round
+J 0 170 Round
+J -170 0 Round
+J 0 -170 Round
+notool
+S
+T
+= capital
+eval 'free EW round NS'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 No lights
+J -170 0 No lights
+J 0 170 Round
+J 0 -170 Round
+notool
+S
+T
+= capital
+eval 'R+free+outer round'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+S
+T
+= capital
+eval 'outer rounds all'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+J 283 283 Round
+J -283 283 Round
+J -283 -283 Round
+J 283 -283 Round
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+eval 'R + outer round E, inner round'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+J 170 0 Round
+J 0 170 Round
+J -170 0 Round
+J 0 -170 Round
+notool
+S
+T
+= capital
+eval 'inner free, NS arms'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+L 0 510
+L 0 -510
+L 510 0
+L -510 0
+notool
+S
+T

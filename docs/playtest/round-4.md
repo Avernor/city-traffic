@@ -23,3 +23,33 @@ Still weak, worst first:
 3. Big cities have no short way to win yet: in `downtown` four roundabouts and six widenings ($1.08M) end at 72%, goal 45%.
 4. `riverside`: two bridges reach 37% (goal 45%) and still lose on one slow route, 124 s of waiting with a limit of 100 s.
    The card says so clearly.
+
+## After 0.7.1: branch claude/project-thread-gorjc4 at 49d078c
+
+Played on Normal, each design from the untouched level. "Free" means the traffic lights removed, which costs nothing.
+
+- Solved: a road that touches no other says "It joins no other road yet"; `morning` opens closer, though some white
+  is left at the left edge.
+- "Whole street" (one tap widens all that goes straight on) makes `downtown` shorter without giving it away:
+
+| `downtown`, goal 45% | Worst congestion | Cost |
+| --- | --- | --- |
+| Four inner lights free | 88% | $0 |
+| Four outer streets wide, lights kept | 70% | $2.12M |
+| Two outer streets (north to south) wide, lights free | 51% | $1.06M |
+| Three outer streets wide, lights free | 36%, lost on one slow route (108 s, limit 100 s) | $1.59M |
+| Four outer streets wide, lights free | **won, 30%** | $2.12M |
+
+- `capital` is better than rounds 1 and 3 said. The outer ring has a gap in the north west, and closing it is the bold move:
+
+| `capital`, goal 45% | Worst congestion | Cost |
+| --- | --- | --- |
+| Gap closed (-283,-283 to 0,-400), nothing else | 36%, lost on one slow route (110 s, limit 100 s) | $406k |
+| Seven ring roads wide, inner lights free, four roundabouts on the ring | **won, 38%** | $1.55M |
+| Gap closed, ring wide, inner lights free | **won, 24%** | $1.66M |
+
+Still weak, worst first:
+
+1. "Whole street" is never of use in `capital`: the ring bends about 45 degrees at each corner and the limit is 26, and the
+   avenues are blocked. The ring takes eight separate widenings.
+2. The first full idea already earns three stars in both (Hard is $2.65M and $1.95M), so there is no reason to try again.
