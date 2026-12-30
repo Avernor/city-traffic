@@ -1,6 +1,8 @@
 extends RefCounted
 # Shared look of the screens. Buttons are at least 9 mm high on the reference phone.
 
+const COLORS := {"pressed": Color(0.13, 0.4, 0.7), "disabled": Color(0.13, 0.16, 0.2)}
+
 
 static func button(text: String, action: Callable) -> Button:
 	var b := Button.new()
@@ -9,7 +11,7 @@ static func button(text: String, action: Callable) -> Button:
 	b.add_theme_font_size_override("font_size", 28)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.13, 0.4, 0.7) if state == "pressed" else Color(0.2, 0.25, 0.32)
+		box.bg_color = COLORS.get(state, Color(0.2, 0.25, 0.32))
 		box.set_corner_radius_all(12)
 		box.set_content_margin_all(12)
 		b.add_theme_stylebox_override(state, box)

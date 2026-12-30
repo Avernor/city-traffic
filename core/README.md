@@ -6,6 +6,7 @@ A C++17 library without Godot or any other dependency. It loads a road network, 
 | :- | :- |
 | `src/network` | Nodes and roads, and what follows from them: lanes, turns, conflicts, priorities, signal stages |
 | `src/scenario` | The scenario file |
+| `src/editing` | The player's changes to the roads: validity, cost, undo and redo |
 | `src/traffic` | Vehicles, junction rules, routes, entry queues, gridlock |
 | `src/rushhour` | Congestion, the win rules and the rush-hour test |
 | `tools/run.cpp` | Runs a scenario file and prints a report, or gives it the rush-hour test |
@@ -43,6 +44,15 @@ Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory
 - The test ends as soon as every measured trip has arrived.
 - Without `target` and `delay-limit` nobody can win.
 - The values in `crossing.txt` are provisional. With them, removing the traffic light, a free change, wins for some demand seeds. Settle that when the prototype scenario is designed.
+
+## Changing roads
+`Editor` plans a change, says what it costs or why it is impossible, and makes it on `commit`. `Traffic::changeRoads` takes the new roads over while cars are driving.
+
+- A new road is straight, 50 km/h, and becomes a junction with every road it crosses. Its ends, and its crossings, go to a junction that is less than 30 m away.
+- Roads that lead off the map cannot be demolished, so every place with demand keeps exactly one road.
+- The cost compares the finished design with the original roads, whatever happened in between. A widened original road costs less than a new one. The prices in `editing.hpp` are provisional.
+- Traffic lights go when a junction is left with fewer than three roads, and pieces of one road that no longer meet anything are joined again.
+- Cars on unchanged roads and junctions notice nothing. The rest keep their place, or close up where the road has less room. Cars in a changed junction jump to the start of the road they were taking. Cars that lose their road, their way or their space are taken away and counted as `stranded`.
 
 ## How traffic behaves
 - Traffic drives on the right (an assumption, not yet confirmed by the Product Owner).

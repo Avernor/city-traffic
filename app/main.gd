@@ -3,6 +3,7 @@ extends Control
 
 const UI := preload("res://ui.gd")
 const MapView := preload("res://map_view.gd")
+const Tools := preload("res://tools.gd")
 const PhoneTest := preload("res://phone_test.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
@@ -17,6 +18,7 @@ var menu := UI.panel()
 var menu_button := UI.button("Menu", toggle_menu)
 var pause_button := UI.button("Pause", toggle_pause)
 var speed_button := UI.button("1×", next_speed)
+var tools: Tools
 var test: PhoneTest
 var paused := false
 var speed := 1
@@ -34,7 +36,14 @@ func _ready() -> void:
 	info.add_child(status)
 	info.position = Vector2(12, 12)
 	panel.add_child(info)
-	corner(menu_button, PRESET_TOP_RIGHT)
+	tools = Tools.new(map)
+	panel.add_child(tools)
+	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	tools.changed.connect(show_change)
+	var top := HBoxContainer.new()
+	for button: Button in [tools.undo_button, tools.redo_button, menu_button]:
+		top.add_child(button)
+	corner(top, PRESET_TOP_RIGHT)
 	bar.add_child(pause_button)
 	bar.add_child(speed_button)
 	corner(bar, PRESET_BOTTOM_RIGHT)
@@ -50,7 +59,7 @@ func _ready() -> void:
 	menu.set_anchors_and_offsets_preset(PRESET_CENTER)
 	menu.grow_horizontal = GROW_DIRECTION_BOTH
 	menu.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [menu_button, bar, menu]
+	map.shields = [top, bar, menu, tools.bar, tools.answer]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -74,11 +83,18 @@ func open(key: String) -> void:
 		status.text = problem
 		set_process(false)
 		return
+	tools.start_over()
 	map.core.run(HEAD_START)
 	clock = 0.0
 	map.show_step()
 	set_paused(false)
 	set_process(true)
+	show_status()
+
+
+# The roads are different now.
+func show_change() -> void:
+	clock = 0.0
 	show_status()
 
 
@@ -103,8 +119,13 @@ func show_status() -> void:
 	status.text = "%d:%02d    %d cars driving    %d arrived" % [seconds / 60, seconds % 60, core.driving(), core.arrived()]
 	if core.waiting():
 		status.text += "    %d waiting to get in" % core.waiting()
+	if core.stranded():
+		status.text += "    %d lost their way" % core.stranded()
 	if core.gridlocked():
 		status.text += "    GRIDLOCK"
+	status.text += "\nRoad works: %s" % Tools.money(core.cost())
+	if core.routes_cut_off():
+		status.text += "    %d %s cut off" % [core.routes_cut_off(), "route is" if core.routes_cut_off() == 1 else "routes are"]
 
 
 func set_paused(on: bool) -> void:
@@ -165,5 +186,7 @@ func _notification(what: int) -> void:
 			end_test()
 		elif menu.visible:
 			toggle_menu()
+		elif tools.tool:
+			tools.choose("")
 		else:
 			get_tree().quit()

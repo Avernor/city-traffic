@@ -1,8 +1,16 @@
 extends Control
 # The map: roads, stop lines and vehicles of a TrafficCore, moved with one finger and zoomed with two.
+# While `drawing`, one finger is for the tools instead, and two fingers move and zoom.
+
+# Places on the map, in metres. A second finger, or anything else that interrupts, ends in `gave_up`.
+signal pressed(at: Vector2)
+signal dragged(at: Vector2)
+signal released(at: Vector2)
+signal gave_up
 
 # Zoom: screen units for a metre.
 const CLOSEST := 14.0
+const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 
 var core := TrafficCore.new()
@@ -13,6 +21,11 @@ var cars := MultiMeshInstance2D.new()
 var bounds := Rect2()
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
+var drawing := false
+var stroke := -1 # the finger that is drawing
+var stroke_start := Vector2.ZERO
+var stroke_begun := false
+var marks := Node2D.new() # for the tools to draw on
 var shields: Array[Control] = [] # touches that start on these are not for the map
 
 
@@ -28,7 +41,7 @@ func _ready() -> void:
 		shapes.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
-	for layer: Node2D in [roads, bars, cars]:
+	for layer: Node2D in [roads, bars, cars, marks]:
 		world.add_child(layer)
 	add_child(world)
 	resized.connect(look)
@@ -45,14 +58,20 @@ func open(text: String) -> String:
 	var problem := core.load(text)
 	if problem:
 		return problem
+	show_roads()
+	look()
+	return ""
+
+
+# Call when the roads have changed.
+func show_roads() -> void:
 	roads.mesh = road_mesh()
 	# Godot does not notice that the shapes moved, and would hide them where there were none at first.
 	for shapes: MultiMeshInstance2D in [bars, cars]:
 		RenderingServer.canvas_item_set_custom_rect(shapes.get_canvas_item(), true, bounds.grow(20))
-	look()
+	farthest = whole_map()
 	show_step()
 	show_cars(1.0)
-	return ""
 
 
 # Call after every step of the core.
@@ -158,12 +177,16 @@ class Strips:
 
 # ---------------------------------------------------------------- Moving and zooming
 
+func whole_map() -> float:
+	return minf(size.x / bounds.size.x, size.y / bounds.size.y) * 0.95
+
+
 # Shows the junction nearest to the middle of the map, or all of it.
 func look(all := false) -> void:
 	if not bounds.has_area() or size.x <= 0.0 or size.y <= 0.0:
 		return
-	farthest = minf(size.x / bounds.size.x, size.y / bounds.size.y) * 0.95
-	fingers.clear()
+	farthest = whole_map()
+	drop_fingers()
 	var zoom := farthest if all else maxf(farthest, OPENING)
 	var middle := bounds.get_center()
 	if not all:
@@ -181,29 +204,75 @@ func place(zoom: float, origin: Vector2) -> void:
 	world.scale = Vector2(zoom, zoom)
 	var middle := ((size / 2 - origin) / zoom).clamp(bounds.position, bounds.end)
 	world.position = size / 2 - middle * zoom
+	marks.queue_redraw() # some marks keep their size on the screen
 	(cars.material as ShaderMaterial).set_shader_parameter("far", clampf(remap(zoom, 1.0, 4.0, 1.0, 0.0), 0.0, 1.0))
+
+
+func to_map(at: Vector2) -> Vector2:
+	return (at - world.position) / world.scale
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var at: Vector2 = make_input_local(event).position
 		if not event.pressed:
-			fingers.erase(event.index)
+			lift(event.index, event.canceled)
 		elif is_visible_in_tree() and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
+			if drawing and fingers.is_empty():
+				stroke = event.index
+				stroke_start = at
+			elif stroke >= 0:
+				give_up()
 			fingers[event.index] = at
 	elif event is InputEventScreenDrag and fingers.has(event.index):
 		move(event.index, make_input_local(event).position)
 
 
+# Nothing is drawn before the finger has clearly moved: it may be the first of two.
+func draw_to(at: Vector2) -> void:
+	if not stroke_begun and at.distance_to(stroke_start) > TAP:
+		stroke_begun = true
+		pressed.emit(to_map(stroke_start))
+	if stroke_begun:
+		dragged.emit(to_map(at))
+
+
+func lift(index: int, canceled: bool) -> void:
+	if index == stroke:
+		if canceled:
+			give_up()
+		else:
+			if not stroke_begun:
+				pressed.emit(to_map(stroke_start))
+			stroke = -1
+			stroke_begun = false
+			released.emit(to_map(fingers[index]))
+	fingers.erase(index)
+
+
+func give_up() -> void:
+	if stroke_begun:
+		gave_up.emit()
+	stroke = -1
+	stroke_begun = false
+
+
+func drop_fingers() -> void:
+	give_up()
+	fingers.clear()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		fingers.clear()
+		drop_fingers()
 
 
 func move(index: int, at: Vector2) -> void:
 	var before: Vector2 = fingers[index]
 	fingers[index] = at
-	if fingers.size() == 1:
+	if index == stroke:
+		draw_to(at)
+	elif fingers.size() == 1 and not drawing:
 		place(world.scale.x, world.position + at - before)
 	elif fingers.size() == 2:
 		var keys := fingers.keys()

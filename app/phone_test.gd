@@ -1,5 +1,5 @@
 extends Control
-# Measures milestone 4 on this phone: same result as the PC, step time, rush-hour time, frame time and memory.
+# Measures this phone: same result as the PC, step time, rush-hour time, frame time, memory and road editing.
 
 signal closed
 
@@ -56,6 +56,9 @@ func run() -> void:
 	for n in COUNTS:
 		await measure(n)
 	set_process(false)
+	var ms := edit(map)
+	lines.append("Changing roads in the city: preview %.1f ms (%s 50), change %.1f ms (%s 100)" % [
+		ms.x, verdict(ms.x, 50.0), ms.y, verdict(ms.y, 100.0)])
 	done = true
 	report.text = "\n".join(lines)
 	print(report.text)
@@ -111,6 +114,17 @@ func measure(n: int) -> void:
 	lines.append("%d cars: step %.3f ms (%s 0.4). Frame 95%% %.1f ms (%s 25), 99%% %.1f ms (%s 33), worst %.1f, %.0f fps\n        app memory, graphics possibly not included: %.0f MB (%s 300)" % [
 		driving, step, verdict(step, 0.4), p95, verdict(snappedf(p95, 0.1), 25.0), p99, verdict(snappedf(p99, 0.1), 33.0),
 		percentile(shown, 1.0), shown.size() / SECONDS, memory, verdict(memory, 300.0)])
+
+
+# Milliseconds to plan a road through the city, and to build and show it. Negative if that failed.
+static func edit(city: MapView) -> Vector2:
+	var start := Time.get_ticks_usec()
+	city.core.plan_road(Vector2(75, 210), Vector2(605, 210), 1, 5)
+	var planned := Time.get_ticks_usec()
+	if not city.core.commit():
+		return Vector2(-1, -1)
+	city.show_roads()
+	return Vector2(planned - start, Time.get_ticks_usec() - planned) / 1000.0
 
 
 # The same work for each frame as in the game.
