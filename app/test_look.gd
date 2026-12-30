@@ -57,7 +57,7 @@ func tunes() -> void:
 	check("every place has its music", missing.is_empty())
 
 
-# Every level that has one gets its landmark, and it stays on its block.
+# Every landmark is there, stays on its block, and has no trees on its roof.
 func landmarks() -> void:
 	var wrong := []
 	for key: String in Landmarks.ALL:
@@ -67,18 +67,24 @@ func landmarks() -> void:
 		blocks.assign(core.blocks())
 		var town := Scenery.new()
 		town.choose(Levels.find(key).get("place", ""), key)
-		town.blocks = blocks
-		town.build_blocks()
 		var sites := Landmarks.sites(key, blocks)
-		if problem or sites.is_empty() or town.houses.mesh.get_surface_count() == 0:
+		if problem or sites.is_empty():
 			wrong.append(key)
 		for site in sites:
+			var first := [town.points.size(), town.ground_marks.size(), 0, town.places.size()]
+			var landmark := Landmarks.new(town)
+			landmark.build(key, site)
+			var all := landmark.outline(first)
+			if all.size() < 20 or not Array(all).all(func(p: Vector2) -> bool: return site.grow(0.1).has_point(p)):
+				wrong.append("%s does not fit" % key)
+			if Array(town.places.slice(first[3])).any(landmark.on_roof.bind(first[0])):
+				wrong.append("%s has trees on its roof" % key)
 			if site.get_center().distance_to(Landmarks.ALL[key][1]) > 160.0 and Landmarks.ALL[key][0] != "mountains":
 				wrong.append("%s is far away" % key)
 		for part: Node in [town.ground, town.fields, town.water, town.islands, town.yards, town.houses, town.tree_shadows, town.trees, town.haze]:
 			part.free()
 	print("     ", wrong)
-	check("every landmark has its block", wrong.is_empty())
+	check("every landmark fits its block", wrong.is_empty())
 
 
 func boats() -> void:

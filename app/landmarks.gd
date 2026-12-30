@@ -100,7 +100,58 @@ static func sites(level: String, blocks: Array[Rect2]) -> Array[Rect2]:
 
 
 func build(level: String, block: Rect2) -> void:
-	call(ALL[level][0], block.grow(-5.0), block.get_center())
+	var at := block.get_center()
+	var first := [town.points.size(), town.ground_marks.size(), town.shadows.size(), town.places.size()]
+	call(ALL[level][0], block.grow(-5.0), at)
+	# Smaller where the block is small: a road may pass right beside it.
+	var fit := 1.0
+	for p in outline(first):
+		var away := (p - at).abs()
+		fit = minf(fit, minf(block.size.x / 2.0 / maxf(away.x, 0.1), block.size.y / 2.0 / maxf(away.y, 0.1)))
+	if fit < 1.0:
+		var smaller := Transform2D(0.0, Vector2(fit, fit), 0.0, at - at * fit)
+		for i in range(first[0], town.points.size()):
+			town.points[i] = smaller * town.points[i]
+			town.heights[i].x *= fit
+		for i in range(first[1], town.ground_marks.size()):
+			town.ground_marks[i][0] = smaller * (town.ground_marks[i][0] as PackedVector2Array)
+		for i in range(first[2], town.shadows.size()):
+			town.shadows[i] = smaller * town.shadows[i]
+		for i in range(first[3], town.places.size()):
+			town.places[i] = smaller * town.places[i]
+			town.sizes[i] *= fit
+		for i in turning.size():
+			turning[i] *= fit
+			turning_heights[i].x *= fit
+		axle = smaller * axle
+	for i in range(town.places.size() - 1, first[3] - 1, -1):
+		if on_roof(town.places[i], first[0]):
+			town.places.remove_at(i)
+			town.sizes.remove_at(i)
+
+
+# Everything that was drawn since `first`, except shadows. What turns: its whole circle.
+func outline(first: Array) -> PackedVector2Array:
+	var out := town.points.slice(first[0]) + town.places.slice(first[3])
+	for i in range(first[1], town.ground_marks.size()):
+		out.append_array(town.ground_marks[i][0])
+	if turning:
+		var reach := swing()
+		out.append_array([axle - Vector2(reach, reach), axle + Vector2(reach, reach)])
+	return out
+
+
+func swing() -> float:
+	return Array(turning).reduce(func(most: float, p: Vector2) -> float: return maxf(most, p.length()), 0.0)
+
+
+func on_roof(at: Vector2, first: int) -> bool:
+	if turning and at.distance_to(axle) < swing() + 2.0:
+		return true
+	for i in range(first, town.points.size(), 3):
+		if Geometry2D.point_is_inside_triangle(at, town.points[i], town.points[i + 1], town.points[i + 2]):
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- Shapes
@@ -482,7 +533,7 @@ func carousel(r: Rect2, at: Vector2) -> void:
 			turning_heights.append(Vector2([20.0, 11.0, 11.0, 20.0][k], -1.0))
 			turning_colors.append(RED if i % 2 else Color("fff6e4"))
 	var paints: Array[Color] = [Color("4aa3df"), GOLD, Color("f08fb0"), Color("7cc576")]
-	for i in 4:
+	for i in 4 if minf(r.size.x, r.size.y) > 65.0 else 0:
 		var foot := Scenery.corners(r.grow(-11.0))[i]
 		spire(foot, 13.0, 5.0, 11.0, CREAM, paints[i])
 	trees_around(at, r.size / 2.0 - Vector2(3, 3), 8, 3.6)
