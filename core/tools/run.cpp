@@ -1,16 +1,36 @@
-// Runs a scenario file and reports what happened.
+// Runs a scenario file and reports what happened, or gives it the rush-hour test.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
 
-#include "traffic.hpp"
+#include "rushhour.hpp"
+
+namespace {
+
+int rushHour(const traffic::Scenario& scenario) {
+  const traffic::RushHourResult r = traffic::rushHourTest(scenario, scenario.network);
+  if (!r.connected) return 1;
+  std::printf("congestion %.1f (%.1f, %.1f, %.1f in each third), target %.0f\n", r.congestion, r.thirds[0],
+              r.thirds[1], r.thirds[2], scenario.target);
+  std::printf("%d of %d trips arrived%s\n", r.arrived, r.trips, r.gridlocked ? ", GRIDLOCK" : "");
+  for (size_t d = 0; d < scenario.demand.size(); d++)
+    std::printf("%s to %s: %.0f s average delay, limit %.0f\n",
+                scenario.network.nodes[scenario.demand[d].from].name.c_str(),
+                scenario.network.nodes[scenario.demand[d].to].name.c_str(), r.averageDelay[d],
+                scenario.delayLimit);
+  std::printf(r.won() ? "WON\n" : "NOT WON\n");
+  return 0;
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
+  const bool test = argc == 3 && std::string(argv[2]) == "test";
   const double minutes = argc > 2 ? std::atof(argv[2]) : 30;
-  if (argc < 2 || argc > 3 || !(minutes > 0 && minutes <= 1440)) {
-    std::fprintf(stderr, "usage: traffic_run SCENARIO_FILE [MINUTES]\n");
+  if (argc < 2 || argc > 3 || !(test || (minutes > 0 && minutes <= 1440))) {
+    std::fprintf(stderr, "usage: traffic_run SCENARIO_FILE [MINUTES | test]\n");
     return 2;
   }
   std::ifstream file(argv[1], std::ios::binary);
@@ -28,6 +48,8 @@ int main(int argc, char** argv) {
   for (const auto& route : missing)
     std::printf("NOT CONNECTED: %s to %s\n", scenario.network.nodes[route.from].name.c_str(),
                 scenario.network.nodes[route.to].name.c_str());
+
+  if (test) return rushHour(scenario);
 
   const double step = 0.2;
   traffic::Traffic traffic(scenario, step);

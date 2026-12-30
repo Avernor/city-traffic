@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "grid.hpp"
-#include "traffic.hpp"
+#include "rushhour.hpp"
 
 namespace {
 
@@ -64,21 +64,6 @@ int speed(double limit) {
   return limit > 0 && best[1] > limit ? 1 : 0;
 }
 
-// Lost travel time as in decision 0004, without its win rules: trips due in minutes 10 to 25, 15 minutes to
-// finish.
-double congestion(const Scenario& s, double step) {
-  Traffic traffic(s, step);
-  traffic.run(static_cast<int>(2400 / step + 0.5));
-  double best = 0, actual = 0;
-  for (const traffic::Trip& trip : traffic.trips()) {
-    if (trip.due < 600 || trip.due >= 1500) continue;
-    const double empty = traffic.emptyRoadTime(trip.demand);
-    best += empty;
-    actual += std::max(empty, (trip.arrived >= 0 ? trip.arrived : traffic.time()) - trip.due);
-  }
-  return 100 * (1 - best / actual);
-}
-
 int steps(const std::string& folder) {
   auto read = [&](const std::string& name) {
     std::ifstream file(folder + "/" + name);
@@ -109,7 +94,7 @@ int steps(const std::string& folder) {
       double sum = 0;
       for (int seed = 1; seed <= 5; seed++) {
         s.seed = static_cast<uint64_t>(seed);
-        sum += congestion(s, step);
+        sum += rushHourTest(s, s.network, step).congestion;
       }
       std::printf(" %8.1f", sum / 5);
     }

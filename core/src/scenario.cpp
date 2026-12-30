@@ -48,6 +48,9 @@ class Parser {
 
   std::string line(const std::vector<std::string_view>& w) {
     if (w[0] == "seed") return seed(w);
+    if (w[0] == "target") return limit(w, "expected: target PERCENT(1 to 99)", 99, s_.target);
+    if (w[0] == "delay-limit")
+      return limit(w, "expected: delay-limit SECONDS(1 to 3600)", 3600, s_.delayLimit);
     if (w[0] == "node") return node(w);
     if (w[0] == "road") return road(w);
     if (w[0] == "demand") return demand(w);
@@ -83,6 +86,13 @@ class Parser {
     if (!value || *value != static_cast<double>(static_cast<uint64_t>(*value)))
       return "expected: seed WHOLE_NUMBER";
     s_.seed = static_cast<uint64_t>(*value);
+    return "";
+  }
+
+  static std::string limit(const Words& w, const char* expected, double most, double& result) {
+    const auto value = w.size() == 2 ? within(w[1], 1, most) : std::nullopt;
+    if (!value) return expected;
+    result = *value;
     return "";
   }
 
@@ -174,8 +184,12 @@ std::string Scenario::load(std::string_view text) {
 }
 
 std::vector<Route> Scenario::missingRoutes() const {
-  std::vector<Route> missing;
-  for (const Route& route : required) {
+  std::vector<Route> routes = required, missing;
+  for (const Demand& d : demand)
+    if (std::none_of(required.begin(), required.end(),
+                     [&](const Route& r) { return r.from == d.from && r.to == d.to; }))
+      routes.push_back({d.from, d.to});
+  for (const Route& route : routes) {
     // Follow turns, not nodes: a car cannot make a U-turn.
     std::vector<bool> seen(network.links.size(), false);
     std::vector<int> open;
@@ -194,7 +208,8 @@ std::vector<Route> Scenario::missingRoutes() const {
       for (int k = 0; k < network.links[link].lanes; k++)
         for (int t : network.lanes[network.links[link].firstLane + k].turns) visit(network.turns[t].toLink);
     }
-    if (!connected) missing.push_back(route);
+    if (!connected || network.roadCount(route.from) != 1 || network.roadCount(route.to) != 1)
+      missing.push_back(route);
   }
   return missing;
 }

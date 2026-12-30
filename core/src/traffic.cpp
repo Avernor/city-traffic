@@ -226,6 +226,17 @@ void Traffic::changeLanes() {
   }
 }
 
+// Whether a lane on the first road of a route goes the right way at the next two junctions. Drivers who only
+// sort themselves out on the last road cut in there, and hold everyone up.
+bool Traffic::leadsOn(int lane, const std::vector<int>& route) const {
+  if (route.size() < 2) return true;
+  const auto& turns = network_.lanes[lane].turns;
+  return std::any_of(turns.begin(), turns.end(), [&](int t) {
+    return network_.turns[t].toLink == route[1] &&
+           (route.size() < 3 || network_.serves(network_.turns[t].toLane, route[2]));
+  });
+}
+
 void Traffic::changeLane(int id) {
   Vehicle& me = vehicles_[id];
   const int first = network_.links[me.route[0]].firstLane;
@@ -233,11 +244,12 @@ void Traffic::changeLane(int id) {
   const bool last = me.route.size() == 1;
   const bool forced = !last && !network_.serves(me.lane, me.route[1]);
   if (!last && !network_.serves(other, me.route[1])) return;
-  if (!forced && steps_ < me.laneChangeAfter) return;
+  const bool early = !forced && leadsOn(other, me.route) && !leadsOn(me.lane, me.route);
+  if (!forced && !early && (steps_ < me.laneChangeAfter || !leadsOn(other, me.route))) return;
   auto& from = lanes_[me.lane].vehicles;
   auto& to = lanes_[other].vehicles;
   const auto& expected = lanes_[other].expected;
-  if (!expected.empty() && !hasSpace(other)) return;  // That space is promised to someone in the junction.
+  if (!expected.empty() && !hasSpace(other, 1)) return;  // That space is promised to someone in the junction.
 
   const auto mine = std::find(from.begin(), from.end(), id);
   const auto place = std::find_if(to.begin(), to.end(), [&](int o) { return vehicles_[o].x <= me.x; });
@@ -270,7 +282,7 @@ void Traffic::changeLane(int id) {
     followerLoss = std::max(0.0, after - before);
   }
   const double oldTerm = term(me.lane, mine == from.begin() ? nullptr : &vehicles_[*(mine - 1)]);
-  if (!forced && oldTerm - newTerm - kPoliteness * followerLoss < kChangeGain) return;
+  if (!forced && !early && oldTerm - newTerm - kPoliteness * followerLoss < kChangeGain) return;
 
   to.insert(place, id);
   from.erase(mine);
@@ -310,9 +322,36 @@ Light Traffic::light(int turnId) const {
   return Light::kRed;
 }
 
-bool Traffic::hasSpace(int lane) const {
-  const size_t count = lanes_[lane].vehicles.size() + lanes_[lane].expected.size() + 1;
+bool Traffic::hasSpace(int lane, int more) const {
+  const size_t count = lanes_[lane].vehicles.size() + lanes_[lane].expected.size() + more;
   return static_cast<double>(count) * kVehicleSpace <= network_.lanes[lane].path.length;
+}
+
+// For one more vehicle from a junction. The space someone beside needs is not given away.
+bool Traffic::hasSpace(int lane) const { return hasSpace(lane, waitingBeside(lane) >= 0 ? 2 : 1); }
+
+// The driver who is first in line in the lane beside this one and can only go on from this one, or -1.
+int Traffic::waitingBeside(int lane) const {
+  const Link& link = network_.links[network_.lanes[lane].link];
+  if (link.lanes < 2) return -1;
+  const int beside = lane == link.firstLane ? lane + 1 : link.firstLane;
+  if (lanes_[beside].vehicles.empty()) return -1;
+  const int id = lanes_[beside].vehicles.front();
+  const Vehicle& vehicle = vehicles_[id];
+  if (vehicle.turn >= 0 || vehicle.v > 0.1 || toLine(vehicle) > 5 || vehicle.route.size() < 2) return -1;
+  return network_.serves(lane, vehicle.route[1]) && !network_.serves(beside, vehicle.route[1]) ? id : -1;
+}
+
+// Distance to the tail of a driver waiting beside `lane` whom this one lets in, or a negative number. x: its
+// front bumper along the lane, negative before it. The first driver who can comfortably stop behind that tail
+// does so, which opens a gap in even the steadiest stream.
+double Traffic::roomToLeave(const Vehicle& vehicle, int lane, double x) const {
+  const int waiting = waitingBeside(lane);
+  if (waiting < 0) return -1;
+  // Everyone cleared to enter this lane must still fit behind.
+  if (!lanes_[lane].expected.empty() && !hasSpace(lane, 1)) return -1;
+  const double gap = vehicles_[waiting].x - kVehicleLength - x;
+  return gap > 0 && followTerm(vehicle.v, gap, 0) <= kForcedBraking ? gap : -1;
 }
 
 // Front bumper relative to the start of a turn that the vehicle is making, has left or is cleared to make.
@@ -338,6 +377,7 @@ void Traffic::clearJunction(int node) {
       if (next == list.end()) continue;
       const Vehicle& vehicle = vehicles_[*next];
       if (vehicle.route.size() < 2 || toLine(vehicle) > lookAhead(vehicle.v)) continue;
+      if (roomToLeave(vehicle, vehicle.lane, vehicle.x) >= 0) continue;
       const auto& turns = network_.lanes[lane].turns;
       const auto turn = std::find_if(turns.begin(), turns.end(),
                                      [&](int t) { return network_.turns[t].toLink == vehicle.route[1]; });
@@ -542,6 +582,7 @@ double Traffic::acceleration(int id, int leader) const {
     }
     if (me.turn < 0) {
       if (me.route.size() > 1 || blocked_[me.route[0]]) stopAt(line);
+      if (const double room = roomToLeave(me, me.lane, me.x); room >= 0) follow(room, 0);
     } else {
       const double turnSpeed = network_.turns[me.turn].speed;
       wantedSpeed =
@@ -565,6 +606,7 @@ double Traffic::acceleration(int id, int leader) const {
       const Vehicle& other = vehicles_[target.vehicles.back()];
       follow(remaining + other.x - kVehicleLength, other.v);
     }
+    if (const double room = roomToLeave(me, turn.toLane, -remaining); room >= 0) follow(room, 0);
     if (left > 1 || blocked_[turn.toLink]) stopAt(remaining + network_.lanes[turn.toLane].path.length);
   }
   return std::max(freeAcceleration(me.v, wantedSpeed) - braking, -kMaxBraking);
