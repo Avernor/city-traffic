@@ -1,6 +1,6 @@
 ---
 id: TASK-003
-status: review
+status: done
 owner: phone trials thread
 ---
 # TASK-003: Phone trials
@@ -45,8 +45,8 @@ Readings from the phone. Results from a PC or emulator do not count as passed.
 Pull request with the build setup, the test app file for the Product Owner, and recorded results.
 
 ## Results
-Review: two rounds, at a3b67e5 and 5598c71. The second found nothing that blocks a trial, and its three smaller points are fixed.
-Verification: PARTIAL. The headless tests pass on Linux, and the speed test ran on the Product Owner's phone. So did the joining test.
+Review: PASSED at a44f2ef, by an agent that did not write it. Earlier rounds at a3b67e5 and 5598c71 asked for changes.
+Verification: PASSED. The headless tests pass on Linux, and the speed and joining tests ran on the Product Owner's phone.
 
 ### Speed test, 2026-12-30, app version 1
 The phone reports itself as "moto g86 power 5G", with the screen at 60 Hz.
