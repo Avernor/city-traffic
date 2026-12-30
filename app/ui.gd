@@ -1,5 +1,5 @@
 extends RefCounted
-# Shared look of the trial screens. Buttons are at least 9 mm high on the reference phone.
+# Shared look of the screens. Buttons are at least 9 mm high on the reference phone.
 
 
 static func button(text: String, action: Callable) -> Button:
@@ -24,3 +24,13 @@ static func label(text := "", size := 26) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+static func panel() -> PanelContainer:
+	var p := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.07, 0.09, 0.11, 0.85)
+	box.set_corner_radius_all(14)
+	box.set_content_margin_all(14)
+	p.add_theme_stylebox_override("panel", box)
+	return p

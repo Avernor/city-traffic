@@ -1,9 +1,0 @@
-[configuration]
-
-entry_symbol = "trials_init"
-compatibility_minimum = "4.8"
-
-[libraries]
-
-linux.x86_64 = "res://bin/libtrials.linux.template_release.x86_64.so"
-android.arm64 = "res://bin/libtrials.android.template_release.arm64.so"

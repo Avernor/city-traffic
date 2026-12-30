@@ -1,6 +1,10 @@
 .godot/
 bin/
 build/
+# Written by build.mjs.
+scenarios/crossing.txt
+scenarios/town.txt
+scenarios/expected.json
 native/*.o
 native/*.os
 .sconsign.dblite

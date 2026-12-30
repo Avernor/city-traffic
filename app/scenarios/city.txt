@@ -1,0 +1,388 @@
+traffic-scenario 1
+# A dense city that holds more than 1,000 vehicles after 15 minutes. For the speed test on the phone.
+seed 11
+node c0_0 5 -6 signal
+node c1_0 144 -3
+node c2_0 281 8 signal
+node c3_0 417 9
+node c4_0 546 2 signal
+node c5_0 661 12 signal
+node c6_0 810 10 signal
+node c7_0 938 6
+node c8_0 1067 14 signal
+node c9_0 1206 -11
+node c10_0 1347 1 signal
+node c0_1 13 128 signal
+node c1_1 133 138 signal
+node c2_1 259 139 signal
+node c3_1 398 121 signal
+node c4_1 549 127 signal
+node c5_1 674 129 signal
+node c6_1 801 148 signal
+node c7_1 955 133 signal
+node c8_1 1071 145 signal
+node c9_1 1226 123 signal
+node c10_1 1340 140 signal
+node c0_2 5 270 signal
+node c1_2 125 260
+node c2_2 256 283 signal
+node c3_2 391 262
+node c4_2 550 262 signal
+node c5_2 666 283 signal
+node c6_2 801 265 signal
+node c7_2 941 262
+node c8_2 1083 284 signal
+node c9_2 1222 276
+node c10_2 1342 261 signal
+node c0_3 8 397
+node c1_3 149 403 signal
+node c2_3 265 391 signal
+node c3_3 402 404 signal
+node c4_3 531 395
+node c5_3 669 393 signal
+node c6_3 806 400
+node c7_3 957 410 signal
+node c8_3 1084 391 signal
+node c9_3 1220 412 signal
+node c10_3 1358 401
+node c0_4 -12 535 signal
+node c1_4 132 552 signal
+node c2_4 265 541 signal
+node c3_4 413 536 signal
+node c4_4 531 541 signal
+node c5_4 676 548 signal
+node c6_4 801 527 signal
+node c7_4 939 526 signal
+node c8_4 1089 537 signal
+node c9_4 1228 538 signal
+node c10_4 1336 543 signal
+node c0_5 11 674
+node c1_5 132 673 signal
+node c2_5 274 687 signal
+node c3_5 391 675 signal
+node c4_5 527 683
+node c5_5 666 680 signal
+node c6_5 802 664
+node c7_5 955 668 signal
+node c8_5 1092 675 signal
+node c9_5 1212 677 signal
+node c10_5 1347 689
+node w0 -145 -6
+node e0 1497 1
+node w1 -137 128
+node e1 1490 140
+node w2 -145 270
+node e2 1492 261
+node w3 -142 397
+node e3 1508 401
+node w4 -162 535
+node e4 1486 543
+node w5 -139 674
+node e5 1497 689
+node n0 5 -126
+node s0 11 794
+node n1 144 -123
+node s1 132 793
+node n2 281 -112
+node s2 274 807
+node n3 417 -111
+node s3 391 795
+node n4 546 -118
+node s4 527 803
+node n5 661 -108
+node s5 666 800
+node n6 810 -110
+node s6 802 784
+node n7 938 -114
+node s7 955 788
+node n8 1067 -106
+node s8 1092 795
+node n9 1206 -131
+node s9 1212 797
+node n10 1347 -119
+node s10 1347 809
+road w0 c0_0 lanes 1 speed 40
+road e0 c10_0 lanes 1 speed 40
+road w1 c0_1 lanes 2 speed 50
+road e1 c10_1 lanes 2 speed 50
+road w2 c0_2 lanes 1 speed 40
+road e2 c10_2 lanes 1 speed 40
+road w3 c0_3 lanes 1 speed 40
+road e3 c10_3 lanes 1 speed 40
+road w4 c0_4 lanes 2 speed 50
+road e4 c10_4 lanes 2 speed 50
+road w5 c0_5 lanes 1 speed 40
+road e5 c10_5 lanes 1 speed 40
+road n0 c0_0 lanes 1 speed 40
+road s0 c0_5 lanes 1 speed 40
+road n1 c1_0 lanes 1 speed 40
+road s1 c1_5 lanes 1 speed 40
+road n2 c2_0 lanes 2 speed 50
+road s2 c2_5 lanes 2 speed 50
+road n3 c3_0 lanes 1 speed 40
+road s3 c3_5 lanes 1 speed 40
+road n4 c4_0 lanes 1 speed 40
+road s4 c4_5 lanes 1 speed 40
+road n5 c5_0 lanes 2 speed 50
+road s5 c5_5 lanes 2 speed 50
+road n6 c6_0 lanes 1 speed 40
+road s6 c6_5 lanes 1 speed 40
+road n7 c7_0 lanes 1 speed 40
+road s7 c7_5 lanes 1 speed 40
+road n8 c8_0 lanes 2 speed 50
+road s8 c8_5 lanes 2 speed 50
+road n9 c9_0 lanes 1 speed 40
+road s9 c9_5 lanes 1 speed 40
+road n10 c10_0 lanes 1 speed 40
+road s10 c10_5 lanes 1 speed 40
+road c0_0 c1_0 lanes 1 speed 40
+road c0_0 c0_1 lanes 1 speed 40
+road c1_0 c2_0 lanes 1 speed 40
+road c1_0 c1_1 lanes 1 speed 40
+road c2_0 c3_0 lanes 1 speed 40
+road c2_0 c2_1 lanes 2 speed 50
+road c3_0 c4_0 lanes 1 speed 40
+road c3_0 c3_1 lanes 1 speed 40
+road c4_0 c5_0 lanes 1 speed 40
+road c4_0 c4_1 lanes 1 speed 40
+road c5_0 c6_0 lanes 1 speed 40
+road c5_0 c5_1 lanes 2 speed 50
+road c6_0 c7_0 lanes 1 speed 40
+road c6_0 c6_1 lanes 1 speed 40
+road c7_0 c8_0 lanes 1 speed 40
+road c7_0 c7_1 lanes 1 speed 40
+road c8_0 c9_0 lanes 1 speed 40
+road c8_0 c8_1 lanes 2 speed 50
+road c9_0 c10_0 lanes 1 speed 40
+road c9_0 c9_1 lanes 1 speed 40
+road c10_0 c10_1 lanes 1 speed 40
+road c0_1 c1_1 lanes 2 speed 50
+road c0_1 c0_2 lanes 1 speed 40
+road c1_1 c2_1 lanes 2 speed 50
+road c1_1 c1_2 lanes 1 speed 40
+road c2_1 c3_1 lanes 2 speed 50
+road c2_1 c2_2 lanes 2 speed 50
+road c3_1 c4_1 lanes 2 speed 50
+road c3_1 c3_2 lanes 1 speed 40
+road c4_1 c5_1 lanes 2 speed 50
+road c4_1 c4_2 lanes 1 speed 40
+road c5_1 c6_1 lanes 2 speed 50
+road c5_1 c5_2 lanes 2 speed 50
+road c6_1 c7_1 lanes 2 speed 50
+road c6_1 c6_2 lanes 1 speed 40
+road c7_1 c8_1 lanes 2 speed 50
+road c7_1 c7_2 lanes 1 speed 40
+road c8_1 c9_1 lanes 2 speed 50
+road c8_1 c8_2 lanes 2 speed 50
+road c9_1 c10_1 lanes 2 speed 50
+road c9_1 c9_2 lanes 1 speed 40
+road c10_1 c10_2 lanes 1 speed 40
+road c0_2 c1_2 lanes 1 speed 40
+road c0_2 c0_3 lanes 1 speed 40
+road c1_2 c2_2 lanes 1 speed 40
+road c1_2 c1_3 lanes 1 speed 40
+road c2_2 c3_2 lanes 1 speed 40
+road c2_2 c2_3 lanes 2 speed 50
+road c3_2 c4_2 lanes 1 speed 40
+road c3_2 c3_3 lanes 1 speed 40
+road c4_2 c5_2 lanes 1 speed 40
+road c4_2 c4_3 lanes 1 speed 40
+road c5_2 c6_2 lanes 1 speed 40
+road c5_2 c5_3 lanes 2 speed 50
+road c6_2 c7_2 lanes 1 speed 40
+road c6_2 c6_3 lanes 1 speed 40
+road c7_2 c8_2 lanes 1 speed 40
+road c7_2 c7_3 lanes 1 speed 40
+road c8_2 c9_2 lanes 1 speed 40
+road c8_2 c8_3 lanes 2 speed 50
+road c9_2 c10_2 lanes 1 speed 40
+road c9_2 c9_3 lanes 1 speed 40
+road c10_2 c10_3 lanes 1 speed 40
+road c0_3 c1_3 lanes 1 speed 40
+road c0_3 c0_4 lanes 1 speed 40
+road c1_3 c2_3 lanes 1 speed 40
+road c1_3 c1_4 lanes 1 speed 40
+road c2_3 c3_3 lanes 1 speed 40
+road c2_3 c2_4 lanes 2 speed 50
+road c3_3 c4_3 lanes 1 speed 40
+road c3_3 c3_4 lanes 1 speed 40
+road c4_3 c5_3 lanes 1 speed 40
+road c4_3 c4_4 lanes 1 speed 40
+road c5_3 c6_3 lanes 1 speed 40
+road c5_3 c5_4 lanes 2 speed 50
+road c6_3 c7_3 lanes 1 speed 40
+road c6_3 c6_4 lanes 1 speed 40
+road c7_3 c8_3 lanes 1 speed 40
+road c7_3 c7_4 lanes 1 speed 40
+road c8_3 c9_3 lanes 1 speed 40
+road c8_3 c8_4 lanes 2 speed 50
+road c9_3 c10_3 lanes 1 speed 40
+road c9_3 c9_4 lanes 1 speed 40
+road c10_3 c10_4 lanes 1 speed 40
+road c0_4 c1_4 lanes 2 speed 50
+road c0_4 c0_5 lanes 1 speed 40
+road c1_4 c2_4 lanes 2 speed 50
+road c1_4 c1_5 lanes 1 speed 40
+road c2_4 c3_4 lanes 2 speed 50
+road c2_4 c2_5 lanes 2 speed 50
+road c3_4 c4_4 lanes 2 speed 50
+road c3_4 c3_5 lanes 1 speed 40
+road c4_4 c5_4 lanes 2 speed 50
+road c4_4 c4_5 lanes 1 speed 40
+road c5_4 c6_4 lanes 2 speed 50
+road c5_4 c5_5 lanes 2 speed 50
+road c6_4 c7_4 lanes 2 speed 50
+road c6_4 c6_5 lanes 1 speed 40
+road c7_4 c8_4 lanes 2 speed 50
+road c7_4 c7_5 lanes 1 speed 40
+road c8_4 c9_4 lanes 2 speed 50
+road c8_4 c8_5 lanes 2 speed 50
+road c9_4 c10_4 lanes 2 speed 50
+road c9_4 c9_5 lanes 1 speed 40
+road c10_4 c10_5 lanes 1 speed 40
+road c0_5 c1_5 lanes 1 speed 40
+road c1_5 c2_5 lanes 1 speed 40
+road c2_5 c3_5 lanes 1 speed 40
+road c3_5 c4_5 lanes 1 speed 40
+road c4_5 c5_5 lanes 1 speed 40
+road c5_5 c6_5 lanes 1 speed 40
+road c6_5 c7_5 lanes 1 speed 40
+road c7_5 c8_5 lanes 1 speed 40
+road c8_5 c9_5 lanes 1 speed 40
+road c9_5 c10_5 lanes 1 speed 40
+demand w0 s2 70
+demand w0 n9 40
+demand w0 e3 40
+demand w0 n6 40
+demand e0 s3 40
+demand e0 e1 70
+demand e0 n8 70
+demand e0 w3 40
+demand w1 n1 90
+demand w1 n5 180
+demand w1 s10 90
+demand w1 n6 90
+demand e1 w5 90
+demand e1 n5 180
+demand e1 n3 90
+demand e1 w3 90
+demand w2 n4 40
+demand w2 s4 40
+demand w2 n0 40
+demand w2 w3 40
+demand e2 w5 40
+demand e2 n4 40
+demand e2 s9 40
+demand e2 e5 40
+demand w3 e1 70
+demand w3 e2 40
+demand w3 n7 40
+demand w3 w1 70
+demand e3 n2 70
+demand e3 s5 70
+demand e3 s2 70
+demand e3 n9 40
+demand w4 s7 90
+demand w4 w5 90
+demand w4 e1 180
+demand w4 w1 180
+demand e4 n10 90
+demand e4 n5 180
+demand e4 n1 90
+demand e4 w4 180
+demand w5 w4 70
+demand w5 s7 40
+demand w5 w3 40
+demand w5 e5 40
+demand e5 n8 70
+demand e5 n6 40
+demand e5 e4 70
+demand e5 e1 70
+demand n0 s7 40
+demand n0 s3 40
+demand n0 e4 70
+demand n0 n9 40
+demand s0 w5 40
+demand s0 n9 40
+demand s0 n10 40
+demand s0 s4 40
+demand n1 s9 40
+demand n1 n3 40
+demand n1 s3 40
+demand n1 n7 40
+demand s1 e4 70
+demand s1 e3 40
+demand s1 s6 40
+demand s1 e5 40
+demand n2 n10 90
+demand n2 n5 180
+demand n2 e5 90
+demand n2 e2 90
+demand s2 n10 90
+demand s2 n3 90
+demand s2 s10 90
+demand s2 n6 90
+demand n3 w2 40
+demand n3 s5 70
+demand n3 w1 70
+demand n3 n4 40
+demand s3 n6 40
+demand s3 s2 70
+demand s3 n10 40
+demand s3 n2 70
+demand n4 n3 40
+demand n4 n5 70
+demand n4 e5 40
+demand n4 w0 40
+demand s4 s9 40
+demand s4 n2 70
+demand s4 n4 40
+demand s4 s2 70
+demand n5 n9 90
+demand n5 n3 90
+demand n5 s10 90
+demand n5 s5 180
+demand s5 n5 180
+demand s5 s2 180
+demand s5 s7 90
+demand s5 e5 90
+demand n6 s8 70
+demand n6 s5 70
+demand n6 s4 40
+demand n6 e4 70
+demand s6 w5 40
+demand s6 n0 40
+demand s6 s5 70
+demand s6 s9 40
+demand n7 n3 40
+demand n7 e2 40
+demand n7 s7 40
+demand n7 w5 40
+demand s7 n7 40
+demand s7 s3 40
+demand s7 s2 70
+demand s7 e0 40
+demand n8 n0 90
+demand n8 w5 90
+demand n8 s8 180
+demand n8 e5 90
+demand s8 n1 90
+demand s8 e5 90
+demand s8 w1 180
+demand s8 s9 90
+demand n9 n1 40
+demand n9 w5 40
+demand n9 e1 70
+demand n9 w4 70
+demand s9 e3 40
+demand s9 n4 40
+demand s9 e5 40
+demand s9 n9 40
+demand n10 n0 40
+demand n10 w1 70
+demand n10 n7 40
+demand n10 s8 70
+demand s10 n5 70
+demand s10 n6 40
+demand s10 w2 40
+demand s10 s0 40

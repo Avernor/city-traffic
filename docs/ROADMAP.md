@@ -18,7 +18,7 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 
 1 and 2 can run in parallel, and so can 4 and 5. If 6 is not fun, rework the loop before 7.
 
-## Performance budgets (provisional; first phone readings, for a simplified loop only, are in [TASK-003](tasks/TASK-003-phone-trials.md))
+## Performance budgets (provisional; phone readings with the real traffic are in [TASK-005](tasks/TASK-005-traffic-on-screen.md))
 
 Reference phone: Motorola moto g86 power 5G, with a [Dimensity 7300, 8 or 12 GB of memory and a 1220 × 2712, 120 Hz screen](https://www.yugatech.com/spec/moto-g86-5g-g86-power-5g/). The trial app ran at 60 Hz there. The budgets assume the game is capped at 60 frames a second to save battery.
 
