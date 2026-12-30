@@ -81,8 +81,8 @@ test("tasks check enforces the contract and the definition of done", (t) => {
 });
 
 test("empty project checks fail as soon as game code exists", (t) => {
-  const [root] = folder(t, {});
-  for (const p of ["scripts", "verify.config.json"]) cpSync(join(repo, p), join(root, p), { recursive: true });
+  const [root] = folder(t, { "verify.config.json": JSON.stringify({ fast: ["lint"], checks: { lint: null } }) });
+  cpSync(join(repo, "scripts"), join(root, "scripts"), { recursive: true });
   git(root, "init", "-q");
   const verify = () => spawnSync(process.execPath, ["scripts/verify.mjs", "--fast"], { cwd: root, env, encoding: "utf8" });
   const before = verify();
