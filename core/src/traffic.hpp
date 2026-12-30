@@ -85,7 +85,6 @@ class Traffic {
   void clearVehicles();
   void clearJunction(int node);
   void withdrawClearances(int link);
-  bool wouldTake(const Vehicle& vehicle, int turn) const;
   bool tryClear(int id);
   bool conflictFree(int id, const Turn& turn) const;
   bool mustGiveWay(const Vehicle& vehicle, const Turn& turn) const;
@@ -106,7 +105,7 @@ class Traffic {
   bool hasSpace(int lane, int more) const;
   bool hasSpace(int lane) const;
   int waitingBeside(int lane) const;
-  double roomToLeave(const Vehicle& vehicle) const;
+  double roomToLeave(const Vehicle& vehicle, int lane, double x) const;
   double toLine(const Vehicle& vehicle) const { return network_.lanes[vehicle.lane].path.length - vehicle.x; }
   int destinationOf(const Vehicle& vehicle) const { return demandDestination_[trips_[vehicle.trip].demand]; }
   std::vector<int> bestRoute(int link, int destination) const;

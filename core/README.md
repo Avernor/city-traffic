@@ -39,7 +39,7 @@ required west east                              # Must always stay connected.
 Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory.md). `rushHourTest(original, design)` judges a changed network against the original scenario, and the result says which rule failed.
 
 - Empty-road times are worked out from the original network, so they need no line in the file.
-- Every route with demand must stay connected, not only the `required` ones. If one is not, nothing is simulated.
+- Every route with demand must stay connected, not only the `required` ones, and both its ends must have exactly one road, as in a scenario file. If not, nothing is simulated.
 - The test ends as soon as every measured trip has arrived.
 - Without `target` and `delay-limit` nobody can win.
 - The values in `crossing.txt` are provisional. With them, removing the traffic light, a free change, wins for some demand seeds. Settle that when the prototype scenario is designed.
@@ -56,7 +56,8 @@ Formula and rules: [decision 0004](../docs/decisions/0004-congestion-and-victory
 ## Known limits
 - Lane changes happen in one step, without a sideways movement to draw.
 - Drivers start to deal with a junction only on the road that leads to it, so roads shorter than about 60 m between junctions slow traffic down.
-- Drivers enter the map in whichever lane is free. If nearly all of them need the same lane further on, some cut in at the last moment, which costs that lane capacity.
+- Drivers enter the map in whichever lane is free. If nearly all of them need the same lane further on, some cut in at the last moment, which costs that lane capacity. On overloaded roads where 95% of drivers turned the same way, average trips took up to about a quarter longer than without cutting in.
+- A driver first in line in the wrong lane waited up to 55 s at a give-way junction with 90 km/h roads, and at most 30 s with 50 km/h roads. At a signal it can take one cycle.
 - Most drivers do not look for another way after they set off, so they wait behind a road closed with `setBlocked` until it opens.
 - With a 70 km/h main road, side-road drivers want a gap of 7.1 to 7.7 s instead of 6 to 7 s.
 - Roads that cross without a node do not notice each other.

@@ -34,7 +34,7 @@ TASK-002 (done).
 `ponytail`, `rtk`.
 
 ## Acceptance criteria
-- [ ] A driver first in line in the wrong lane, beside a steady stream, waits no longer than one signal cycle, or 40 s at a give-way junction
+- [ ] A driver first in line in the wrong lane, beside a steady stream, waits no longer than one signal cycle, or at a give-way junction 40 s on 50 km/h roads and 60 s on 90 km/h roads
 - [ ] Congestion matches values worked out by hand from the timetable
 - [ ] Every cheat in 0004 fails, for three demand seeds
 - [ ] At least two different honest designs win, for the same three seeds

@@ -342,14 +342,15 @@ int Traffic::waitingBeside(int lane) const {
   return network_.serves(lane, vehicle.route[1]) && !network_.serves(beside, vehicle.route[1]) ? id : -1;
 }
 
-// Distance to the tail of a driver waiting beside whom this one lets in, or a negative number. The first
-// driver who can comfortably stop behind that tail does so, which opens a gap in even the steadiest stream.
-double Traffic::roomToLeave(const Vehicle& vehicle) const {
-  const int waiting = waitingBeside(vehicle.lane);
+// Distance to the tail of a driver waiting beside `lane` whom this one lets in, or a negative number. x: its
+// front bumper along the lane, negative before it. The first driver who can comfortably stop behind that tail
+// does so, which opens a gap in even the steadiest stream.
+double Traffic::roomToLeave(const Vehicle& vehicle, int lane, double x) const {
+  const int waiting = waitingBeside(lane);
   if (waiting < 0) return -1;
   // Everyone cleared to enter this lane must still fit behind.
-  if (!lanes_[vehicle.lane].expected.empty() && !hasSpace(vehicle.lane, 1)) return -1;
-  const double gap = vehicles_[waiting].x - kVehicleLength - vehicle.x;
+  if (!lanes_[lane].expected.empty() && !hasSpace(lane, 1)) return -1;
+  const double gap = vehicles_[waiting].x - kVehicleLength - x;
   return gap > 0 && followTerm(vehicle.v, gap, 0) <= kForcedBraking ? gap : -1;
 }
 
@@ -376,7 +377,7 @@ void Traffic::clearJunction(int node) {
       if (next == list.end()) continue;
       const Vehicle& vehicle = vehicles_[*next];
       if (vehicle.route.size() < 2 || toLine(vehicle) > lookAhead(vehicle.v)) continue;
-      if (roomToLeave(vehicle) >= 0) continue;
+      if (roomToLeave(vehicle, vehicle.lane, vehicle.x) >= 0) continue;
       const auto& turns = network_.lanes[lane].turns;
       const auto turn = std::find_if(turns.begin(), turns.end(),
                                      [&](int t) { return network_.turns[t].toLink == vehicle.route[1]; });
@@ -411,27 +412,22 @@ void Traffic::withdrawClearances(int link) {
   }
 }
 
-// Whether a vehicle would make this turn from its lane. It keeps out of a lane that goes the wrong way after
-// that, unless the turn leads to no other.
-bool Traffic::wouldTake(const Vehicle& vehicle, int turn) const {
-  const Turn& wanted = network_.turns[turn];
-  return wanted.toLink == vehicle.route[1] &&
-         (vehicle.route.size() < 3 || network_.serves(wanted.toLane, vehicle.route[2]) ||
-          !leadsOn(vehicle.lane, vehicle.route));
-}
-
 bool Traffic::tryClear(int id) {
   Vehicle& vehicle = vehicles_[id];
   int best = -1;
-  size_t bestCount = 0;
+  std::pair<bool, size_t> bestScore;
   for (int t : network_.lanes[vehicle.lane].turns) {
     const Turn& turn = network_.turns[t];
-    if (!wouldTake(vehicle, t) || !hasSpace(turn.toLane)) continue;
-    const size_t count = lanes_[turn.toLane].vehicles.size() + lanes_[turn.toLane].expected.size();
-    if (best >= 0 && count >= bestCount) continue;  // The emptier lane is better.
+    if (turn.toLink != vehicle.route[1] || !hasSpace(turn.toLane)) continue;
+    // Prefer the lane that goes the right way after that, then the emptier one.
+    const LaneState& lane = lanes_[turn.toLane];
+    const std::pair<bool, size_t> score = {
+        vehicle.route.size() > 2 && !network_.serves(turn.toLane, vehicle.route[2]),
+        lane.vehicles.size() + lane.expected.size()};
+    if (best >= 0 && score >= bestScore) continue;
     if (!conflictFree(id, turn) || mustGiveWay(vehicle, turn)) continue;
     best = t;
-    bestCount = count;
+    bestScore = score;
   }
   if (best < 0) return false;
   vehicle.turn = best;
@@ -586,7 +582,7 @@ double Traffic::acceleration(int id, int leader) const {
     }
     if (me.turn < 0) {
       if (me.route.size() > 1 || blocked_[me.route[0]]) stopAt(line);
-      if (const double room = roomToLeave(me); room >= 0) follow(room, 0);
+      if (const double room = roomToLeave(me, me.lane, me.x); room >= 0) follow(room, 0);
     } else {
       const double turnSpeed = network_.turns[me.turn].speed;
       wantedSpeed =
@@ -610,6 +606,7 @@ double Traffic::acceleration(int id, int leader) const {
       const Vehicle& other = vehicles_[target.vehicles.back()];
       follow(remaining + other.x - kVehicleLength, other.v);
     }
+    if (const double room = roomToLeave(me, turn.toLane, -remaining); room >= 0) follow(room, 0);
     if (left > 1 || blocked_[turn.toLink]) stopAt(remaining + network_.lanes[turn.toLane].path.length);
   }
   return std::max(freeAcceleration(me.v, wantedSpeed) - braking, -kMaxBraking);
@@ -781,8 +778,9 @@ void Traffic::findGridlock() {
       return true;
     }
     const auto& turns = network_.lanes[lane].turns;
-    return std::all_of(turns.begin(), turns.end(),
-                       [&](int t) { return !wouldTake(front, t) || test(network_.turns[t].toLane, false); });
+    return std::all_of(turns.begin(), turns.end(), [&](int t) {
+      return network_.turns[t].toLink != front.route[1] || test(network_.turns[t].toLane, false);
+    });
   };
   for (size_t l = 0; l < lanes_.size(); l++) {
     if (lanes_[l].vehicles.empty() || blocked_[network_.lanes[l].link]) continue;

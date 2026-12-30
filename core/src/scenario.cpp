@@ -208,7 +208,8 @@ std::vector<Route> Scenario::missingRoutes() const {
       for (int k = 0; k < network.links[link].lanes; k++)
         for (int t : network.lanes[network.links[link].firstLane + k].turns) visit(network.turns[t].toLink);
     }
-    if (!connected) missing.push_back(route);
+    if (!connected || network.roadCount(route.from) != 1 || network.roadCount(route.to) != 1)
+      missing.push_back(route);
   }
   return missing;
 }

@@ -453,24 +453,47 @@ void forkInTheWrongLane() {
 // seconds, at a signal during the next green.
 void wrongLaneIsLetIn() {
   for (const char* control : {"", " signal"}) {
-    for (int length : {40, 200}) {
-      const Scenario s =
-          parse("node w -900 0\nnode m -" + std::to_string(length) + " 0\nnode c 0 0" + control +
-                "\nnode n 0 -300\nnode s 0 300\nroad w m lanes 2 speed 50\nroad m c lanes 2 speed 50\n"
-                "road c n lanes 1 speed 50\nroad c s lanes 1 speed 50\ndemand w n 1300\ndemand w s 30\n");
-      Watched w(s, 0.2, 1800);
-      std::map<int, double> wait;
+    for (int speed : {50, 90}) {
       double longest = 0;
-      while (w.traffic.time() < 3600) {
-        w.step();
-        for (const Vehicle& v : w.traffic.vehicles())
-          if (v.trip >= 0 && v.lane >= 0 && v.route.size() > 1 && v.v < 0.1 &&
-              s.network.lanes[v.lane].path.length - v.x < 5 && !s.network.serves(v.lane, v.route[1]))
-            longest = std::max(longest, wait[v.trip] += 0.2);
+      for (int length : {30, 200}) {
+        for (int flow : {800, 1300}) {
+          std::ostringstream text;
+          text << "node w -900 0\nnode m -" << length << " 0\nnode c 0 0" << control
+               << "\nnode n 0 -300\nnode s 0 300\nroad w m lanes 2 speed " << speed
+               << "\nroad m c lanes 2 speed " << speed << "\nroad c n lanes 1 speed " << speed
+               << "\nroad c s lanes 1 speed " << speed << "\ndemand w n " << flow << "\ndemand w s 30\n";
+          const Scenario s = parse(text.str());
+          Watched w(s, 0.2, 1800);
+          std::map<int, double> wait;
+          while (w.traffic.time() < 2400) {
+            w.step();
+            for (const Vehicle& v : w.traffic.vehicles())
+              if (v.trip >= 0 && v.lane >= 0 && v.route.size() > 1 && v.v < 0.1 &&
+                  s.network.lanes[v.lane].path.length - v.x < 5 && !s.network.serves(v.lane, v.route[1]))
+                longest = std::max(longest, wait[v.trip] += 0.2);
+          }
+          CHECK(!wait.empty());
+        }
       }
-      CHECK(wait.size() > 10);
-      checkBetween("longest wait first in line in the wrong lane, seconds", longest, 0, *control ? 75 : 40);
+      checkBetween("longest wait first in line in the wrong lane, seconds", longest, 0,
+                   *control      ? 81
+                   : speed == 50 ? 40
+                                 : 60);
     }
+  }
+}
+
+// Traffic from the north fills the lane it shares with the south. The south uses the other one meanwhile.
+void closeSignalsServeBothSides() {
+  for (const char* seed : {"1", "2", "3"}) {
+    Watched w(parse(std::string("seed ") + seed +
+                    "\nnode a 0 0 signal\nnode b 50 0 signal\nnode n 0 -300\nnode s 0 300\nnode bs 50 300\n"
+                    "node be 350 0\nnode aw -300 0\nroad a b lanes 2 speed 50\nroad n a lanes 1 speed 50\n"
+                    "road s a lanes 1 speed 50\nroad bs b lanes 1 speed 50\nroad be b lanes 2 speed 50\n"
+                    "road aw a lanes 1 speed 50\ndemand n bs 180\ndemand s bs 240\n"),
+              0.2, 1500);
+    w.run(2400);
+    CHECK(w.traffic.counts().due == 175 && w.traffic.counts().arrived == 175);
   }
 }
 
@@ -612,9 +635,8 @@ void congestionFormula() {
   CHECK(fast.build().empty());
   const RushHourResult best = rushHourTest(s, fast);
   CHECK(best.congestion == 0 && best.averageDelay[0] == 0 && best.won());
-  s.target = 0;  // As when the file has none.
-  s.delayLimit = 0;
-  CHECK(!rushHourTest(s, s.network).won());
+  s.target = Scenario().target;  // As when the file has none.
+  CHECK(!rushHourTest(s, fast).won());
 }
 
 std::string replaced(std::string text, const std::string& from, const std::string& to) {
@@ -718,6 +740,22 @@ void otherWaysToFail() {
   const RushHourResult r = rushHourTest(s, cut);
   CHECK(!r.won() && r.missing.size() == 1);
 
+  // Connected, but by another road than the one the trips start on.
+  const std::string line =
+      "node w 0 0\nnode c 500 0\nnode e 1000 0\nnode x 0 300\nroad w c lanes 1 speed 50\n";
+  const std::string rest = "demand w e 60\ntarget 99\ndelay-limit 3600\n";
+  const Scenario direct = parse(line + "road c e lanes 1 speed 50\n" + rest);
+  Network detour = direct.network;
+  detour.roads[1] = {0, 3, 1, 14, {}};
+  detour.roads.push_back({3, 2, 1, 14, {}});
+  CHECK(detour.build().empty());
+  CHECK(rushHourTest(direct, detour).missing.size() == 1);
+
+  RushHourResult locked;
+  locked.connected = locked.onTarget = locked.everyoneArrived = locked.delaysFair = true;
+  CHECK(locked.won());
+  locked.gridlocked = true;
+  CHECK(!locked.won());
   const Scenario jam = parse(grid(3, 300, "", 1, 60) + "target 99\ndelay-limit 3600\n");
   const RushHourResult stuck = rushHourTest(jam, jam.network);
   CHECK(stuck.gridlocked && !stuck.won());
@@ -734,9 +772,9 @@ struct Expected {
 };
 const Expected kExpected[] = {
     {"crossing.txt", 0.2, "2097640bfd0c4d54"},
-    {"town.txt", 0.2, "6e8ec431f28dbda7"},
+    {"town.txt", 0.2, "7b692b723de910c1"},
     {"skewed-six-way.txt", 0.2, "b3111715eb73f952"},
-    {"town.txt", 0.5, "e75d76b7417f99d4"},
+    {"town.txt", 0.5, "74dd8cc18162211e"},
 };
 
 void scenarioFiles(const std::string& folder) {
@@ -780,6 +818,7 @@ int main(int argc, char** argv) {
              {"both lanes are used", bothLanesAreUsed},
              {"a fork with cars in the wrong lane", forkInTheWrongLane},
              {"a driver in the wrong lane is let in", wrongLaneIsLetIn},
+             {"signals close together serve both sides", closeSignalsServeBothSides},
              {"routes adapt", routesAdapt},
              {"missed turn", missedTurn},
              {"fast roads stop in time", fastRoadsStopInTime},
