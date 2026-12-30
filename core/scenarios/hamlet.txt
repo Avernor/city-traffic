@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights
-budget 170000 85000 55000
+budget 600000 350000 210000
 
 node oak 0 0 signal
 node windmill -360 -120

@@ -240,6 +240,7 @@ func touch(at: Vector2) -> void:
 	target = road if node < 0 else node
 	for choice in road_choices(road) if node < 0 else junction_choices(node):
 		choice.plan = plan_choice(choice)
+		choice.houses = choice.plan.problem == "" and not sold().is_empty()
 		if choice.plan.problem != "nothing to change":
 			choices.append(choice)
 	Progress.learn("touch")
@@ -309,7 +310,7 @@ func show_choices() -> void:
 		old.queue_free()
 	for choice in choices:
 		var possible: bool = choice.plan.problem == ""
-		var button := UI.tile("%s\n%s" % [choice.text, price(choice.plan) if possible else "not here"], make.bind(choice), choice.icon)
+		var button := UI.tile("%s\n%s" % [choice.text, (price(choice.plan) + (", houses go" if choice.houses else "")) if possible else "not here"], make.bind(choice), choice.icon)
 		if not possible:
 			button.modulate.a = 0.55
 		if choice.has("way"): # the arrow turns, the button does not
@@ -556,7 +557,7 @@ func draw_marks() -> void:
 	for block: Rect2 in sold():
 		marks.draw_rect(block, Color(UI.YELLOW, 0.45))
 		marks.draw_rect(block, UI.YELLOW, false, 5 / zoom)
-	var obstacle: PackedVector2Array = plan.get("obstacle", [])
+	var obstacle := PackedVector2Array(plan.get("obstacle", [])).duplicate() # the plan keeps its own
 	if obstacle.size() > 2:
 		marks.draw_colored_polygon(obstacle, Color(BAD, 0.15))
 		obstacle.append(obstacle[0])

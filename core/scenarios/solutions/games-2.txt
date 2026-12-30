@@ -1,6 +1,0 @@
-# $4279k, 39%
-lanes -120 -100 two-way 2
-lanes 120 100 two-way 2
-lanes -120 -315 two-way 2
-lanes 577 0 two-way 1
-build two-way 1 tunnel -141 -200 191 -466 523 -200

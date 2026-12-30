@@ -530,7 +530,7 @@ public:
 	TypedArray<Rect2> bought(bool with_plan) const {
 		TypedArray<Rect2> out;
 		if (!editor) return out;
-		for (int i : with_plan && plan.problem.empty() && !plan.line.empty() ? plan.bought : editor->bought()) {
+		for (int i : with_plan && plan.made() ? plan.bought : editor->bought()) {
 			const traffic::Block &b = original.blocks[i];
 			out.push_back(Rect2(screen({ b.x1, b.y1 }), screen({ b.x2 - b.x1, b.y2 - b.y1 })));
 		}

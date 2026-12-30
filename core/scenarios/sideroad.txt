@@ -4,7 +4,7 @@ seed 7
 target 35
 delay-limit 100
 tools build demolish lanes lights
-budget 280000 170000 85000
+budget 600000 350000 210000
 
 node town -380 0
 node coast 380 0
