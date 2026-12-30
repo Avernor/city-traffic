@@ -478,6 +478,51 @@ Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
   return finished(std::move(design), wider ? std::vector<int>{road} : std::vector<int>{});
 }
 
+std::vector<int> Editor::street(int road) const {
+  const Network& network = design_.network;
+  std::vector<int> out{road};
+  if (isRing(road) || network.roads[road].flow != Flow::kTwoWay) return out;
+  // Which way a road leaves a junction.
+  auto leaves = [&](int r, int node) {
+    const Road& it = network.roads[r];
+    const Vec2 from = network.nodes[node].position;
+    const Vec2 to = it.via.empty() ? network.nodes[it.a == node ? it.b : it.a].position
+                    : it.a == node ? it.via.front()
+                                   : it.via.back();
+    return (to - from) * (1 / norm(to - from));
+  };
+  for (int end : {network.roads[road].a, network.roads[road].b}) {
+    for (int at = end, last = road;;) {
+      int next = -1;
+      double best = -0.9;  // At most 26 degrees from straight on.
+      for (int r = 0; r < static_cast<int>(network.roads.size()); r++) {
+        const Road& it = network.roads[r];
+        if (it.flow != Flow::kTwoWay || (it.a != at && it.b != at) ||
+            std::find(out.begin(), out.end(), r) != out.end())
+          continue;
+        const double turn = dot(leaves(r, at), leaves(last, at));
+        if (turn < best) best = turn, next = r;
+      }
+      if (next < 0) break;
+      out.push_back(next);
+      at = network.roads[next].a == at ? network.roads[next].b : network.roads[next].a;
+      last = next;
+    }
+  }
+  return out;
+}
+
+Editor::Plan Editor::planStreet(int road, int lanes) const {
+  if (isRing(road)) return refused("a roundabout has one lane");
+  Design design = design_;
+  std::vector<int> wider;
+  for (int r : street(road)) {
+    if (lanes > design.network.roads[r].lanes) wider.push_back(r);
+    design.network.roads[r].lanes = lanes;
+  }
+  return finished(std::move(design), wider);
+}
+
 Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool noLeft) const {
   node = planned(node);
   if (countRoads(design_.network)[node] < 3)
