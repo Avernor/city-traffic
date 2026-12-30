@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools lanes one-way lights signs demolish
-budget 350000 200000 130000
+budget 90000 40000 25000
 
 node w -250 -80
 node e 250 -80

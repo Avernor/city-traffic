@@ -4,7 +4,7 @@ seed 17
 target 40
 delay-limit 110
 tools build demolish lanes one-way signs bridge
-budget 7850000 4900000 3250000
+budget 2800000 1750000 1150000
 node airfield -520 -260
 node hills -520 60
 node docks -520 340
