@@ -158,11 +158,11 @@ func corner(control: Control, preset: LayoutPreset) -> void:
 func open(key: String) -> void:
 	menu.hide()
 	level.hide()
-	map.world.modulate = map.scenery.look_of.light
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
 	map.scenery.choose(key)
+	map.world.modulate = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
 	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
@@ -281,6 +281,7 @@ func _process(delta: float) -> void:
 			map.show_cars(1.0)
 			show_status()
 		return
+	map.keep_up(delta)
 	clock += minf(delta, 0.1) * speed / STEP
 	var stepped := clock >= 1.0
 	while clock >= 1.0:
@@ -355,6 +356,7 @@ func set_paused(on: bool) -> void:
 
 func toggle_pause() -> void:
 	set_paused(not paused)
+	show_status() # and so the sound of the traffic
 
 
 func next_speed() -> void:

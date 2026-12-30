@@ -20,6 +20,8 @@ const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
 const MOST_BUBBLES := 24
+const HOPE := 45.0 # seconds after a change in which happy faces are its reward. Later they would praise a jam
+const RELIEF := 1.3 # seconds a happy face is seen
 const WATCHED := 180 # frames
 const LATE := 0.022 # seconds, at 60 frames a second
 
@@ -54,6 +56,9 @@ var stroke := -1 # the finger that is drawing
 var stroke_start := Vector2.ZERO
 var stroke_begun := false
 var marks := Node2D.new() # for the tools to draw on
+var faces := Node2D.new() # over drivers who can go on at last
+var changed_at := -INF # when the player last changed the roads
+var relief: Array[Dictionary] = [] # at, age
 var bubbles := Node2D.new() # over drivers who have had enough
 var standing := PackedByteArray() # the trees
 var speed := Vector2.ZERO # screen units a second, of a map that was thrown
@@ -90,9 +95,10 @@ func _ready() -> void:
 		some.material = shader_material(preload("res://car.gdshader"))
 		(some.material as ShaderMaterial).set_shader_parameter("height", i)
 	effects.noise = scenery.noise
-	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, boats, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, loads, scenery.tree_shadows, bars, cars, decks, deck_loads, deck_cars, scenery.houses, scenery.trees, effects, birds, scenery.haze, bubbles, marks]:
+	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, boats, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, loads, scenery.tree_shadows, bars, cars, decks, deck_loads, deck_cars, scenery.houses, scenery.trees, effects, birds, scenery.haze, faces, bubbles, marks]:
 		world.add_child(layer)
 	bubbles.draw.connect(draw_bubbles)
+	faces.draw.connect(draw_faces)
 	add_child(world)
 	resized.connect(look)
 
@@ -109,7 +115,9 @@ func open(text: String) -> String:
 	if problem:
 		return problem
 	standing.clear()
+	relief.clear()
 	show_roads()
+	changed_at = -INF
 	look()
 	return ""
 
@@ -118,6 +126,7 @@ func open(text: String) -> String:
 func show_roads() -> void:
 	draw_roads()
 	loads_age = INF
+	changed_at = wind
 	if standing.is_empty(): # another map
 		scenery.build(core, bounds)
 		for some: Life in [boats, birds]:
@@ -138,6 +147,11 @@ func show_roads() -> void:
 func show_step() -> void:
 	fill(bars.multimesh, core.bars())
 	bubbles.queue_redraw()
+	for at in core.relieved():
+		if wind - changed_at < HOPE and relief.size() < MOST_BUBBLES and not relief.any(func(f: Dictionary) -> bool: return f.at.distance_to(at) < 30.0 / world.scale.x):
+			relief.append({"at": at, "age": 0.0})
+			if to_screen(at).clamp(Vector2.ZERO, size) == to_screen(at):
+				Feel.play("relief", -13.0, randf_range(0.9, 1.25))
 
 
 # t: position between the last two steps.
@@ -152,6 +166,20 @@ static func fill(shapes: MultiMesh, buffer: PackedFloat32Array) -> void:
 		shapes.instance_count = count
 	if count:
 		shapes.buffer = buffer
+
+
+func draw_faces() -> void:
+	var zoom := world.scale.x
+	for face in relief:
+		var t: float = face.age / RELIEF
+		var r := 15.0 / zoom * (1.0 + 0.5 * sin(minf(t * 4.0, 1.0) * PI)) * minf(t * 8.0, 1.0)
+		var at: Vector2 = face.at - Vector2(0, (30.0 + 46.0 * t) / zoom)
+		var a := 1.0 - smoothstep(0.7, 1.0, t)
+		faces.draw_circle(at, r, Color(1, 1, 1, a), true, -1.0, true)
+		faces.draw_circle(at, r * 0.84, Color(Color("34c77b"), a), true, -1.0, true)
+		for side: float in [-0.3, 0.3]:
+			faces.draw_circle(at + Vector2(side, -0.2) * r, 0.11 * r, Color(1, 1, 1, a))
+		faces.draw_arc(at + Vector2(0, 0.02) * r, 0.42 * r, 0.3, PI - 0.3, 10, Color(1, 1, 1, a), 0.13 * r, true)
 
 
 func draw_bubbles() -> void:
@@ -242,9 +270,10 @@ static func bent(line: PackedVector2Array, rings: Array) -> PackedVector2Array:
 	for ring: Dictionary in rings:
 		if line[0].distance_to(ring.centre) < line[0].distance_to(centre):
 			centre = ring.centre
-	var out := PackedVector2Array()
-	for i in 7:
-		out.append(centre + (line[0] - centre).slerp(line[-1] - centre, i / 6.0))
+	var out := PackedVector2Array([line[0]])
+	for i in range(1, line.size()):
+		for k in range(1, 7):
+			out.append(centre + (line[i - 1] - centre).slerp(line[i] - centre, k / 6.0))
 	return out
 
 
@@ -427,7 +456,7 @@ func to_map(at: Vector2) -> Vector2:
 	return (at - world.position) / world.scale
 
 
-# Leaves out decoration for good when most frames of a few seconds come late.
+# Call for every frame of ordinary play. Leaves out decoration for good when most frames of a few seconds come late.
 func keep_up(delta: float) -> void:
 	watched += 1
 	slow += int(delta > LATE)
@@ -454,8 +483,12 @@ func _process(delta: float) -> void:
 		wind += delta
 		scenery.breathe(wind)
 		boats.live(delta)
+		if relief:
+			for face in relief:
+				face.age += delta
+			relief = relief.filter(func(f: Dictionary) -> bool: return f.age < RELIEF)
+			faces.queue_redraw()
 		birds.live(delta)
-		keep_up(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)

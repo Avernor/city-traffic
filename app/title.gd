@@ -13,6 +13,7 @@ const GAP := 96.0 # between the cars
 
 var map: MapView
 var age := 0.0 # seconds
+var styles: Dictionary[Array, StyleBoxFlat] = {}
 var start := UI.button("Play", leave, "", UI.YELLOW)
 var sound_button := UI.button("", switch_to.bind("sound"))
 var music_button := UI.button("", switch_to.bind("music"))
@@ -117,7 +118,9 @@ func car(at: Vector2, side: int, paint: Color) -> void:
 
 
 func box(middle: Vector2, room: Vector2, radius: int, color: Color) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.set_corner_radius_all(radius)
-	draw_style_box(style, Rect2(middle - room / 2, room))
+	if not styles.has([color, radius]):
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.set_corner_radius_all(radius)
+		styles[[color, radius]] = style
+	draw_style_box(styles[[color, radius]], Rect2(middle - room / 2, room))

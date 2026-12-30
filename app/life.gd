@@ -35,7 +35,7 @@ func settle(bounds: Rect2, waters: Array) -> void:
 			var box := Rect2(lake[0], Vector2.ZERO)
 			for p in lake:
 				box = box.expand(p)
-			for i in clampi(int(box.get_area() / 9000.0), 1, 7 - boats.size()):
+			for i in mini(maxi(1, int(box.get_area() / 9000.0)), 7 - boats.size()):
 				var at := somewhere(lake, box)
 				if at != Vector2.INF:
 					boats.append({"lake": lake, "box": box, "at": at, "to": at, "ahead": Vector2.RIGHT, "color": SAILS[random.randi() % 4]})
