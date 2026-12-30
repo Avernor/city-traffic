@@ -749,6 +749,13 @@ double Traffic::expectedTime(const Link& link, const LinkState& state) {
   return link.length * (state.count + 0.5) / (state.speedSum + 0.5 * link.speed);
 }
 
+double Traffic::slowness(int link) const {
+  const LinkState& state = links_[link];
+  if (state.count <= 0) return 0;
+  const double slow = 1 - state.speedSum / (state.count * network_.links[link].speed);
+  return std::max(0.0, slow) * std::min(1.0, state.count);  // One car at a red light is no jam.
+}
+
 void Traffic::measureLinks() {
   for (size_t l = 0; l < links_.size(); l++) {
     const Link& link = network_.links[l];

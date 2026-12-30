@@ -449,7 +449,7 @@ func to_screen(at: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	loads_age += delta
 	if show_loads and loads_age > 1.0:
-		wash(core.call("road_loads"))
+		wash(core.road_loads())
 	if not still:
 		wind += delta
 		scenery.breathe(wind)

@@ -360,6 +360,12 @@ public:
 		ERR_FAIL_INDEX_V(road, road_count(), false);
 		return scenario.network.roads[road].ring >= 0;
 	}
+	// For each road, how slow its traffic is: 0 at full speed or empty, 1 at a standstill.
+	PackedFloat32Array road_loads() const {
+		PackedFloat32Array out;
+		for (int r = 0; traffic && r < road_count(); r++) out.push_back(float(std::max(traffic->slowness(2 * r), traffic->slowness(2 * r + 1))));
+		return out;
+	}
 	TypedArray<Dictionary> roundabouts() const {
 		TypedArray<Dictionary> out;
 		int last = -1;
@@ -573,6 +579,18 @@ public:
 		ERR_FAIL_COND_V(!editor || node < 0 || node >= int(scenario.network.nodes.size()), false);
 		return editor->junction(node).noLeft;
 	}
+	// The directions in which roads lead through a junction, each only once.
+	PackedVector2Array junction_ways(int node) const {
+		PackedVector2Array out;
+		ERR_FAIL_INDEX_V(node, int(scenario.network.nodes.size()), out);
+		for (int link : scenario.network.junctions[node].approaches) {
+			const auto &points = scenario.network.middles[link / 2].points;
+			const size_t last = points.size() - 1;
+			const Vector2 way = (link % 2 ? screen(points[1]) - screen(points[0]) : screen(points[last]) - screen(points[last - 1])).normalized();
+			if (std::none_of(out.begin(), out.end(), [&](const Vector2 &w) { return std::abs(w.dot(way)) > 0.8; })) out.push_back(way);
+		}
+		return out;
+	}
 	bool has_lights(int node) const { return junction_control(node) == 1; }
 	// The names of the player's tools on this map. Empty: all.
 	PackedStringArray tools() const {
@@ -629,6 +647,8 @@ protected:
 		ClassDB::bind_method(D_METHOD("junction_control", "node"), &TrafficCore::junction_control);
 		ClassDB::bind_method(D_METHOD("junction_favoured", "node"), &TrafficCore::junction_favoured);
 		ClassDB::bind_method(D_METHOD("junction_no_left", "node"), &TrafficCore::junction_no_left);
+		ClassDB::bind_method(D_METHOD("road_loads"), &TrafficCore::road_loads);
+		ClassDB::bind_method(D_METHOD("junction_ways", "node"), &TrafficCore::junction_ways);
 		ClassDB::bind_method(D_METHOD("tools"), &TrafficCore::tools);
 		ClassDB::bind_method(D_METHOD("junctions"), &TrafficCore::junctions);
 		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach", "flow", "height"), &TrafficCore::plan_road, DEFVAL(0), DEFVAL(0));
