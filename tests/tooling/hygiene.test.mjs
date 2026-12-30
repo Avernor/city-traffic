@@ -91,7 +91,7 @@ test("the staged copy is checked when it differs from the file on disk", (t) => 
 });
 
 test("staged files that are gone from disk are checked", (t) => {
-  const [root, files] = folder(t, { ".env": "", "Library/a": "", "b.txt": SECRETS[0][1] });
+  const [root, files] = folder(t, { ".env": "", "Library/a": "", "b.txt": SECRETS[0][1], "ok/Temp": "" });
   git(root, "add", "-f", ".");
   for (const f of files) rmSync(join(root, f));
   assert.deepEqual(hygiene(root, []), [".env: .env file", "Library/a: generated output (Library)", "b.txt: private key in the staged copy"]);
@@ -116,6 +116,11 @@ test("the index is only read for files that are staged", (t) => {
   write(root, "a.txt", "fixed");
   rmSync(join(root, ".env"));
   assert.deepEqual(hygiene(root, ["a.txt"]), []);
+  // Staging the removal of a bad file must be allowed, and a staged file that matches the disk is reported once.
+  git(root, "rm", "-q", "--cached", ".env");
+  write(root, "b.txt", SECRETS[0][1]);
+  git(root, "add", "b.txt");
+  assert.deepEqual(hygiene(root, ["a.txt", "b.txt"]), ["b.txt: private key"]);
 });
 
 test("verify runs the check with and without --fast", (t) => {
