@@ -8,7 +8,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-add_library(traffic_core STATIC src/network.cpp src/scenario.cpp src/traffic.cpp)
+add_library(traffic_core STATIC src/editing.cpp src/network.cpp src/scenario.cpp src/traffic.cpp)
 target_include_directories(traffic_core PUBLIC src)
 set_target_properties(traffic_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # Results must be bit-identical on every processor, so multiply and add are never fused.

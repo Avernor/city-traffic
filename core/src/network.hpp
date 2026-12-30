@@ -1,18 +1,16 @@
 // Roads and junctions, and everything derived from them: lanes, turns, conflicts, priorities.
+// Traffic drives on the right.
 #pragma once
 #include <string>
 #include <vector>
+
+#include "geometry.hpp"
 
 namespace traffic {
 
 constexpr double kLaneWidth = 3.5;
 constexpr double kVehicleLength = 4.5;
 constexpr double kVehicleSpace = kVehicleLength + 3;  // Road one stopped vehicle needs, with its gap.
-
-// Screen axes: x to the right, y down. Traffic drives on the right.
-struct Vec2 {
-  double x = 0, y = 0;
-};
 
 struct Path {
   std::vector<Vec2> points;
