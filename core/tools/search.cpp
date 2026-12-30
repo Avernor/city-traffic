@@ -1,0 +1,245 @@
+// Looks for designs that win a level, by changing the best one so far at random. For balancing: shows how
+// cheap a win can be, and with `only` or `without` whether other kinds of change win too.
+#include <chrono>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
+#include "design.hpp"
+#include "rushhour.hpp"
+
+namespace {
+
+using namespace design;
+
+uint64_t state = 1;
+double random(double most) {
+  state = state * 6364136223846793005ULL + 1442695040888963407ULL;
+  return static_cast<double>(state >> 33) / 2147483648.0 * most;
+}
+int pick(int count) { return static_cast<int>(random(count)); }
+
+struct Design {
+  std::vector<Change> changes;
+  double cost = 0, score = 1e9;  // Below zero: it wins with every seed.
+  double worst = 100;            // Congestion.
+};
+
+struct Search {
+  Scenario level;
+  double budget = 0;
+  std::vector<uint64_t> seeds;
+  int tests = 0;
+  bool thorough = false;
+
+  double score(const RushHourResult& r, double& worst) const {
+    worst = std::max({r.thirds[0], r.thirds[1], r.thirds[2]});
+    double over = std::max(0.0, worst - level.target) + 0.3 * std::max(0.0, r.congestion - level.target);
+    for (double delay : r.averageDelay) over += std::max(0.0, delay - level.delayLimit) / 60;
+    return over;
+  }
+
+  // A look at the first 25 minutes in big steps: three times as fast as the real test, and close to it.
+  double glance(const Network& network) {
+    Scenario s = level;
+    s.network = network;
+    if (!s.missingRoutes().empty()) return 1000;
+    Traffic traffic(s, 0.4, kRushHourEnd);
+    traffic.run(static_cast<int>(kMeasureUntil / 0.4 + 0.5));
+    double worst = 0;
+    return score(judge(level, traffic), worst);
+  }
+
+  double test(const Network& network, uint64_t seed, double& worst) {
+    Scenario s = level;
+    s.seed = seed;
+    const RushHourResult r = rushHourTest(s, network);
+    if (!r.connected) return 1000;
+    const double over = score(r, worst);
+    return r.won() ? 0 : 1 + over + 20.0 * (r.trips - r.arrived) / r.trips + (r.gridlocked ? 5 : 0);
+  }
+
+  // Leaves out the changes that are impossible.
+  void evaluate(Design& d, double toBeat) {
+    Editor editor(level);
+    std::vector<Change> made;
+    for (const Change& c : d.changes)
+      if (missingTool(level, c).empty() && editor.commit(plan(editor, c))) made.push_back(c);
+    d.changes = made;
+    d.cost = editor.cost();
+    d.score = 1e9;
+    if (d.cost > budget) return;
+    tests++;
+    // Money left keeps other ways open, until a design wins.
+    d.score = 5 + glance(editor.network()) + 8 * d.cost / budget;
+    if (d.score > toBeat || (d.score > 25 && !thorough)) return;
+    double sum = 0;
+    d.worst = 0;
+    for (uint64_t seed : seeds) {
+      double worst = 100;
+      sum += test(editor.network(), seed, worst);
+      d.worst = std::max(d.worst, worst);
+      if (sum > 0 && !thorough) return;
+    }
+    d.score = sum > 0 ? std::max(sum, 5.0) : -1 + d.cost / 1e10;
+  }
+
+  Vec2 somewhere(const Network& n, double off) {
+    const int road = pick(static_cast<int>(n.roads.size()));
+    Path path;
+    path.points = centreLine(n, road);
+    const double t = random(1);
+    Vec2 p = t < 0.25 ? path.points.front() : t < 0.5 ? path.points.back() : path.at(random(1));
+    if (random(1) < off) p = p + Vec2{random(200) - 100, random(200) - 100};
+    return {std::floor(p.x + 0.5), std::floor(p.y + 0.5)};
+  }
+
+  Change change(const Network& n) {
+    const Vec2 ways[] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    while (true) {
+      Change c;
+      c.kind = static_cast<Change::Kind>(random(1) < 0.4 ? 0 : 1 + pick(3));
+      c.points = {somewhere(n, c.kind == Change::kBuild ? 0.2 : 0)};
+      if (c.kind == Change::kBuild) {
+        const Vec2 end = somewhere(n, 0.2);
+        if (norm(end - c.points[0]) > 900) continue;
+        if (random(1) < 0.4) {
+          const Vec2 across = rightOf(end - c.points[0]) * (random(0.8) - 0.4);
+          const Vec2 middle = (c.points[0] + end) * 0.5 + across;
+          c.points.push_back({std::floor(middle.x), std::floor(middle.y)});
+        }
+        c.points.push_back(end);
+        c.road.height = random(1) < 0.7 ? Height::kGround : static_cast<Height>(pick(2) * 2 - 1);
+      }
+      if (c.kind <= Change::kLanes) {
+        c.road.lanes = 1 + pick(2);
+        if (random(1) < 0.5) c.road.flow = Flow::kForward;
+        if (c.road.flow != Flow::kTwoWay && random(1) < 0.2) c.road.lanes += pick(3);
+        if (c.kind == Change::kLanes && c.road.flow != Flow::kTwoWay) c.way = ways[pick(4)];
+      }
+      if (c.kind == Change::kJunction) {
+        c.control = static_cast<Control>(pick(3));
+        if (c.control == Control::kSignal && random(1) < 0.4) c.way = ways[pick(4)];
+        c.noLeft = c.control != Control::kRoundabout && random(1) < 0.25;
+      }
+      if (missingTool(level, c).empty()) return c;
+    }
+  }
+
+  Design mutated(const Design& from) {
+    Design d = from;
+    for (int i = 0; i < 1 + pick(3); i++) {
+      const int count = static_cast<int>(d.changes.size());
+      const double what = random(1);
+      if (count == 0 || what < 0.45) {
+        Editor editor(level);
+        for (const Change& c : d.changes) editor.commit(plan(editor, c));
+        d.changes.push_back(change(editor.network()));
+      } else if (what < 0.7) {
+        d.changes.erase(d.changes.begin() + pick(count));
+      } else {
+        Change& c = d.changes[pick(count)];
+        if (c.kind == Change::kBuild && random(1) < 0.7) {
+          Vec2& p = c.points[pick(static_cast<int>(c.points.size()))];
+          const double far = random(1) < 0.5 ? 20 : 120;
+          p = {std::floor(p.x + random(far) - far / 2), std::floor(p.y + random(far) - far / 2)};
+        } else if (c.kind <= Change::kLanes && c.road.flow == Flow::kTwoWay) {
+          c.road.lanes = 3 - std::min(2, c.road.lanes);
+        } else if (c.kind == Change::kLanes) {
+          c.way = c.way * -1;
+        } else if (c.kind == Change::kBuild) {
+          std::reverse(c.points.begin(), c.points.end());
+        } else if (c.kind == Change::kJunction) {
+          c.control = static_cast<Control>(pick(3));
+          c.way = {};
+        }
+      }
+    }
+    return d;
+  }
+};
+
+bool readDesign(const char* name, std::vector<Change>& changes) {
+  std::ifstream file(name);
+  std::string line;
+  while (std::getline(file, line)) {
+    line = line.substr(0, line.find('#'));
+    if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
+    Change c;
+    if (const std::string problem = parse(line, c); !problem.empty()) {
+      std::fprintf(stderr, "%s: %s: %s\n", name, line.c_str(), problem.c_str());
+      return false;
+    }
+    changes.push_back(c);
+  }
+  return true;
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc < 4) {
+    std::fprintf(
+        stderr,
+        "usage: traffic_search LEVEL_FILE BUDGET SECONDS [seed N] [only TOOL,TOOL] [without TOOL,TOOL] [from "
+        "DESIGN_FILE]\n  0 seconds: only judges the design of `from`\n");
+    return 2;
+  }
+  std::ifstream file(argv[1], std::ios::binary);
+  std::stringstream text;
+  text << file.rdbuf();
+  Search search;
+  if (const std::string problem = search.level.load(text.str()); !problem.empty()) {
+    std::fprintf(stderr, "%s: %s\n", argv[1], problem.c_str());
+    return 2;
+  }
+  Scenario& level = search.level;
+  search.budget = std::atof(argv[2]);
+  const double seconds = std::atof(argv[3]);
+  search.seeds = {level.seed, 1, 2};
+  Design best;
+  for (int i = 4; i + 1 < argc; i += 2) {
+    const std::string option = argv[i], value = argv[i + 1];
+    if (option == "seed") state = std::strtoull(argv[i + 1], nullptr, 10) * 7919 + 1;
+    if (option == "from" && !readDesign(argv[i + 1], best.changes)) return 2;
+    if (option != "only" && option != "without") continue;
+    std::vector<std::string> tools;
+    for (const char* tool :
+         {"build", "bridge", "tunnel", "demolish", "lanes", "one-way", "lights", "roundabout", "signs"}) {
+      const bool named = ("," + value + ",").find("," + std::string(tool) + ",") != std::string::npos;
+      if (named == (option == "only") && allowed(level, tool)) tools.emplace_back(tool);
+    }
+    tools.emplace_back("none");  // An empty list would allow everything.
+    level.tools = tools;
+  }
+  const size_t given = best.changes.size();
+  search.thorough = true;
+  search.evaluate(best, 1e9);
+  search.thorough = false;
+  if (given != best.changes.size())
+    std::printf("%d changes were not possible\n", static_cast<int>(given - best.changes.size()));
+  const auto start = std::chrono::steady_clock::now();
+  auto elapsed = [&] {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+  };
+  Design now = best;
+  const Design first = best;
+  const int rounds = 3;  // Of trying from the start again. The last one goes on from the best.
+  for (int round = 0; elapsed() < seconds;) {
+    const double part = elapsed() / seconds * (rounds + 1);
+    if (static_cast<int>(part) > round) now = ++round < rounds ? first : best;
+    // Now and then a worse one, less and less, to get out of dead ends.
+    const double slack = now.score < 0 ? 0 : 12 * std::max(0.0, 0.8 - (part - round)) * random(1);
+    Design next = search.mutated(now);
+    search.evaluate(next, now.score < 0 ? 0 : now.score + slack);
+    if (next.score > now.score + slack) continue;
+    now = next;
+    if (now.score < best.score) best = now;
+  }
+  std::printf("%s $%.0fk, congestion %.0f, score %.2f, %d tests\n", best.score < 0 ? "WON" : "lost",
+              best.cost / 1000, best.worst, best.score, search.tests);
+  for (const Change& c : best.changes) std::printf("%s\n", design::text(c).c_str());
+  return best.score < 0 ? 0 : 1;
+}
