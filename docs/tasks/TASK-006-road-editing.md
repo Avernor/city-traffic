@@ -1,6 +1,6 @@
 ---
 id: TASK-006
-status: review
+status: done
 owner: thread "Build road editing tools"
 ---
 # TASK-006: Road editing with cost and undo
@@ -43,8 +43,8 @@ Milestones 1 and 2 (done). Built on TASK-004, which owns the rest of `core/`.
 - [x] A refused edit changes nothing and says why
 - [x] A design made with the editor can be given to the rush-hour test
 - [x] All four tools, cancel, undo and redo work by touch in the app (headless test)
-- [ ] On the largest map a preview takes 50 ms or less and a change 100 ms or less. Phone readings count, PC readings are only a hint
-- [ ] The Product Owner has edited roads on the reference phone and says what works and what does not
+- [x] On the largest map a preview takes 50 ms or less and a change 100 ms or less. Phone readings count, PC readings are only a hint
+- [x] The Product Owner has edited roads on the reference phone and says what works and what does not
 
 ## Verification
 `node scripts/verify.mjs`, an independent review of the diff, and a trial on the phone.
@@ -54,4 +54,14 @@ Pull request, the app file for the Product Owner, recorded results.
 
 ## Results
 Review: PASSED on 798e727, by an agent that did not write it. A first review of b73a764 found five faults, all fixed. The second found three weak tests, strengthened afterwards; the reviewed product code is unchanged since.
-Verification: PARTIAL. `verify` passes on Linux with the Godot tests, and app 0.2 is built, signed and aligned for 16 KB pages. UNVERIFIED: the phone, both its speed and the Product Owner's trial. On the PC, a road through the city took 7 ms to preview and 32 ms to build and show.
+Verification: PASSED. `verify` passes on Linux with the Godot tests, CI passes on x86, ARM and Windows, and the phone trial below passed.
+
+### Phone trial, 2026-12-30, app 0.2
+Run by the Product Owner on the reference phone, a moto g86 power 5G with its screen at 60 Hz. Their opinion: "The starting controls are fine". One-way and curved roads are expected later (milestone 8).
+
+| Changing roads in the city | Time | Budget |
+| :- | -: | -: |
+| Preview | 13.8 ms | 50 ms |
+| Build and show | 68.8 ms | 100 ms |
+
+Everything else stayed within budget, with the same results as on the PC on all three maps. With 1,567 cars a step took 0.230 ms and 99% of frames 17.6 ms.
