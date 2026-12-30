@@ -73,6 +73,7 @@ class TrafficCore : public RefCounted {
 	bool testing = false;  // The traffic is that of a rush-hour test, and the roads must not change.
 	std::vector<Pose> before, now;
 	std::vector<Slide> slides;
+	std::vector<Vector2> freed;  // Drivers who can go on after a long wait, since relieved() was asked.
 	std::vector<int> standing;  // Steps each vehicle has stood still, less what it has recovered since.
 	std::vector<int> lanes;  // At the last step, to notice lane changes.
 	std::vector<Bar> stop_bars;
@@ -133,7 +134,11 @@ class TrafficCore : public RefCounted {
 			if (i >= before.size() || before[i].trip != v.trip)
 				standing[i] = 0;
 			else  // Creeping on in a queue does not help, but an open road does, and quickly.
-				standing[i] = std::clamp(standing[i] + (v.v < 1 ? steps : v.v > 6 ? -4 * steps : 0), 0, kFedUp);
+			{
+				const int waited = standing[i];
+				standing[i] = std::clamp(waited + (v.v < 1 ? steps : v.v > 6 ? -4 * steps : 0), 0, kFedUp);
+				if (waited > kFedUp / 2 && standing[i] <= kFedUp / 2) freed.push_back((next.nose + next.tail) / 2);
+			}
 			now[i] = next;
 		}
 		if (!follow) before = now;
@@ -266,6 +271,12 @@ public:
 	}
 
 	// Where the drivers are who have had enough: one in three of them, so that the map stays readable.
+	PackedVector2Array relieved() {
+		PackedVector2Array out;
+		for (Vector2 p : freed) out.push_back(p);
+		freed.clear();
+		return out;
+	}
 	PackedVector2Array fed_up() const {
 		PackedVector2Array out;
 		if (!traffic) return out;
@@ -631,6 +642,7 @@ protected:
 		ClassDB::bind_method(D_METHOD("load", "text"), &TrafficCore::load);
 		ClassDB::bind_method(D_METHOD("run", "steps"), &TrafficCore::run);
 		ClassDB::bind_method(D_METHOD("vehicles", "t"), &TrafficCore::vehicles);
+		ClassDB::bind_method(D_METHOD("relieved"), &TrafficCore::relieved);
 		ClassDB::bind_method(D_METHOD("fed_up"), &TrafficCore::fed_up);
 		ClassDB::bind_method(D_METHOD("on_roads", "places", "room"), &TrafficCore::on_roads);
 		ClassDB::bind_method(D_METHOD("bars"), &TrafficCore::bars);

@@ -81,5 +81,5 @@ void fragment() {
 		opacity = max(opacity, arch);
 	}
 	COLOR = vec4(color, kind.a * opacity * clamp((half_width - d) / pixel + 0.5, 0.0, 1.0));
-	if (code == 8) COLOR = vec4(0.08, 0.16, 0.20, 0.30 * smoothstep(edge + 0.8, edge - 0.8, d)); // the shadow of a bridge
+	if (code == 8 && lanes < 0.5) COLOR = vec4(0.08, 0.16, 0.20, 0.30 * smoothstep(edge + 0.8, edge - 0.8, d)); // the shadow of a bridge
 }

@@ -46,6 +46,7 @@ func _ready() -> void:
 
 func leave() -> void:
 	app.map.shields.erase(bubble)
+	app.tools.show_answer() # with its hint
 	finished.emit()
 	queue_free()
 
@@ -102,8 +103,10 @@ func target() -> Control:
 
 
 func _process(delta: float) -> void:
-	age += delta
-	since += delta
+	if not app.paused: # a paused game need not be drawn again
+		age += delta
+		since += delta
+		queue_redraw()
 	tested = tested or app.test_steps >= 0
 	var now := next()
 	if now == "over":
@@ -113,6 +116,7 @@ func _process(delta: float) -> void:
 		step = now
 		since = 0.0
 		words.text = text()
+		queue_redraw()
 		bubble.visible = words.text != ""
 		if step == "draw":
 			show_road()
@@ -122,7 +126,6 @@ func _process(delta: float) -> void:
 	bubble.reset_size()
 	bubble.position = Vector2(size.x - bubble.size.x - 12, TOP)
 	app.tools.hint.hide() # it says the same
-	queue_redraw()
 
 
 # Moves the camera so that the whole road to draw is on the screen.

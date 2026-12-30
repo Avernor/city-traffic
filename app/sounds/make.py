@@ -44,5 +44,7 @@ def chirp(t, at, low, high_, long):
 save("bird1", 0.7, lambda t: sum(chirp(t, 0.13 * i, 3400, 4300 - 250 * i, 0.09) for i in range(4)), 0.5)
 save("bird2", 0.8, lambda t: chirp(t, 0, 2600, 3500, 0.22) + chirp(t, 0.27, 3300, 2500, 0.3), 0.5)
 save("star", 0.5, lambda t: bell(1319, t) + 0.6 * bell(1976, t - 0.05), 0.6)
+save("relief", 0.35, lambda t: bell(1047, t) + 0.8 * bell(1397, t - 0.07), 0.4)
+save("drum", 0.35, lambda t: sine(58 + 40 * math.exp(-t * 30), t) * math.exp(-t * 13) * min(1, t * 300), 0.7)
 save("win", 1.8, lambda t: sum(bell(f, t - at) for f, at in [(523, 0), (659, 0.12), (784, 0.24), (1047, 0.4), (784, 0.62), (1047, 0.76), (1319, 0.76)]))
 save("lose", 0.8, lambda t: bell(392, t) + bell(330, t - 0.18) + bell(262, t - 0.38), 0.6)
