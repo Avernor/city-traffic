@@ -38,7 +38,8 @@ var menu := UI.panel()
 var menu_button := UI.tile("Menu", toggle_menu, "menu")
 var pause_button := UI.tile("Pause", toggle_pause, "pause")
 var speed_button := UI.tile("1×", next_speed, "fast")
-var sound_button := UI.button("", switch_sound)
+var sound_button := UI.button("", switch_sound.bind("sound"))
+var music_button := UI.button("", switch_sound.bind("music"))
 var tools: Tools
 var test: PhoneTest
 var paused := false
@@ -48,6 +49,7 @@ var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
 
 
 func _ready() -> void:
+	add_child(Feel.new())
 	Engine.max_fps = 60 # saves battery
 	for control: Control in [map, panel]:
 		add_child(control)
@@ -73,7 +75,6 @@ func _ready() -> void:
 	row.add_child(gauge)
 	row.add_child(texts)
 	info.add_child(row)
-	add_child(Feel.new())
 	info.position = Vector2(12, 12)
 	panel.add_child(info)
 	tools = Tools.new(map)
@@ -99,6 +100,7 @@ func _ready() -> void:
 		column.add_child(UI.button(MAPS[key], open.bind(key), "", UI.YELLOW if key == "junction" else UI.PAPER))
 	show_sound()
 	column.add_child(sound_button)
+	column.add_child(music_button)
 	column.add_child(UI.button("Test this phone (about 1 minute)", start_test))
 	column.add_child(UI.button("Close", toggle_menu))
 	for button: Control in column.get_children():
@@ -138,6 +140,7 @@ func open(key: String) -> void:
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
+	Feel.music("morning" if key in ["junction", "town"] else "harbour")
 	map.opening = LEVEL_OPENING if key == "junction" else MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
 	if problem:
@@ -274,6 +277,7 @@ func _process(delta: float) -> void:
 
 func show_status() -> void:
 	var core := map.core
+	Feel.mood(0.35 + core.congestion_now() / 90.0, test_steps >= 0, 0.0 if paused else core.driving() / 150.0)
 	gauge.visible = not budgets.is_empty()
 	purse.visible = gauge.visible and test_steps < 0
 	if budgets:
@@ -340,13 +344,14 @@ func toggle_menu() -> void:
 	UI.pop(menu)
 
 
-func switch_sound() -> void:
-	Feel.switch()
+func switch_sound(what: String) -> void:
+	Feel.switch(what)
 	show_sound()
 
 
 func show_sound() -> void:
 	sound_button.text = "Sound and vibration: %s" % ("on" if Feel.on else "off")
+	music_button.text = "Music: %s" % ("on" if Feel.music_on else "off")
 
 
 func start_test() -> void:

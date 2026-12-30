@@ -11,7 +11,7 @@ const YARD := Color("cfe3a0")
 const PATH := Color("ece2c8")
 
 var ground := MeshInstance2D.new()
-var yards := Node2D.new() # and their shadows
+var yards := MeshInstance2D.new() # and their shadows
 var houses := MeshInstance2D.new()
 var tree_shadows := MultiMeshInstance2D.new()
 var trees := MultiMeshInstance2D.new()
@@ -51,7 +51,6 @@ func _init() -> void:
 	tree_shadows.material = material(tree)
 	(tree_shadows.material as ShaderMaterial).set_shader_parameter("shadow", true)
 	tall = [houses.material, trees.material]
-	yards.draw.connect(draw_yards)
 
 
 static func material(shader: Shader) -> ShaderMaterial:
@@ -77,7 +76,7 @@ func build(core: TrafficCore, bounds: Rect2) -> void:
 	sizes.clear()
 	build_houses()
 	plant(bounds)
-	yards.queue_redraw()
+	build_yards()
 
 
 static func plain(rects: Array) -> ArrayMesh:
@@ -99,6 +98,7 @@ static func mesh_of(corners: PackedVector2Array, uvs := PackedVector2Array(), pa
 	arrays[Mesh.ARRAY_VERTEX] = corners
 	if uvs:
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
+	if paint:
 		arrays[Mesh.ARRAY_COLOR] = paint
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m
@@ -182,18 +182,32 @@ func face(corners: Array, height: Array, color: Color, down: Array) -> void:
 		colors.append(color)
 
 
-func draw_yards() -> void:
-	var lawn := StyleBoxFlat.new()
-	lawn.set_corner_radius_all(5)
-	lawn.corner_detail = 6
-	lawn.anti_aliasing = false # its edge would be a metre wide
+# One mesh, because hundreds of separate shapes would each be a call to the graphics chip.
+func build_yards() -> void:
+	points.clear()
+	colors.clear()
 	for block in blocks:
-		lawn.bg_color = PATH
-		yards.draw_style_box(lawn, block)
-		lawn.bg_color = YARD
-		yards.draw_style_box(lawn, block.grow(-1.2))
+		fan(rounded(block, 5.0), PATH)
+		fan(rounded(block.grow(-1.2), 4.0), YARD)
 	for shape in shadows:
-		yards.draw_colored_polygon(shape, Color(0.10, 0.22, 0.24, 0.24))
+		fan(shape, Color(0.10, 0.22, 0.24, 0.24))
+	yards.mesh = mesh_of(points, PackedVector2Array(), colors)
+
+
+func fan(shape: PackedVector2Array, color: Color) -> void:
+	for i in range(2, shape.size()):
+		points.append_array([shape[0], shape[i - 1], shape[i]])
+		colors.append_array([color, color, color])
+
+
+static func rounded(r: Rect2, radius: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var inner := r.grow(-minf(radius, minf(r.size.x, r.size.y) / 2.0))
+	var corners: Array[Vector2] = [inner.end, Vector2(inner.position.x, inner.end.y), inner.position, Vector2(inner.end.x, inner.position.y)]
+	for c in 4:
+		for i in 7:
+			out.append(corners[c] + Vector2.from_angle((c + i / 6.0) * PI / 2.0) * (r.end.x - inner.end.x))
+	return out
 
 
 # ---------------------------------------------------------------- Trees
@@ -242,6 +256,13 @@ func clear_roads(core: TrafficCore, was_standing := PackedByteArray()) -> Dictio
 		if buffer:
 			shapes.multimesh.buffer = buffer
 	return {"standing": hidden, "gone": gone}
+
+
+# Less to draw, for a phone that cannot keep up. 0: everything, 1: no shadows of trees and a still haze, 2: plain meadows too.
+func simplify(level: int) -> void:
+	tree_shadows.visible = level < 1
+	(haze.material as ShaderMaterial).set_shader_parameter("simple", level >= 1)
+	(ground.material as ShaderMaterial).set_shader_parameter("simple", level >= 2)
 
 
 # Lets the wind blow.

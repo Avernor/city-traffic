@@ -19,6 +19,8 @@ const TAP := 14.0 # screen units a finger may slip
 const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
 const MOST_BUBBLES := 24
+const WATCHED := 180 # frames
+const LATE := 0.022 # seconds, at 60 frames a second
 
 var core := TrafficCore.new()
 var world := Node2D.new()
@@ -43,6 +45,9 @@ var moved_at := 0 # when the finger last moved it, in ms
 var flight: Tween
 var still := false # nothing moves by itself, so that a paused game need not be drawn again
 var wind := 0.0 # seconds
+var detail := 0 # what is left out to keep up, see Scenery.simplify
+var slow := 0 # frames that came late, of the last WATCHED
+var watched := 0
 var shields: Array[Control] = [] # touches that start on these are not for the map
 
 
@@ -290,6 +295,19 @@ func to_map(at: Vector2) -> Vector2:
 	return (at - world.position) / world.scale
 
 
+# Leaves out decoration for good when most frames of a few seconds come late.
+func keep_up(delta: float) -> void:
+	watched += 1
+	slow += int(delta > LATE)
+	if watched < WATCHED:
+		return
+	if slow > WATCHED / 2.0 and detail < 2:
+		detail += 1
+		scenery.simplify(detail)
+	watched = 0
+	slow = 0
+
+
 func to_screen(at: Vector2) -> Vector2:
 	return world.position + at * world.scale
 
@@ -299,6 +317,7 @@ func _process(delta: float) -> void:
 	if not still:
 		wind += delta
 		scenery.breathe(wind)
+		keep_up(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)
 		speed *= exp(-FRICTION * delta)

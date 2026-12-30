@@ -57,6 +57,7 @@ func run() -> void:
 		await measure(n)
 	set_process(false)
 	var ms := edit(map)
+	lines.append("Decoration left out to keep up: %s" % ["none", "some", "most"][map.detail])
 	lines.append("Changing roads in the city: preview %.1f ms (%s 50), change %.1f ms (%s 100)" % [
 		ms.x, verdict(ms.x, 50.0), ms.y, verdict(ms.y, 100.0)])
 	done = true
