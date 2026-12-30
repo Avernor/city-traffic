@@ -1,3 +1,6 @@
-# $98k, 30%
-lanes 158 -75 two-way 2
-lanes -240 0 two-way 2
+# $105k, 16%
+lanes 10 0 one-way 2 west
+lanes 120 -110 one-way 1 south
+lanes 234 -5 two-way 1
+lanes -126 -104 two-way 1
+demolish 120 -110

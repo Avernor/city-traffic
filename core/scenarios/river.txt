@@ -3,8 +3,8 @@ traffic-scenario 1
 seed 17
 target 40
 delay-limit 110
-tools build demolish lanes lights one-way signs bridge
-budget 110000 60000 25000
+tools build demolish lanes one-way signs bridge
+budget 7850000 4900000 3250000
 node airfield -520 -260
 node hills -520 60
 node docks -520 340
@@ -30,22 +30,22 @@ road ne e lanes 1 speed 50
 road e se lanes 1 speed 50
 road w e lanes 1 speed 50 bridge
 
-demand airfield forest 132
-demand forest airfield 132
-demand airfield beach 46
-demand beach airfield 46
-demand hills beach 140
-demand beach hills 140
-demand docks mill 132
-demand mill docks 132
-demand docks forest 39
-demand forest docks 39
-demand hills mill 39
-demand mill hills 39
-demand airfield docks 54
-demand docks airfield 54
-demand forest mill 54
-demand mill forest 54
+demand airfield forest 119
+demand forest airfield 119
+demand airfield beach 42
+demand beach airfield 42
+demand hills beach 126
+demand beach hills 126
+demand docks mill 119
+demand mill docks 119
+demand docks forest 35
+demand forest docks 35
+demand hills mill 35
+demand mill hills 35
+demand airfield docks 49
+demand docks airfield 49
+demand forest mill 49
+demand mill forest 49
 
 water -70 -500 60 -500 90 -260 70 -60 80 160 60 340 90 560 -70 560 -90 340 -60 160 -80 -60 -60 -260
 block -320 -160 -220 -60
@@ -68,7 +68,6 @@ block 222 401 295 441
 block -526 -98 -468 -33
 block -240 -276 -163 -235
 block -505 -225 -430 -166
-block -173 -184 -129 -118
 block 350 407 409 466
 block 272 -36 350 21
 block 470 366 539 411
@@ -84,14 +83,11 @@ block -300 318 -226 373
 block -563 199 -506 243
 block -390 -378 -316 -340
 block 217 220 274 254
-block 211 -356 276 -313
 block 458 -8 520 30
 block -356 -299 -282 -252
 block 449 425 494 479
 block -353 400 -308 443
 block 344 157 410 195
-block 246 -287 321 -253
-block 519 -169 557 -129
 block -538 -20 -465 32
 block -421 339 -357 390
 block -440 248 -377 293
@@ -100,3 +96,7 @@ block 402 -390 452 -336
 block -521 -410 -458 -349
 block 408 240 485 302
 block 446 -157 491 -98
+block -538 269 -472 305
+block -300 -368 -262 -309
+block -521 -331 -446 -284
+block 332 250 380 284

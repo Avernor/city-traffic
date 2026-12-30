@@ -1,3 +1,4 @@
-# $178k, 42%
-lanes 229 0 two-way 2
-lanes 0 -129 one-way 3 west
+# $125k, 41%
+lanes 0 115 two-way 2
+junction 170 -125 give-way
+junction 0 5 lights

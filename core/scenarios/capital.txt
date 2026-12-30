@@ -1,0 +1,165 @@
+traffic-scenario 1
+# The capital. Two rings, eight avenues, one government quarter, and every minister is late.
+seed 7
+target 45
+delay-limit 100
+tools build demolish lanes lights one-way roundabout signs bridge tunnel
+budget 8900000 5550000 3700000
+
+node i0 170 0 signal
+node i1 120 120
+node i2 0 170 signal
+node i3 -120 120
+node i4 -170 0 signal
+node i5 -120 -120
+node i6 0 -170 signal
+node i7 120 -120
+node o0 400 0
+node o1 283 283
+node o2 0 400
+node o3 -283 283
+node o4 -400 0
+node o5 -283 -283
+node o6 0 -400
+node o7 283 -283
+node g0 620 0
+node g1 438 438
+node g2 0 620
+node g3 -438 438
+node g4 -620 0
+node g5 -438 -438
+node g6 0 -620
+node g7 438 -438
+
+road i0 i1 lanes 1 speed 40
+road g0 o0 lanes 1 speed 60
+road o0 o1 lanes 1 speed 60
+road o0 i0 lanes 1 speed 50
+road i1 i2 lanes 1 speed 40
+road g1 o1 lanes 1 speed 60
+road o1 o2 lanes 1 speed 60
+road i2 i3 lanes 1 speed 40
+road g2 o2 lanes 1 speed 60
+road o2 o3 lanes 1 speed 60
+road o2 i2 lanes 1 speed 50
+road i3 i4 lanes 1 speed 40
+road g3 o3 lanes 1 speed 60
+road o3 o4 lanes 1 speed 60
+road i4 i5 lanes 1 speed 40
+road g4 o4 lanes 1 speed 60
+road o4 o5 lanes 1 speed 60
+road o4 i4 lanes 1 speed 50
+road i5 i6 lanes 1 speed 40
+road g5 o5 lanes 1 speed 60
+road i6 i7 lanes 1 speed 40
+road g6 o6 lanes 1 speed 60
+road o6 o7 lanes 1 speed 60
+road o6 i6 lanes 1 speed 50
+road i7 i0 lanes 1 speed 40
+road g7 o7 lanes 1 speed 60
+road o7 o0 lanes 1 speed 60
+
+demand g0 g4 142
+demand g4 g0 142
+demand g1 g5 142
+demand g5 g1 142
+demand g2 g6 142
+demand g6 g2 142
+demand g3 g7 142
+demand g7 g3 142
+demand g0 g3 43
+demand g3 g0 43
+demand g1 g4 43
+demand g4 g1 43
+demand g2 g5 43
+demand g5 g2 43
+demand g3 g6 43
+demand g6 g3 43
+demand g4 g7 43
+demand g7 g4 43
+demand g5 g0 43
+demand g0 g5 43
+demand g6 g1 43
+demand g1 g6 43
+demand g7 g2 43
+demand g2 g7 43
+
+block -90 -90 90 90
+block -161 -398 -70 -324
+block -586 322 -498 420
+block -545 -538 -475 -487
+block -572 190 -481 274
+block 274 -531 367 -468
+block 306 425 389 489
+block 435 274 532 345
+block 161 177 253 238
+block 451 -369 506 -291
+block 216 -242 268 -173
+block -126 -565 -66 -483
+block 156 -181 209 -101
+block 403 140 485 216
+block -587 512 -511 584
+block -212 115 -145 172
+block -248 -264 -180 -210
+
+# More houses, which only fill the town.
+block 221 91 273 156
+block 253 -61 315 -19
+block 186 -383 253 -344
+block -329 21 -288 55
+block 447 -151 499 -111
+block 477 42 522 93
+block 366 -248 411 -194
+block 75 199 134 252
+block -371 -551 -328 -491
+block -73 237 -17 294
+block -95 -294 -56 -240
+block -344 -92 -307 -36
+block -635 100 -576 142
+block 132 -237 166 -202
+block -609 24 -552 67
+block -241 346 -177 385
+block -235 -179 -176 -130
+block -219 435 -151 482
+block -493 -145 -454 -92
+block 91 -621 161 -555
+block -128 393 -66 430
+block -86 482 -39 516
+block 41 -273 83 -227
+block -566 -366 -490 -327
+block -164 215 -106 273
+block 574 -74 651 -34
+block 476 -70 520 -17
+block 590 -143 636 -92
+block 233 400 284 458
+block 103 388 144 453
+block -444 236 -395 287
+block -266 62 -194 99
+block 64 476 138 517
+block 17 592 75 633
+block -264 -66 -230 -17
+block -510 69 -464 118
+block 92 -505 152 -467
+block 297 17 338 62
+block -591 -68 -534 -23
+block -145 524 -105 591
+block 22 -608 63 -557
+block -448 -313 -384 -252
+block 17 291 66 331
+block 91 551 157 613
+block 236 -437 290 -402
+block -366 475 -298 544
+block -336 372 -290 442
+block -77 588 -18 650
+block 44 -334 113 -292
+block 284 -141 323 -79
+block -599 -137 -544 -102
+block -472 -189 -431 -154
+block 383 -306 426 -271
+block 91 -455 155 -392
+block -147 -473 -100 -408
+block -159 -620 -91 -585
+block -169 -267 -107 -223
+block -53 -573 -18 -537
+block 238 17 279 74
+block -383 178 -346 238

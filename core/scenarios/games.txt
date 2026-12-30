@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 5450000 3400000 2250000
+budget 10250000 6400000 4250000
 
 node n00 -360 -200
 node n01 -360 0
@@ -68,34 +68,34 @@ road arena plaza lanes 2 speed 30
 road plaza n11 lanes 1 speed 30
 road plaza n21 lanes 1 speed 30
 
-demand w1 arena 192
-demand arena w1 44
-demand e1 arena 192
-demand arena e1 44
-demand t0 arena 118
-demand arena t0 44
-demand t3 arena 118
-demand arena t3 44
-demand u0 arena 118
-demand arena u0 44
-demand u3 arena 118
-demand arena u3 44
-demand t1 arena 88
-demand arena t1 44
-demand u2 arena 88
-demand arena u2 44
-demand w0 e0 177
-demand e0 w0 177
-demand w2 e2 192
-demand e2 w2 192
-demand t1 u1 133
-demand u1 t1 133
-demand t2 u2 133
-demand u2 t2 133
-demand w0 u3 74
-demand u3 w0 74
-demand w2 t3 74
-demand t3 w2 74
+demand w1 arena 208
+demand arena w1 48
+demand e1 arena 208
+demand arena e1 48
+demand t0 arena 128
+demand arena t0 48
+demand t3 arena 128
+demand arena t3 48
+demand u0 arena 128
+demand arena u0 48
+demand u3 arena 128
+demand arena u3 48
+demand t1 arena 96
+demand arena t1 48
+demand u2 arena 96
+demand arena u2 48
+demand w0 e0 192
+demand e0 w0 192
+demand w2 e2 208
+demand e2 w2 208
+demand t1 u1 144
+demand u1 t1 144
+demand t2 u2 144
+demand u2 t2 144
+demand w0 u3 80
+demand u3 w0 80
+demand w2 t3 80
+demand t3 w2 80
 
 block -80 40 -16 150
 block 16 40 80 150
@@ -115,3 +115,65 @@ block -518 -170 -430 -93
 block -261 -364 -210 -289
 block -463 -87 -405 -24
 block 472 111 546 179
+
+# More houses, which only fill the town.
+block -182 -339 -148 -283
+block -264 -143 -228 -99
+block -331 -324 -289 -256
+block 214 -72 280 -26
+block -99 329 -41 397
+block 37 330 101 400
+block -39 -415 29 -381
+block 559 292 616 350
+block 546 219 613 281
+block 213 -275 279 -224
+block -184 -119 -140 -69
+block 221 -415 259 -358
+block 451 390 525 440
+block -336 382 -288 446
+block -300 -68 -230 -34
+block 220 113 266 164
+block -569 -280 -499 -222
+block 484 -172 562 -119
+block 421 219 471 265
+block -563 227 -502 266
+block 379 -377 417 -335
+block 138 62 191 118
+block 139 339 178 381
+block 500 292 538 341
+block 464 -262 516 -223
+block -244 129 -207 183
+block 381 371 432 431
+block 451 -418 529 -384
+block 232 -346 275 -292
+block 291 -367 333 -304
+block 38 -379 100 -309
+block -100 -330 -55 -278
+block 407 306 472 341
+block 534 -273 593 -219
+block 377 -444 429 -396
+block -594 -74 -533 -19
+block 291 -454 339 -398
+block 139 -378 175 -340
+block -500 375 -464 436
+block -211 47 -175 109
+block 534 -64 593 -28
+block -597 -182 -555 -141
+block 301 363 339 409
+block -268 -413 -215 -376
+block -268 -276 -194 -230
+block -269 395 -197 443
+block -313 292 -248 355
+block 282 -130 322 -96
+block -27 385 15 455
+block -190 -395 -137 -354
+block -430 -404 -377 -361
+block 382 92 418 141
+block 197 379 269 415
+block -579 291 -519 355
+block -440 378 -381 446
+block -509 -433 -452 -398
+block 527 -354 562 -291
+block -474 -269 -420 -219
+block -342 -442 -304 -406
+block -449 59 -397 106

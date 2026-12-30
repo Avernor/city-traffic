@@ -1,0 +1,32 @@
+# $2930k, 25%
+lanes 145 60 two-way 2
+lanes 510 0 two-way 2
+lanes 341 141 two-way 2
+lanes 285 0 two-way 2
+lanes 60 145 two-way 2
+lanes 360 360 two-way 2
+lanes 141 341 two-way 2
+lanes -60 145 two-way 2
+lanes 0 510 two-way 2
+lanes -141 341 two-way 2
+lanes 0 285 two-way 2
+lanes -145 60 two-way 2
+lanes -360 360 two-way 2
+lanes -341 141 two-way 2
+lanes -145 -60 two-way 2
+lanes -510 0 two-way 2
+lanes -341 -141 two-way 2
+lanes -285 0 two-way 2
+lanes -60 -145 two-way 2
+lanes -360 -360 two-way 2
+lanes 60 -145 two-way 2
+lanes 0 -510 two-way 2
+lanes 141 -341 two-way 2
+lanes 0 -285 two-way 2
+lanes 145 -60 two-way 2
+lanes 360 -360 two-way 2
+lanes 341 -141 two-way 2
+junction 170 0 give-way
+junction -170 0 give-way
+junction 0 170 give-way
+junction 0 -170 give-way

@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes one-way
-budget 2400000 1500000 1000000
+budget 2600000 1600000 1050000
 
 node west -520 0
 node a -160 0

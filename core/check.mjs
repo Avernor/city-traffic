@@ -108,11 +108,12 @@ const checks = {
     run(program("traffic_tests"), ["unit"]);
   },
   integration: () => run(program("traffic_tests"), ["integration", "scenarios"]),
-  // Every level with stored designs can still be won with them, and is lost without them.
+  // Every scenario with budgets is a level: it can still be won with its stored designs, and is lost without them.
   async levels() {
-    const keys = new Set(readdirSync(join(core, "scenarios", "solutions")).map((f) => f.replace(/-\d+\.txt$/, "")));
+    const folder = join(core, "scenarios");
+    const levels = readdirSync(folder).filter((f) => f.endsWith(".txt") && /^budget /m.test(readFileSync(join(folder, f), "utf8")));
     const search = program("traffic_search");
-    const waiting = [...keys].map((key) => join(core, "scenarios", key + ".txt"));
+    const waiting = levels.map((f) => join(folder, f));
     let bad = 0;
     const work = async () => {
       while (waiting.length) {
@@ -121,7 +122,7 @@ const checks = {
       }
     };
     await Promise.all(Array.from({ length: availableParallelism() }, work));
-    console.log(`${keys.size} levels, ${bad} with a problem`);
+    console.log(`${levels.length} levels, ${bad} with a problem`);
     process.exit(bad ? 1 : 0);
   },
   performance: () => run(program("traffic_bench"), ["speed", String(STEP_LIMIT_MS)]),

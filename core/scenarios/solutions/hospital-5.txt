@@ -1,0 +1,3 @@
+# $924k, 12%
+build two-way 2 250 212 -230 300
+lanes -230 -300 two-way 2

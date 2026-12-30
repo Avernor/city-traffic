@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs
-budget 400000 250000 160000
+budget 600000 350000 210000
 
 node stadium 0 0
 node a 0 -170

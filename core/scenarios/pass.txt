@@ -4,7 +4,7 @@ seed 7
 target 35
 delay-limit 100
 tools build demolish lanes tunnel bridge
-budget 2900000 1800000 1200000
+budget 3550000 2200000 1450000
 
 node valley -520 120
 node a -300 120

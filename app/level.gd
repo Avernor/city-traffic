@@ -59,13 +59,13 @@ func open(aside := false) -> void:
 # stars: reached before. going_on: the player's roads from last time are there.
 func introduce(what: Dictionary, target: float, budgets: PackedFloat64Array, stars: int, going_on: bool) -> void:
 	clear(what.get("title", ""), false)
-	var story := UI.label(what.get("story", ""), 24)
-	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	story.custom_minimum_size.x = 500
-	lines.add_child(story)
+	for text: String in [what.get("story", ""), "New: " + Levels.TOOLS[what.new] if what.has("new") else ""]:
+		var line := UI.label(text, 24, UI.GOOD if text.begins_with("New: ") else UI.INK)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size.x = 500
+		line.visible = text != ""
+		lines.add_child(line)
 	say("Goal: %d%% congestion or less at rush hour." % target)
-	if what.has("new"):
-		say("New: " + Levels.TOOLS[what.new], UI.GOOD)
 	if going_on:
 		say("Your roads from last time are still there.", UI.GOOD)
 	say("You have all three stars here." if stars == 3 else "Best so far: %d of 3 stars. Spend less for more." % stars if stars else "The less you spend, the more stars you get.")

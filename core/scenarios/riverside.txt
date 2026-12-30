@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 7450000 4650000 3100000
+budget 3600000 2050000 1350000
 
 node a0 -360 -110
 node b0 -360 110
@@ -106,3 +106,65 @@ block -219 -206 -144 -135
 block 381 138 454 198
 block 214 -261 313 -198
 water -800 -40 800 -40 800 40 -800 40
+
+# More houses, which only fill the town.
+block 20 -458 79 -391
+block 139 391 204 456
+block 47 462 103 505
+block -32 407 44 451
+block 168 154 216 208
+block 298 416 343 452
+block 221 471 261 526
+block -563 130 -510 177
+block -269 227 -208 280
+block 516 127 562 182
+block -333 -496 -296 -439
+block -435 -407 -377 -370
+block -343 -414 -285 -379
+block -494 134 -436 178
+block -95 378 -49 442
+block 137 -434 179 -394
+block 225 -187 299 -139
+block 149 -224 184 -165
+block 509 201 559 263
+block -95 -478 -51 -417
+block 240 137 303 179
+block 214 -443 274 -400
+block 457 455 513 523
+block -502 -295 -452 -252
+block -429 -231 -384 -172
+block 384 -415 423 -361
+block -28 462 29 497
+block 191 -355 228 -318
+block -23 334 19 387
+block -183 -508 -146 -453
+block -45 56 -7 90
+block -313 -242 -271 -205
+block -269 466 -201 518
+block 223 369 261 431
+block 55 394 99 446
+block -253 -273 -217 -228
+block 381 465 421 513
+block -623 -177 -575 -127
+block -500 -92 -463 -56
+block -29 128 36 168
+block -39 -443 4 -392
+block -431 -493 -379 -436
+block 387 -514 423 -458
+block -293 141 -225 179
+block 255 55 289 92
+block -9 -513 26 -475
+block -50 -368 -8 -317
+block -419 192 -383 240
+block 216 -507 268 -456
+block -176 473 -142 517
+block 290 -491 340 -435
+block 575 -245 613 -202
+block -103 462 -46 520
+block 470 127 507 178
+block -230 55 -189 89
+block -343 443 -295 487
+block -65 -269 4 -230
+block -56 -167 -13 -131
+block -185 202 -150 243
+block 255 318 297 358

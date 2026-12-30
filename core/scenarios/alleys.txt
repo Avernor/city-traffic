@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools lanes lights one-way signs demolish
-budget 350000 200000 90000
+budget 350000 200000 130000
 
 node n00 -170 -150
 node n01 -170 0
@@ -43,20 +43,20 @@ road inn n01 lanes 1 speed 50
 road wall n21 lanes 1 speed 50
 road cellar n22 lanes 1 speed 50
 
-demand inn wall 351
-demand wall inn 351
-demand baker cellar 162
-demand cellar baker 162
-demand smith well 162
-demand well smith 162
-demand baker mint 81
-demand mint baker 81
-demand inn smith 81
-demand smith inn 81
-demand wall well 81
-demand well wall 81
-demand mint smith 81
-demand smith mint 81
+demand inn wall 377
+demand wall inn 377
+demand baker cellar 174
+demand cellar baker 174
+demand smith well 174
+demand well smith 174
+demand baker mint 87
+demand mint baker 87
+demand inn smith 87
+demand smith inn 87
+demand wall well 87
+demand well wall 87
+demand mint smith 87
+demand smith mint 87
 
 block -156 -206 -14 -156
 block -156 -144 -14 -94

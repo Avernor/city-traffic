@@ -1,0 +1,79 @@
+traffic-scenario 1
+# The clever short cut. A lane behind the vineyard saves everybody a minute. That is what everybody thinks.
+seed 7
+target 42
+delay-limit 100
+tools demolish lanes signs
+budget 1000000 600000 400000
+
+node west -480 0
+node a -280 0
+node up 0 -200
+node low 0 200
+node b 280 0
+node east 480 0
+node farm 0 -400
+node cellar 0 400
+
+road west a lanes 1 speed 50
+road a up lanes 1 speed 40
+road up b lanes 1 speed 70 via 200 -170
+road a low lanes 1 speed 70 via -200 170
+road low b lanes 1 speed 40
+road up low lanes 1 speed 60
+road b east lanes 1 speed 50
+road farm up lanes 1 speed 50
+road cellar low lanes 1 speed 50
+
+demand west east 996
+demand east west 415
+demand farm east 166
+demand east farm 100
+demand cellar west 166
+demand west cellar 100
+
+block 371 -306 429 -220
+block -421 29 -365 110
+block -125 -339 -38 -283
+block 215 184 266 235
+block -421 170 -344 266
+block 329 100 422 164
+block -260 274 -169 330
+block -283 163 -227 262
+
+# More houses, which only fill the town.
+block -132 371 -93 410
+block -136 218 -65 256
+block -179 -37 -104 23
+block 29 313 65 374
+block -71 52 -26 116
+block 182 -307 216 -264
+block 114 -23 176 23
+block 132 -246 206 -209
+block 444 -65 483 -17
+block 306 -139 348 -92
+block 364 -107 402 -41
+block 423 17 476 75
+block -154 287 -85 331
+block 21 -101 65 -39
+block 17 3 65 46
+block 91 169 164 215
+block 90 -89 143 -36
+block -353 -113 -318 -79
+block -419 -61 -379 -17
+block -150 118 -97 157
+block 95 353 148 413
+block -65 286 -31 335
+block -145 -272 -107 -228
+block 17 -306 76 -262
+block 91 -409 161 -339
+block -61 350 -26 404
+block -137 45 -80 79
+block -465 -139 -411 -98
+block -203 51 -162 88
+block -157 -409 -91 -360
+block -503 23 -446 68
+block 301 -195 356 -158
+block 22 -371 61 -322
+block -313 94 -267 137
+block 86 -147 164 -104

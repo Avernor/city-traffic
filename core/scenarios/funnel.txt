@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes lights
-budget 450000 270000 160000
+budget 600000 350000 230000
 
 node west -420 0
 node east 420 0
