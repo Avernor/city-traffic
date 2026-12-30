@@ -12,6 +12,7 @@ Godot draws the traffic core and handles touch. Tasks: [TASK-005](../docs/tasks/
 | `effects.gd`, `works.gdshader` | Short movements when roads change, floating prices, confetti |
 | `life.gd`, `weather.gd`, `water.gdshader` | Boats, birds, a balloon, snow and leaves, water |
 | `title.gd`, `clouds.gd`, `level_select.gd` | Title screen, the clouds between places, and the levels as stops along a road |
+| `landmarks.gd` | The building each level is remembered by: cathedral, stadium, ski lift |
 | `coach.gd` | The guide on the first level |
 | `jam.gdshader` | The colours of slow roads |
 | `feel.gd`, `sounds/` | Sound and vibration. `sounds/make.py` makes the sounds and `sounds/music.py` the music |

@@ -217,7 +217,7 @@ func open(which: String) -> void:
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
-	map.scenery.choose(Levels.find(key).get("place", key))
+	map.scenery.choose(Levels.find(key).get("place", key), key)
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
 	map.opening = MapView.OPENING

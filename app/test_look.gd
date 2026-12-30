@@ -10,6 +10,7 @@ const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
 const Levels := preload("res://levels.gd")
+const Landmarks := preload("res://landmarks.gd")
 const Feel := preload("res://feel.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
 
@@ -30,6 +31,7 @@ func _initialize() -> void:
 	await title()
 	await coach()
 	tunes()
+	landmarks()
 	await lapse()
 	await levels()
 	print("failures: %d" % failures)
@@ -52,6 +54,30 @@ func tunes() -> void:
 			if not ResourceLoader.exists(file):
 				missing.append(file)
 	check("every place has its music", missing.is_empty())
+
+
+# Every level that has one gets its landmark, and it stays on its block.
+func landmarks() -> void:
+	var wrong := []
+	for key: String in Landmarks.ALL:
+		var core := TrafficCore.new()
+		var problem := core.load(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
+		var blocks: Array[Rect2] = []
+		blocks.assign(core.blocks())
+		var town := Scenery.new()
+		town.choose(Levels.find(key).get("place", ""), key)
+		town.blocks = blocks
+		town.build_blocks()
+		var sites := Landmarks.sites(key, blocks)
+		if problem or sites.is_empty() or town.houses.mesh.get_surface_count() == 0:
+			wrong.append(key)
+		for site in sites:
+			if site.get_center().distance_to(Landmarks.ALL[key][1]) > 160.0 and Landmarks.ALL[key][0] != "mountains":
+				wrong.append("%s is far away" % key)
+		for part: Node in [town.ground, town.fields, town.water, town.islands, town.yards, town.houses, town.tree_shadows, town.trees, town.haze]:
+			part.free()
+	print("     ", wrong)
+	check("every landmark has its block", wrong.is_empty())
 
 
 func boats() -> void:
