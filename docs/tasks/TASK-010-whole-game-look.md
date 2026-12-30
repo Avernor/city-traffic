@@ -1,0 +1,58 @@
+---
+id: TASK-010
+status: review
+owner: thread "Make controls and visuals more engaging"
+---
+# TASK-010: Look, sound and first minutes of the whole game
+
+## Objective
+Every place, road kind and screen of the finished game looks and sounds like one game, and a new player finds the way in without help.
+
+## Context
+The Product Owner went to bed on 2026-12-30 with the words "keep working until the game is finished. Improve on every aspect. Visual, sound, music, gameplay" and "continue without my input only based on your judgement". The choices below were made on that instruction and can all be changed later. Levels, tools and rules are built in a separate task at the same time.
+
+## Scope
+- A look for each kind of place: its ground, trees, roofs, buildings, light and tune (`PLACES` in `app/scenery.gd`).
+- Water with beaches, bridges with their shadow, tunnels, one-way arrows, roundabouts, and a wash that shows slow roads.
+- Boats, birds and a balloon. They only decorate.
+- Music in three layers that follow the traffic, a hum of cars, birds and a sound for each star, with switches for sound and music.
+- Title screen, clouds between places, and a guide on the first level.
+- Fewer calls to the graphics chip, and decoration that is left out by itself when a phone cannot keep up.
+
+## Non-goals
+Levels, tools, budgets, rules and progress. Any purchase or publication.
+
+## Constraints
+- All sound and music is made by scripts in this repository (`app/sounds/make.py`, `app/sounds/music.py`), and all pictures by code or drawn here, so no licence but the font's (`app/fonts/OFL.txt`) applies.
+- A paused game draws nothing, so nothing may move by the shader clock.
+- Cars in a tunnel stay faintly visible, because the player has to see a queue there.
+
+## Dependencies
+The road kinds in the core (one way, bridge, tunnel, roundabout).
+
+## Files
+In `app/`: `scenery.gd`, `effects.gd`, `life.gd`, `feel.gd`, `ui.gd`, `dial.gd`, `map_view.gd`, `title.gd`, `clouds.gd`, `coach.gd`, the shaders, `sounds/`, `icons/`, `test_look.gd`, `test.mjs`, a few lines of `main.gd`, and the opacity of cars in tunnels in `native/binding.cpp`.
+
+## Tools and skills
+`ponytail`, `rtk`, `godot-gdscript`, `performance-optimization`.
+
+## Acceptance criteria
+- [x] Each level key has its own look, and an unknown key gets the plain town
+- [x] No tree, field or boat stands where it cannot be: trees and fields out of the water, boats on it
+- [x] Bridges are drawn over the cars below them and under the cars on them
+- [x] The guide follows what the player does, also after undo, and can be skipped
+- [x] `node app/test.mjs` passes
+- [ ] `verify` passes, also on Windows and ARM
+- [ ] All budgets of the roadmap are met on the reference phone
+- [ ] The Product Owner has seen and heard it
+
+## Verification
+`node scripts/verify.mjs`, screenshots of every place and road kind, an independent review of the diff, a playtest, and a trial on the phone.
+
+## Deliverables
+Pull request, the app file for the Product Owner, recorded results.
+
+## Results
+- **Drawing calls** at the crossroads: 305 before, 147 after, close by; 210 before, 52 after, zoomed out. Boats and birds add up to about 50.
+- **Music:** two tunes of 80 and 91 seconds, measured for level and clean loops, not heard by anyone yet.
+- **UNVERIFIED:** speed, sound and vibration on a phone.

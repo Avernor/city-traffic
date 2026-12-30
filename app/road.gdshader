@@ -52,7 +52,7 @@ void fragment() {
 		color = mix(color, mix(RAIL, vec3(0.62, 0.66, 0.70), step(d, edge + 0.6)), up);
 	} else if (lanes > 0.5) {
 		// Worn by the wheels.
-		float across = flow == 0 ? UV.y : UV.y + edge;
+		float across = flow == 0 ? UV.y : UV.y + lanes * LANE / 2.0;
 		color *= 1.0 - 0.05 * smoothstep(0.55, 0.0, abs(abs(fract(across / LANE) - 0.5) * LANE - 0.8));
 		float dash = step(fract(UV.x / 9.0), 0.4);
 		float border = round(across / LANE); // the nearest line between two lanes
@@ -64,7 +64,7 @@ void fragment() {
 		} else {
 			float ahead = flow == 1 ? UV.x : -UV.x;
 			vec2 p = vec2((fract(ahead / 24.0) - 0.5) * 24.0, (fract(across / LANE) - 0.5) * LANE);
-			color = mix(color, PAINT, 0.9 * arrow(p, pixel));
+			color = mix(color, PAINT, 0.9 * arrow(p, pixel) * step(0.0, across) * step(across, lanes * LANE));
 		}
 		color = mix(color, PAINT, 0.55 * line(abs(d - edge + 0.25), 0.14, pixel));
 	}

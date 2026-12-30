@@ -10,6 +10,7 @@ signal gave_up
 signal looked # the camera has moved
 
 const Scenery := preload("res://scenery.gd")
+const Life := preload("res://life.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
 
@@ -27,6 +28,8 @@ var world := Node2D.new()
 var opening := OPENING # zoom of the next map that opens
 var scenery := Scenery.new()
 var effects := Effects.new()
+var boats := Life.new(false)
+var birds := Life.new(true)
 var roads := MeshInstance2D.new()
 var bars := MultiMeshInstance2D.new()
 var cars := MultiMeshInstance2D.new()
@@ -34,6 +37,15 @@ var tunnels := MeshInstance2D.new()
 var tunnel_cars := MultiMeshInstance2D.new()
 var decks := MeshInstance2D.new() # bridges
 var deck_cars := MultiMeshInstance2D.new()
+var loads := MeshInstance2D.new() # how slow the traffic is
+var deck_loads := MeshInstance2D.new()
+var show_loads := false:
+	set(on):
+		show_loads = on
+		loads.visible = on
+		deck_loads.visible = on
+		loads_age = INF
+var loads_age := INF # seconds
 var bounds := Rect2()
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
@@ -68,6 +80,9 @@ func _ready() -> void:
 		shapes.multimesh.transform_format = MultiMesh.TRANSFORM_2D
 		shapes.multimesh.use_colors = true
 		shapes.multimesh.mesh = square
+	for part: MeshInstance2D in [loads, deck_loads]:
+		part.material = shader_material(preload("res://jam.gdshader"))
+		part.hide()
 	# The same cars three times, and each time only those of one height are drawn.
 	for i in 3:
 		var some: MultiMeshInstance2D = [cars, deck_cars, tunnel_cars][i]
@@ -75,7 +90,7 @@ func _ready() -> void:
 		some.material = shader_material(preload("res://car.gdshader"))
 		(some.material as ShaderMaterial).set_shader_parameter("height", i)
 	effects.noise = scenery.noise
-	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, scenery.tree_shadows, bars, cars, decks, deck_cars, scenery.houses, scenery.trees, effects, scenery.haze, bubbles, marks]:
+	for layer: Node2D in [scenery.ground, scenery.fields, scenery.water, boats, scenery.yards, tunnels, tunnel_cars, roads, scenery.islands, loads, scenery.tree_shadows, bars, cars, decks, deck_loads, deck_cars, scenery.houses, scenery.trees, effects, birds, scenery.haze, bubbles, marks]:
 		world.add_child(layer)
 	bubbles.draw.connect(draw_bubbles)
 	add_child(world)
@@ -102,8 +117,11 @@ func open(text: String) -> String:
 # Call when the roads have changed.
 func show_roads() -> void:
 	draw_roads()
+	loads_age = INF
 	if standing.is_empty(): # another map
 		scenery.build(core, bounds)
+		for some: Life in [boats, birds]:
+			some.settle(bounds, core.waters())
 	scenery.plant_islands(core.roundabouts())
 	var cleared := scenery.clear_roads(core, standing)
 	standing = cleared.standing
@@ -178,7 +196,7 @@ func draw_roads() -> void:
 		for p: Vector2 in road.line:
 			bounds = bounds.expand(p)
 		if core.road_ring(i): # a true circle takes the place of its pieces
-			ring = road.half
+			ring = road.half + 1.2 # wide enough for the bends of the pieces
 			continue
 		road.line = Strips.fading(road.line, core.road_open(i, 0), core.road_open(i, 1))
 		road.clear = [0 if core.road_open(i, 0) else -1, road.line.size() - 1 if core.road_open(i, 1) else -1]
@@ -201,6 +219,33 @@ func draw_roads() -> void:
 	tunnels.mesh = below.mesh()
 	deck_cars.visible = not above.points.is_empty()
 	tunnel_cars.visible = not below.points.is_empty()
+
+
+# Colours every road by its traffic.
+func wash(values: PackedFloat32Array) -> void:
+	var low := Strips.new()
+	var high := Strips.new()
+	var rings := core.roundabouts()
+	for i in core.road_count():
+		var road := road_of(core, i)
+		if core.road_ring(i):
+			road.line = bent(road.line, rings)
+		(high if road.height > 0 else low).strip(road.line, road.half, Color(values[i], 0.0, 0.0), [])
+	loads.mesh = low.mesh()
+	deck_loads.mesh = high.mesh()
+	loads_age = 0.0
+
+
+# A piece of a ring as a part of the circle.
+static func bent(line: PackedVector2Array, rings: Array) -> PackedVector2Array:
+	var centre := Vector2.INF
+	for ring: Dictionary in rings:
+		if line[0].distance_to(ring.centre) < line[0].distance_to(centre):
+			centre = ring.centre
+	var out := PackedVector2Array()
+	for i in 7:
+		out.append(centre + (line[0] - centre).slerp(line[-1] - centre, i / 6.0))
+	return out
 
 
 # One road alone, without its pavement. lanes: each way, so a one-way road counts half of its own.
@@ -391,6 +436,7 @@ func keep_up(delta: float) -> void:
 	if slow > WATCHED / 2.0 and detail < 2:
 		detail += 1
 		scenery.simplify(detail)
+		birds.visible = detail < 2
 	watched = 0
 	slow = 0
 
@@ -401,9 +447,14 @@ func to_screen(at: Vector2) -> Vector2:
 
 # The wind, and a map that was thrown slides on.
 func _process(delta: float) -> void:
+	loads_age += delta
+	if show_loads and loads_age > 1.0:
+		wash(core.call("road_loads"))
 	if not still:
 		wind += delta
 		scenery.breathe(wind)
+		boats.live(delta)
+		birds.live(delta)
 		keep_up(delta)
 	if speed != Vector2.ZERO and fingers.is_empty():
 		show_at(world.scale.x, world.position + speed * delta)

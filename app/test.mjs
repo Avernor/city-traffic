@@ -17,8 +17,12 @@ if (reason) {
   process.exit(77);
 }
 godot("--import");
-const r = godot("--script", "res://test.gd");
-const output = r.stdout + r.stderr;
-console.log(output);
-// A script error does not change Godot's exit code, so the last line of the tests must be there too.
-process.exit(r.status === 0 && output.includes("failures: 0") && !output.includes("SCRIPT ERROR") ? 0 : 1);
+let passed = true;
+for (const script of ["test.gd", "test_look.gd"]) {
+  const r = godot("--script", `res://${script}`);
+  const output = r.stdout + r.stderr;
+  console.log(output);
+  // A script error does not change Godot's exit code, so the last line of the tests must be there too.
+  passed &&= r.status === 0 && output.includes("failures: 0") && !output.includes("SCRIPT ERROR");
+}
+process.exit(passed ? 0 : 1);
