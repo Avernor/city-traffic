@@ -3,7 +3,7 @@ extends RefCounted
 # Houses stand only where the core has a block, because the player learns from them where nothing can be built.
 
 const TALLEST := 12.0 # metres of shadow at most
-const BEYOND := 900.0 # how far the land goes on
+const BEYOND := 2600.0 # how far the land goes on
 const SUN := Vector2(0.5, 0.65) # length of a shadow for each metre of height
 const BRICK: Array[Color] = [Color("e3674f"), Color("d98548"), Color("c9544a"), Color("3f8f96"), Color("e9a94c"), Color("6a7fa8")]
 const SLATE: Array[Color] = [Color("7d8794"), Color("949ba3"), Color("8a7f78"), Color("a8a39a")]
@@ -14,7 +14,7 @@ const SAND := Color("f1e0ae")
 const TOWN := {
 	"buildings": "houses", "plot": 19.0, "flat": 0.2, "roofs": BRICK, "yard": Color("cfe3a0"),
 	"grass": [Color("97c871"), Color("a8d57e"), Color("bede8b")], "green": [Color("3d8554"), Color("6bb366"), Color("5c8f45"), Color("9ec257")],
-	"woods": 1.0, "fields": 0, "light": Color.WHITE, "tune": "morning"}
+	"woods": 1.0, "fields": 0, "light": Color.WHITE, "tune": "morning", "falls": "", "dark": false}
 const PLACES := {
 	"junction": {},
 	"town": {},
@@ -33,6 +33,14 @@ const PLACES := {
 	"airport": {"buildings": "airport", "woods": 0.4, "yard": Color("c9cdd0"), "grass": [Color("a4c77c"), Color("b3d188"), Color("c6da97")]},
 	"centre": {"buildings": "towers", "plot": 25.0, "woods": 0.45, "yard": Color("ddd8ca"), "tune": "harbour", "roofs": SLATE,
 		"grass": [Color("a9c98b"), Color("b8d397"), Color("c8dba4")]},
+	"snow": {"plot": 20.0, "flat": 0.0, "woods": 1.4, "falls": "snow", "light": Color("eef5ff"), "yard": Color("e3ebf1"), "tune": "harbour",
+		"roofs": [Color("f2f6f9"), Color("dfe8ef"), Color("c9675a"), Color("eef3f7")],
+		"grass": [Color("dbe6ee"), Color("e9f0f5"), Color("f7fafc")], "green": [Color("3f7a68"), Color("e6eff3"), Color("4f8570"), Color("d3e2e6")]},
+	"desert": {"plot": 21.0, "flat": 0.85, "woods": 0.3, "light": Color("fff5e2"), "yard": Color("e8cf9c"), "roofs": [Color("c9704a"), Color("e0a565"), Color("d8c09a")],
+		"grass": [Color("e0b878"), Color("ebc98c"), Color("f4dba4")], "green": [Color("5f8a4c"), Color("8fae5c"), Color("7a8f4a"), Color("b3b866")]},
+	"autumn": {"plot": 21.0, "flat": 0.1, "woods": 1.8, "fields": 6, "falls": "leaves", "light": Color("fff4e4"), "yard": Color("d9cf92"),
+		"grass": [Color("b5bd6a"), Color("c8c977"), Color("dcd48a")], "green": [Color("b8542f"), Color("e58a3c"), Color("b98a2b"), Color("efc048")]},
+	"night": {"plot": 18.0, "flat": 0.4, "woods": 0.8, "dark": true, "light": Color("7d8ec4"), "tune": "harbour"},
 	"city": {},
 	"crossing": {}}
 
@@ -120,6 +128,7 @@ func build(core: TrafficCore, bounds: Rect2) -> void:
 		paint.set_shader_parameter(["low", "mid", "high"][i], look_of.grass[i])
 	for i in 4:
 		(trees.material as ShaderMaterial).set_shader_parameter(["dark_a", "light_a", "dark_b", "light_b"][i], look_of.green[i])
+	(houses.material as ShaderMaterial).set_shader_parameter("dark", 1.0 if look_of.dark else 0.0)
 	build_blocks()
 	flood(core.waters())
 	plough(bounds)

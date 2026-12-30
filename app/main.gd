@@ -209,7 +209,7 @@ func open(which: String) -> void:
 	test_steps = -1
 	last_result = -1.0
 	map.scenery.choose(Levels.find(key).get("place", key))
-	map.world.modulate = map.scenery.look_of.light
+	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
 	map.opening = MapView.OPENING
 	var problem := map.open(FileAccess.get_file_as_string("res://scenarios/%s.txt" % key))
@@ -229,8 +229,9 @@ func open(which: String) -> void:
 	start_traffic()
 	if budgets:
 		show_controls(false)
-		map.look(true)
 		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored)
+		var right := panel.position.x + level.position.x + level.size.x
+		map.look_beside(Rect2(right, 0, map.size.x - right, map.size.y))
 
 
 # From empty roads.
@@ -274,7 +275,7 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
-	map.world.modulate = map.scenery.look_of.light
+	map.light = map.scenery.look_of.light
 	gauge.end_history()
 	if test_steps >= 0:
 		test_steps = -1
@@ -316,7 +317,7 @@ func run_test() -> void:
 	test_steps += steps
 	if test_steps % TEST_CHECK == 0:
 		remember_worst()
-	map.world.modulate = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
+	map.light = DAWN.lerp(map.scenery.look_of.light, minf(map.core.time() / 900.0, 1.0))
 	if test_steps % TEST_CHECK == 0 and gauge.history.size() < 25:
 		gauge.add(map.core.congestion_now())
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():

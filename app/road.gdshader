@@ -4,6 +4,7 @@ shader_type canvas_item;
 // g = 1 for the wider strip under it, b = (flow + 3 * place) / 8, a = opacity.
 // flow: 0 both ways, 1 one way, 2 one way against the line. place: 0 on the ground, 1 bridge, 2 tunnel.
 
+global uniform vec4 light : source_color; // of the day
 const vec3 PAVEMENT = vec3(0.906, 0.878, 0.808);
 const vec3 KERB = vec3(0.725, 0.710, 0.655);
 const vec3 ASPHALT = vec3(0.337, 0.380, 0.447);
@@ -80,6 +81,6 @@ void fragment() {
 		color = mix(color, PAVEMENT, arch);
 		opacity = max(opacity, arch);
 	}
-	COLOR = vec4(color, kind.a * opacity * clamp((half_width - d) / pixel + 0.5, 0.0, 1.0));
+	COLOR = vec4(color * light.rgb, kind.a * opacity * clamp((half_width - d) / pixel + 0.5, 0.0, 1.0));
 	if (code == 8 && lanes < 0.5) COLOR = vec4(0.08, 0.16, 0.20, 0.30 * smoothstep(edge + 0.8, edge - 0.8, d)); // the shadow of a bridge
 }

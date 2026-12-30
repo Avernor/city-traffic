@@ -10,6 +10,7 @@ signal gave_up
 signal looked # the camera has moved
 
 const Scenery := preload("res://scenery.gd")
+const Weather := preload("res://weather.gd")
 const Life := preload("res://life.gd")
 const Effects := preload("res://effects.gd")
 const Feel := preload("res://feel.gd")
@@ -21,6 +22,7 @@ const OPENING := 6.0 # a car is 3 mm long on the reference phone
 const FRICTION := 5.0 # of a map that was thrown: the share of its speed it loses in a second
 const MOST_BUBBLES := 24
 const WIDE := 2.3 # of a phone: width for each height
+const EDGE := 75.0 # metres
 const HOPE := 45.0 # seconds after a change in which happy faces are its reward. Later they would praise a jam
 const RELIEF := 1.3 # seconds a happy face is seen
 const WATCHED := 180 # frames
@@ -31,6 +33,7 @@ var world := Node2D.new()
 var opening := OPENING # zoom of the next map that opens
 var scenery := Scenery.new()
 var effects := Effects.new()
+var weather := Weather.new()
 var boats := Life.new(false)
 var birds := Life.new(true)
 var roads := MeshInstance2D.new()
@@ -49,6 +52,12 @@ var show_loads := false:
 		deck_loads.visible = on
 		loads_age = INF
 var loads_age := INF # seconds
+var light := Color.WHITE: # of the day. The shaders know it, the rest is tinted here
+	set(color):
+		light = color
+		RenderingServer.global_shader_parameter_set("light", color)
+		for plain: CanvasItem in [scenery.fields, scenery.yards, scenery.islands, boats, birds]:
+			plain.modulate = color
 var bounds := Rect2()
 var farthest := 1.0 # zoom that shows the whole map
 var fingers := {} # finger index to screen position
@@ -65,7 +74,11 @@ var standing := PackedByteArray() # the trees
 var speed := Vector2.ZERO # screen units a second, of a map that was thrown
 var moved_at := 0 # when the finger last moved it, in ms
 var flight: Tween
-var still := false # nothing moves by itself, so that a paused game need not be drawn again
+var still := false: # nothing moves by itself, so that a paused game need not be drawn again
+	set(on):
+		still = on
+		weather.speed_scale = 0.0 if on else 1.0
+		weather.set_process_internal(not on)
 var wind := 0.0 # seconds
 var detail := 0 # what is left out to keep up, see Scenery.simplify
 var slow := 0 # frames that came late, of the last WATCHED
@@ -101,6 +114,7 @@ func _ready() -> void:
 	bubbles.draw.connect(draw_bubbles)
 	faces.draw.connect(draw_faces)
 	add_child(world)
+	add_child(weather)
 	resized.connect(look)
 
 
@@ -131,6 +145,9 @@ func show_roads() -> void:
 	if standing.is_empty(): # another map
 		var land := land_around()
 		scenery.build(core, land)
+		for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
+			(some.material as ShaderMaterial).set_shader_parameter("night", 1.0 if scenery.look_of.dark else 0.0)
+		weather.fall(scenery.look_of.falls if detail < 1 else "")
 		for some: Life in [boats, birds]:
 			some.settle(land, core.waters())
 	scenery.plant_islands(core.roundabouts())
@@ -148,6 +165,7 @@ func show_roads() -> void:
 # The land that is seen. Where no road leaves the map it goes on, so that a narrow map fills a wide screen.
 func land_around() -> Rect2:
 	var spare := bounds.size.max(Vector2(bounds.size.y * WIDE, bounds.size.x / WIDE)) - bounds.size
+	spare = spare.max(Vector2(EDGE, EDGE)) # clear of the clouds, for a road along the edge
 	var grow := [spare.x, spare.y, spare.x, spare.y] # left, top, right, bottom
 	for i in core.road_count():
 		var line := core.road_line(i)
@@ -420,6 +438,13 @@ func look(all := false) -> void:
 	place(zoom, size / 2 - (bounds.get_center() if all else main_junction()) * zoom)
 
 
+# Shows all of it in a part of the screen, beside a card.
+func look_beside(free: Rect2) -> void:
+	stop()
+	var zoom := minf(free.size.x / bounds.size.x, free.size.y / bounds.size.y) * 0.92
+	show_at(zoom, free.get_center() - bounds.get_center() * zoom, true)
+
+
 # The place of the one nearest to the middle of the map.
 func main_junction() -> Vector2:
 	var middle := bounds.get_center()
@@ -455,12 +480,15 @@ func place(zoom: float, origin: Vector2) -> void:
 	show_at(zoom, origin)
 
 
-func show_at(zoom: float, origin: Vector2) -> void:
+func show_at(zoom: float, origin: Vector2, beyond := false) -> void:
 	world.scale = Vector2(zoom, zoom)
-	var middle := ((size / 2 - origin) / zoom).clamp(bounds.position, bounds.end)
+	var middle := (size / 2 - origin) / zoom
+	if not beyond:
+		middle = middle.clamp(bounds.position, bounds.end)
 	world.position = size / 2 - middle * zoom
 	marks.queue_redraw() # some marks keep their size on the screen
 	bubbles.queue_redraw()
+	faces.queue_redraw()
 	scenery.look(global_position + size / 2, zoom)
 	looked.emit()
 	for some: MultiMeshInstance2D in [cars, deck_cars, tunnel_cars]:
@@ -481,6 +509,7 @@ func keep_up(delta: float) -> void:
 		detail += 1
 		scenery.simplify(detail)
 		birds.visible = detail < 2
+		weather.fall("")
 	watched = 0
 	slow = 0
 
