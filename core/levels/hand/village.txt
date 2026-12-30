@@ -29,9 +29,9 @@ demand station church 90
 demand hill church 90
 demand station harbour 90
 
-block -120 20 -40 70
-block 40 -75 125 -20
-block -260 -150 -200 -60
-block 205 40 280 130
-block 30 25 90 80
-block -110 -80 -50 -25
+house -120 20 -40 70
+house 40 -75 125 -20
+house -260 -150 -200 -60
+house 205 40 280 130
+house 30 25 90 80
+house -110 -80 -50 -25

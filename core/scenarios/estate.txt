@@ -42,13 +42,13 @@ demand birches office 94
 demand city elms 34
 demand office limes 34
 
-block -90 80 -25 140
-block 25 80 90 140
+house -90 80 -25 140
+house 25 80 90 140
 block -60 -120 60 -20
-block -330 -30 -230 40
-block 230 -30 330 40
-block -300 -200 -220 -120
-block 220 -200 300 -120
+house -330 -30 -230 40
+house 230 -30 330 40
+house -300 -200 -220 -120
+house 220 -200 300 -120
 
 # More houses, which only fill the town.
 house -480 110 -443 163

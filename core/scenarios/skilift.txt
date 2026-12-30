@@ -44,8 +44,8 @@ demand east hut 59
 demand spa west 59
 demand west spa 59
 
-block -46 -128 -6 -22
-block 6 -128 46 -22
+house -46 -128 -6 -22
+house 6 -128 46 -22
 house 352 -258 410 -172
 house 77 99 143 156
 house 13 21 64 95

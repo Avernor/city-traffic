@@ -1,4 +1,4 @@
-# $2250k, 38%
+# $2130k, 41%
 lanes -360 -205 two-way 2
 lanes 120 -205 two-way 2
 lanes 120 205 two-way 2
@@ -10,8 +10,6 @@ lanes -240 110 two-way 2
 lanes 0 110 two-way 2
 lanes 240 110 two-way 2
 lanes -240 -300 two-way 2
-lanes 240 -300 two-way 2
-lanes -240 300 two-way 1
 lanes 0 300 two-way 2
 lanes 240 300 two-way 2
 lanes -360 0 two-way 2

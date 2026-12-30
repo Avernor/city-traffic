@@ -39,12 +39,12 @@ demand palace station 100
 demand palace opera 45
 demand palace zoo 45
 
-block 45 -170 120 -75
-block -120 -170 -45 -75
-block 100 20 190 90
-block -190 20 -100 90
-block -45 110 45 190
-block 170 -230 260 -150
-block -260 -230 -170 -150
-block 220 140 310 220
-block -310 140 -220 220
+house 45 -170 120 -75
+house -120 -170 -45 -75
+house 100 20 190 90
+house -190 20 -100 90
+house -45 110 45 190
+house 170 -230 260 -150
+house -260 -230 -170 -150
+house 220 140 310 220
+house -310 140 -220 220

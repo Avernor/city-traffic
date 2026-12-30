@@ -48,14 +48,14 @@ demand port club 74
 demand casino east 74
 demand east casino 74
 
-block -222 -116 -18 -76
-block -222 -64 -18 -24
-block 18 -116 222 -76
-block 18 -64 222 -24
-block -222 24 -18 64
-block -222 76 -18 116
-block 18 24 222 64
-block 18 76 222 116
+house -222 -116 -18 -76
+house -222 -64 -18 -24
+house 18 -116 222 -76
+house 18 -64 222 -24
+house -222 24 -18 64
+house -222 76 -18 116
+house 18 24 222 64
+house 18 76 222 116
 house 352 -236 410 -150
 block 77 160 143 217
 house 69 -271 132 -215

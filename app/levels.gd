@@ -114,7 +114,7 @@ const ALL: Array[Dictionary] = [
 	{"key": "nightshift", "title": "Night at the docks", "place": "night",
 		"story": "The container cranes never sleep. Neither do the drivers in the queue below them."},
 	{"key": "downtown", "title": "Downtown", "place": "centre",
-		"story": "Sixteen crossings, and all sixteen are full."},
+		"story": "Sixteen crossings, and all sixteen are full. Other big cities send every second street the other way."},
 	{"key": "riverside", "title": "Both banks", "place": "centre",
 		"story": "A city on two banks: three bridges, one of them closed, and offices everywhere."},
 	{"key": "games", "title": "Opening ceremony", "place": "centre",

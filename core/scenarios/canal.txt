@@ -48,8 +48,8 @@ demand wharf north 80
 demand north mill 80
 demand mill north 80
 
-block -202 -122 -18 -76
-block 18 -122 202 -76
+house -202 -122 -18 -76
+house 18 -122 202 -76
 house 50 173 107 254
 house -196 -214 -105 -140
 house -408 146 -320 244

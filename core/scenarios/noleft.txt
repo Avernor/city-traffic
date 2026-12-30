@@ -33,10 +33,10 @@ demand east west 247
 demand north south 183
 demand south north 183
 
-block -330 -52 -70 -6
-block -330 6 -70 52
-block -52 20 -6 310
-block 6 20 52 310
+house -330 -52 -70 -6
+house -330 6 -70 52
+house -52 20 -6 310
+house 6 20 52 310
 house 90 183 147 264
 house -156 -204 -65 -130
 house -348 -274 -278 -223

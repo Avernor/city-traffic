@@ -58,24 +58,24 @@ demand bridge west 81
 demand mill east 81
 demand school west 81
 
-block -190 -170 -10 -117
-block -190 -103 -10 -50
-block -190 50 -10 103
-block -190 117 -10 170
-block 10 -170 190 -117
-block 10 -103 190 -50
-block 10 50 190 103
-block 10 117 190 170
-block -190 -300 -10 -200
+house -190 -170 -10 -117
+house -190 -103 -10 -50
+house -190 50 -10 103
+house -190 117 -10 170
+house 10 -170 190 -117
+house 10 -103 190 -50
+house 10 50 190 103
+house 10 117 190 170
+house -190 -300 -10 -200
 block -190 200 -10 300
-block 10 -300 190 -200
-block 10 200 190 300
-block -260 -300 -210 -160
-block -260 -60 -210 60
-block -260 160 -210 300
-block 210 -300 260 -160
-block 210 -60 260 60
-block 210 160 260 300
+house 10 -300 190 -200
+house 10 200 190 300
+house -260 -300 -210 -160
+house -260 -60 -210 60
+house -260 160 -210 300
+house 210 -300 260 -160
+house 210 -60 260 60
+house 210 160 260 300
 
 # More houses, which only fill the town.
 house -374 72 -319 122

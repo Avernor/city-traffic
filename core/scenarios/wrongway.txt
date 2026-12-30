@@ -33,11 +33,11 @@ demand docks east 75
 demand east docks 90
 
 block -95 -165 95 -121
-block -95 -99 95 -65
-block -95 55 95 99
-block -95 121 95 155
-block -180 -36 180 -6
-block -180 6 180 36
+house -95 -99 95 -65
+house -95 55 95 99
+house -95 121 95 155
+house -180 -36 180 -6
+house -180 6 180 36
 house 50 183 107 264
 house -196 -204 -105 -130
 house -408 56 -320 154

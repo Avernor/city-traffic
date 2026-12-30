@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes lights
-budget 2100000 1300000 850000
+budget 750000 450000 300000
 
 node oak -400 -140
 node elm -400 140
@@ -27,16 +27,16 @@ road a b lanes 1 speed 50
 road chapel p lanes 1 speed 50
 road dairy q lanes 1 speed 50
 
-demand oak south 272
-demand south oak 240
-demand elm north 272
-demand north elm 240
-demand chapel dairy 240
-demand dairy chapel 240
-demand oak north 144
-demand north oak 144
-demand elm south 144
-demand south elm 144
+demand oak south 231
+demand south oak 204
+demand elm north 231
+demand north elm 204
+demand chapel dairy 204
+demand dairy chapel 204
+demand oak north 122
+demand north oak 122
+demand elm south 122
+demand south elm 122
 
 house -306 -39 -248 47
 house 90 183 147 264

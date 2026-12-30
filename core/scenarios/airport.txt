@@ -4,7 +4,7 @@ seed 7
 target 42
 delay-limit 100
 tools lanes lights tunnel build demolish one-way
-budget 4000000 2500000 1650000
+budget 2100000 1300000 850000
 
 node terminal 0 -250
 node a 0 -60

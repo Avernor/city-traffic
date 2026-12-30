@@ -43,6 +43,7 @@ class Level:
         if back: s.demand.append((b, a, back))
         return s
     def block(s, *b): s.blocks.append(b); return s
+    def home(s, *b): s.sale.add(b); return s.block(*b)   # For sale.
     def water(s, *p): s.waters.append(p); return s
     def lines(s):
         for a, b, lanes, _, via, one, kind in s.roads:
@@ -72,7 +73,7 @@ class Level:
             if s.room(b, gap): s.blocks.append(b); s.sale.add(b); count -= 1
         return s
     def tight(s, a, b, depth=45, end=18, step=60):
-        """Houses right along both sides of a straight level or upright road, so that it cannot get wider."""
+        """Houses right along both sides of a straight level or upright road, so that it gets wider only for the price of them."""
         (x1, y1), (x2, y2) = s.nodes[a], s.nodes[b]
         half = next(l*3.5*(0.5 if one else 1) for p, q, l, _, _, one, _ in s.roads if {p, q} == {a, b})
         flat = abs(y1-y2) < 1
@@ -83,7 +84,7 @@ class Level:
             b = (lo, u, hi, v) if flat else (u, lo, v, hi)
             while not s.room(b, 2.9) and b[2]-b[0] > 25 and b[3]-b[1] > 25:
                 b = (b[0]+4, b[1], b[2]-4, b[3]) if flat else (b[0], b[1]+4, b[2], b[3]-4)
-            if s.room(b, 2.9): s.blocks.append(tuple(round(c) for c in b))
+            if s.room(b, 2.9): s.blocks.append(tuple(round(c) for c in b)); s.sale.add(s.blocks[-1])
         return s
     def text(s, scale=1.0, budget=None):
         f = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')

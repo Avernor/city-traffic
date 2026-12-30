@@ -49,7 +49,7 @@ l.n(west=(-440, 0), east=(440, 0), a=(-240, 0), b=(240, 0), n=(120, -110), s=(-1
 l.r('west', 'a', 2).r('b', 'east', 2).r('a', 'n', 2, one=True, via=((-120, -110),)).r('n', 'b', 2, one=True).r('a', 'b', 1, 30)
 l.r('a', 's', 2, one=True).r('s', 'b', 2, one=True, via=((120, 110),)).r('abbey', 'n').r('docks', 's')
 l.d('west', 'east', 380, 980).d('abbey', 'east', 50, 60).d('docks', 'east', 50, 60)
-for y in (-110, 110): l.block(-95, y-55, 95, y-11).block(-95, y+11, 95, y+45)
+for y in (-110, 110): l.home(-95, y-55, 95, y-11).home(-95, y+11, 95, y+45)
 l.tight('a', 'b', depth=30, end=60).houses(8, gap=3)
 
 l = L('noleft', 'Everyone turns left', 'junction', 'One driver waits to turn left, and twenty wait behind.', '=demolish lanes lights signs build', target=42, most=900000)
@@ -73,7 +73,7 @@ l = L('square', 'Cathedral square', 'oldtown', 'Four streets, four corners, and 
 l.n(a=(-90, -90), b=(90, -90), c=(90, 90), d=(-90, 90), north=(-90, -360), east=(400, -90), south=(90, 360), west=(-400, 90))
 l.path('a b c d a', speed=40).r('north', 'a').r('east', 'b').r('south', 'c').r('west', 'd')
 l.d('north', 'south', 220).d('east', 'west', 220).d('north', 'west', 80).d('south', 'east', 80).d('north', 'east', 80).d('south', 'west', 80)
-l.block(-83, -83, 83, 83).block(-60, -150, 60, -97).block(-60, 97, 60, 150).block(-150, -60, -97, 60).block(97, -60, 150, 60).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
+l.block(-83, -83, 83, 83).home(-60, -150, 60, -97).home(-60, 97, 60, 150).home(-150, -60, -97, 60).home(97, -60, 150, 60).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
 l.scales = [1.2, 1.3, 1.4, 1.5]; l.ideas = [''.join('lanes %d %d one-way 2 %s\n' % t for t in ((-90, 0, 'south'), (90, 0, 'north'), (0, 90, 'east'), (0, -90, 'west')))]
 
 l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. There is no room for a new road, only for new rules.', '=lanes lights one-way signs demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2

@@ -34,12 +34,12 @@ demand city school 34
 demand mill harbour 34
 demand harbour mill 34
 
-block -390 -52 -150 -6
-block -390 6 -150 52
-block -102 -52 102 -6
-block -102 6 102 52
-block 150 -52 390 -6
-block 150 6 390 52
+house -390 -52 -150 -6
+house -390 6 -150 52
+house -102 -52 102 -6
+house -102 6 102 52
+house 150 -52 390 -6
+house 150 6 390 52
 house -388 86 -300 184
 house -359 -259 -303 -189
 house 164 -266 215 -175
