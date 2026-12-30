@@ -491,19 +491,23 @@ std::vector<int> Editor::street(int road) const {
                                    : it.via.back();
     return (to - from) * (1 / norm(to - from));
   };
+  // The straightest way on from a road, at most 50 degrees from straight, or -1.
+  auto onward = [&](int from, int node) {
+    int best = -1;
+    double turn = -0.64;
+    for (int r = 0; r < static_cast<int>(network.roads.size()); r++) {
+      const Road& it = network.roads[r];
+      if (r == from || it.flow != Flow::kTwoWay || (it.a != node && it.b != node)) continue;
+      const double t = dot(leaves(r, node), leaves(from, node));
+      if (t < turn) turn = t, best = r;
+    }
+    return best;
+  };
   for (int end : {network.roads[road].a, network.roads[road].b}) {
     for (int at = end, last = road;;) {
-      int next = -1;
-      double best = -0.9;  // At most 26 degrees from straight on.
-      for (int r = 0; r < static_cast<int>(network.roads.size()); r++) {
-        const Road& it = network.roads[r];
-        if (it.flow != Flow::kTwoWay || (it.a != at && it.b != at) ||
-            std::find(out.begin(), out.end(), r) != out.end())
-          continue;
-        const double turn = dot(leaves(r, at), leaves(last, at));
-        if (turn < best) best = turn, next = r;
-      }
-      if (next < 0) break;
+      const int next = onward(last, at);
+      // Not from a side road into a street that goes straight on.
+      if (next < 0 || onward(next, at) != last || std::find(out.begin(), out.end(), next) != out.end()) break;
       out.push_back(next);
       at = network.roads[next].a == at ? network.roads[next].b : network.roads[next].a;
       last = next;
