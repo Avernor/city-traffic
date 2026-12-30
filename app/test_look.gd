@@ -6,6 +6,7 @@ const Title := preload("res://title.gd")
 const Clouds := preload("res://clouds.gd")
 const Coach := preload("res://coach.gd")
 const Life := preload("res://life.gd")
+const Progress := preload("res://progress.gd")
 const MapView := preload("res://map_view.gd")
 const Scenery := preload("res://scenery.gd")
 const LAKE := "water -300 60 -40 60 -40 300 -300 300\n"
@@ -20,6 +21,8 @@ func check(name: String, ok: bool) -> void:
 
 func _initialize() -> void:
 	root.size = Vector2i(1280, 600)
+	Progress.path = "user://test_look_progress.cfg"
+	DirAccess.remove_absolute(Progress.path)
 	boats()
 	await kinds_of_road()
 	await title()
