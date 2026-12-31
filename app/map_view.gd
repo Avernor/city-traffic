@@ -93,6 +93,13 @@ var watched := 0
 var shields: Array[Control] = [] # touches that start on these are not for the map
 
 
+# Of a row of buttons only those that are shown, with the gaps between them.
+static func covers(c: Control, at: Vector2) -> bool:
+	if not c.is_visible_in_tree() or not c.get_global_rect().grow(4).has_point(at):
+		return false
+	return not c is BoxContainer or c.get_children().any(func(part: Control) -> bool: return part.visible and part.get_global_rect().grow(4).has_point(at))
+
+
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -630,7 +637,7 @@ func _input(event: InputEvent) -> void:
 		var at: Vector2 = make_input_local(event).position
 		if not event.pressed:
 			lift(event.index, event.canceled)
-		elif is_visible_in_tree() and not locked and not shields.any(func(c: Control) -> bool: return c.is_visible_in_tree() and c.get_global_rect().has_point(event.position)):
+		elif is_visible_in_tree() and not locked and not shields.any(covers.bind(event.position)):
 			stop()
 			if drawing and fingers.is_empty():
 				stroke = event.index

@@ -144,13 +144,13 @@ l.n(w1=(-600, -110), w2=(-600, 110), e1=(600, -110), e2=(600, 110)).r('w1', 'a0'
 for i in range(4): l.d('g%d' % i, 'h%d' % (3-i), 110)
 l.d('w1', 'e2', 90).d('w2', 'e1', 90).d('g1', 'h1', 80).d('g3', 'h3', 80).houses(18)
 
-l = L('capital', 'The capital', 'centre', 'Two rings, eight avenues, one government quarter, and every minister is late.', O+' bridge tunnel', target=45, most=6000000)
+l = L('capital', 'The capital', 'centre', 'Two rings, eight avenues, one government quarter, and every minister is late.', '=build demolish lanes lights one-way roundabout bridge tunnel', target=45, delay=110, most=6000000)
 ring(l, 'i', 8, 170, 0); ring(l, 'o', 8, 400, 0); ring(l, 'g', 8, 620, 0)
 for i in range(8):
     l.r('i%d' % i, 'i%d' % ((i+1) % 8), 1, 40).r('g%d' % i, 'o%d' % i, 1, 60)
     if i != 5: l.r('o%d' % i, 'o%d' % ((i+1) % 8), 1, 60)
     if i % 2 == 0: l.r('o%d' % i, 'i%d' % i, 1, 50)
-l.lights('i0', 'i2', 'i4', 'i6'); l.patience = 5; l.big = True; l.start = 74; l.scales = [0.9, 1.0, 1.1]; l.ideas = ['build two-way 2 %d %d %d %d\n' % (*l.nodes['o5'], *l.nodes['o6'])]
+l.patience = 5; l.big = True; l.start = 74; l.scales = [0.9, 1.0, 1.1]; l.ideas = ['build two-way 2 %d %d %d %d\n' % (*l.nodes['o5'], *l.nodes['o6'])]
 for i in range(4): l.d('g%d' % i, 'g%d' % (i+4), 150)
 for i in range(8): l.d('g%d' % i, 'g%d' % ((i+3) % 8), 45, 45)
 for k in (0, 2, 4, 6): l.tight('o%d' % k, 'i%d' % k, depth=40, end=50)

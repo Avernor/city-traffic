@@ -1,9 +1,5 @@
-build two-way 2 -283 -283 0 -400
-junction 170 0 give-way
-junction 0 170 give-way
-junction -170 0 give-way
-junction 0 -170 give-way
-junction 400 0 roundabout
+build two-way 1 -283 -283 0 -400
+junction 400 0 give-way
 junction 0 400 roundabout
 junction -400 0 roundabout
-junction 0 -400 roundabout
+lanes 400 0 two-way 2

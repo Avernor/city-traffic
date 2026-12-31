@@ -33,7 +33,7 @@ const TEST_CHECK := 300 # steps: the core's own test looks once a minute whether
 
 var map := MapView.new()
 var panel := Control.new() # everything over the map, clear of the camera hole
-var info := UI.panel()
+var info := UI.panel(10)
 var gauge := Dial.new() # congestion, in a level
 var purse := ProgressBar.new() # money left
 var status := UI.label("", 22)
@@ -92,7 +92,7 @@ func _ready() -> void:
 	texts.mouse_filter = MOUSE_FILTER_IGNORE
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	purse.show_percentage = false
-	purse.custom_minimum_size = Vector2(230, 16)
+	purse.custom_minimum_size = Vector2(150, 14)
 	purse.mouse_filter = MOUSE_FILTER_IGNORE
 	for part: String in ["background", "fill"]:
 		var style := StyleBoxFlat.new()
@@ -113,13 +113,13 @@ func _ready() -> void:
 	panel.add_child(tools)
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
-	tools.cover = bar
-	tools.spare = [pause_button, speed_button]
+	tools.shown.connect(make_room)
 	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
 	for group: HBoxContainer in [top, bar]:
 		group.add_theme_constant_override("separation", 8)
+	top.alignment = BoxContainer.ALIGNMENT_END
 	bar.alignment = BoxContainer.ALIGNMENT_END
 	bar.add_child(test_button)
 	bar.add_child(pause_button)
@@ -321,6 +321,26 @@ func show_controls(on: bool) -> void:
 	for control: Control in [info, top, bar, tools]:
 		control.visible = on
 	test_button.visible = not budgets.is_empty()
+	if on:
+		make_room()
+
+
+# While a road is drawn or changed, the map gets the place of everything that is of no use just then.
+func make_room() -> void:
+	if not tools.is_visible_in_tree():
+		return
+	var building := tools.tool != ""
+	var choosing := tools.answer.visible or tools.working
+	jams_button.visible = not building and not choosing
+	menu_button.visible = jams_button.visible
+	# Both or neither, so that neither moves under a finger that taps twice.
+	tools.undo_button.visible = not choosing and not (tools.undo_button.disabled and tools.redo_button.disabled)
+	tools.redo_button.visible = tools.undo_button.visible
+	bar.visible = not choosing
+	pause_button.visible = not building
+	speed_button.visible = not building
+	test_button.text = "Test" if building else "Rush-hour test"
+	show_status()
 
 
 # ---------------------------------------------------------------- The level
@@ -426,6 +446,8 @@ func run_test() -> void:
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
 		report = result
+		if too_slow() and result.has("wait_at"): # that is what to look at then
+			worst = {"congestion": worst.congestion, "steps": result.wait_steps, "place": result.wait_at}
 		show_controls(false)
 		var cost := map.core.cost()
 		var earned := stars(cost) if result.won else 0
@@ -473,6 +495,11 @@ func remember_worst() -> void:
 	worst = {"congestion": now, "steps": test_steps, "place": place}
 
 
+# Whether the test was lost only because one route takes too long.
+func too_slow() -> bool:
+	return report.on_target and not report.delays_fair
+
+
 # After a lost test: its worst moment, standing still, in the colours of the traffic.
 func show_jam() -> void:
 	level.hide()
@@ -492,9 +519,11 @@ func show_jam() -> void:
 	bar.show()
 	test_button.text = "Change the roads"
 	show_status()
-	var too_slow: bool = report.on_target and not report.delays_fair
-	var spots: PackedVector2Array = [report.from_at, report.to_at] if too_slow else [worst.place]
-	hint = Hint.new(map, {"text": "%d s of waiting from %s to %s" % [ceili(report.delay), Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)] if too_slow else "The worst minute. It is stuck here.", "places": spots})
+	var what := {"text": "The worst minute. It is stuck here.", "places": PackedVector2Array([worst.place])}
+	if too_slow():
+		what.text = "This is where cars from %s to %s wait longest." % [Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)]
+		what.way = report.way
+	hint = Hint.new(map, what)
 	show_marks()
 
 
@@ -671,8 +700,8 @@ func _process(delta: float) -> void:
 func show_status() -> void:
 	var core := map.core
 	Feel.mood(0.35 + core.congestion_now() / 90.0, test_steps >= 0, 0.0 if paused else core.driving() / 150.0)
-	gauge.visible = not budgets.is_empty()
-	purse.visible = gauge.visible and test_steps < 0
+	gauge.visible = not budgets.is_empty() and not busy()
+	purse.visible = not budgets.is_empty() and test_steps < 0
 	if budgets:
 		show_level_status()
 		return
@@ -695,6 +724,11 @@ func cut_off_routes() -> String:
 	return "Cut off: from %s\nto %s" % [Level.place(pair.from, pair.from_at), Level.place(pair.to, pair.to_at)]
 
 
+# Whether the player is drawing or choosing something. Not while the traffic shows what a new road does.
+func busy() -> bool:
+	return tools.is_visible_in_tree() and (tools.tool != "" or tools.answer.visible) and not time_flies()
+
+
 func show_level_status() -> void:
 	var core := map.core
 	gauge.goal = core.target()
@@ -704,16 +738,21 @@ func show_level_status() -> void:
 		status.text = "Rush-hour test\nminute %d of 25" % minute if minute < 25 else "Waiting for the\nlast cars to arrive"
 		return
 	var left: float = budgets[difficulty] - core.cost()
-	status.text = "%s left of %s (%s)" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
-			else "%s over the budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
+	if busy():
+		status.text = "%s left" % Tools.money(left) if left >= 0.0 else "%s over" % Tools.money(-left)
+	else:
+		status.text = "%s left\nof %s, %s" % [Tools.money(left), Tools.money(budgets[difficulty]), Level.DIFFICULTIES[difficulty]] if left >= 0.0 \
+				else "%s over\nthe budget of %s" % [Tools.money(-left), Tools.money(budgets[difficulty])]
 	purse.create_tween().tween_property(purse, "value", 100.0 * maxf(left, 0.0) / budgets[difficulty], 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if core.routes_cut_off():
+		status.text += "\n" + cut_off_routes()
+	if busy():
+		return
 	if time_flies():
 		@warning_ignore("integer_division")
 		status.text += "\nTime flies: %d min later" % ((LAPSE - lapse) / 300)
 	if core.waiting():
 		status.text += "\n%d %s waiting outside the map" % [core.waiting(), "car is" if core.waiting() == 1 else "cars are"]
-	if core.routes_cut_off():
-		status.text += "\n" + cut_off_routes()
 	if core.gridlocked():
 		status.text += "\nGRIDLOCK: cars block each other"
 
