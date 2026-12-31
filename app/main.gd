@@ -43,7 +43,6 @@ var planning := false # Build is open, which shows the colours of the traffic
 var colours := false # they were on before
 var level := Level.new()
 var ads := Ads.new()
-var first_clear := false
 var next_level_after_ad := ""
 var early_hint_pending := false
 var key := "" # of the map that is open
@@ -221,12 +220,10 @@ func show_list() -> void:
 
 # After a win: to the next level, or to all of them after the last one.
 func go_on() -> void:
-	if ads.is_showing():
+	if ads.is_showing() or has_node("Clouds"):
 		return
 	var following := Levels.after(key)
-	var eligible := first_clear and not following.is_empty()
-	first_clear = false
-	if eligible:
+	if following:
 		next_level_after_ad = following
 		if ads.show_interstitial():
 			return
@@ -268,7 +265,6 @@ func start_afresh() -> void:
 
 func open(which: String) -> void:
 	key = which
-	first_clear = false
 	early_hint_pending = false
 	next_level_after_ad = ""
 	menu.hide()
@@ -404,6 +400,8 @@ func choose_budget(which: int) -> void:
 
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
+	if ads.is_showing():
+		return
 	level.hide()
 	end_difference()
 	if frozen:
@@ -498,7 +496,7 @@ func run_test() -> void:
 		var earned := stars(cost) if result.won else 0
 		lost = 0 if result.won else lost + 1
 		var news := ""
-		first_clear = earned > 0 and Progress.stars(key) == 0
+		var first_clear := earned > 0 and Progress.stars(key) == 0
 		if first_clear:
 			ads.first_wins += 1
 		if earned:
@@ -551,6 +549,8 @@ func too_slow() -> bool:
 
 # After a lost test: its worst moment, standing still, in the colours of the traffic.
 func show_jam() -> void:
+	if ads.is_showing():
+		return
 	level.hide()
 	frozen = true
 	following = false
@@ -578,6 +578,8 @@ func show_jam() -> void:
 
 # After a win: the town as it was beside the town as it is.
 func show_difference() -> void:
+	if ads.is_showing():
+		return
 	level.hide()
 	frozen = true
 	following = false

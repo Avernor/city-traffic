@@ -637,6 +637,9 @@ func ad_placements() -> void:
 	check("a completed first loss offers an optional rewarded ad", app.level.ad_hint_button != null and not app.next_hint.is_empty())
 	app.request_early_hint()
 	check("rewarded playback leaves the result in place", app.ads.is_showing() and app.level.visible)
+	app.level.closed.emit()
+	app.level.jam.emit()
+	check("the loss result stays open while a rewarded ad is pending", app.level.visible and not app.frozen)
 	provider.finished.emit(Ads.REWARDED, false)
 	check("closing before earning a reward returns to the same result", app.level.visible and not is_instance_valid(app.hint))
 	app.back_to_work()
@@ -664,11 +667,17 @@ func ad_placements() -> void:
 	provider.accepts = false
 	check("a failed show leaves the next placement eligible", not app.ads.show_interstitial() and app.ads.can_interstitial())
 	provider.accepts = true
-	app.first_clear = true
+	var won := {"won": true, "congestion": 10.0, "on_target": true, "gridlocked": false, "everyone_arrived": true, "delays_fair": true}
+	app.level.report(won, 20.0, 0.0, app.budgets, app.difficulty, -1.0, 1, true)
+	await process_frame
 	var following := Levels.after(app.key)
-	app.go_on()
-	app.go_on()
-	check("Next level requests at most one eligible interstitial", app.ads.is_showing() and app.key == "junction" and provider.requests.count(Ads.INTERSTITIAL) == 2)
+	var next := app.level.buttons.get_child(-1) as Button
+	tap(next)
+	tap(next)
+	check("Next level on a replay can use eligibility left by a failed show", Progress.stars("junction") > 0 and app.ads.is_showing() and app.key == "junction" and provider.requests.count(Ads.INTERSTITIAL) == 2)
+	app.level.closed.emit()
+	app.level.compare.emit()
+	check("the win result stays open while an interstitial is pending", app.level.visible and not app.frozen)
 	provider.shown.emit(Ads.INTERSTITIAL)
 	provider.finished.emit(Ads.INTERSTITIAL, false)
 	provider.finished.emit(Ads.INTERSTITIAL, false)
