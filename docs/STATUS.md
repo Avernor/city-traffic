@@ -13,14 +13,15 @@ Snapshot of 2026-12-31.
 - Milestone 6: the first level can be played from start to win in the app. The Product Owner found it fun, but its controls and visuals not entertaining enough: [TASK-007](tasks/TASK-007-first-playable-junction.md).
 - App 0.4 gave the first level a new look, sound, livelier controls and curved roads: [TASK-008](tasks/TASK-008-look-and-feel.md).
 - On 2026-12-30 the Product Owner asked for the whole game to be finished without further input: at least 50 levels, all road tools, and a loop that is satisfying and exciting. So milestones 8 and 9 were built before the outside players of milestone 6 and the battery measurements of milestone 7: [TASK-009](tasks/TASK-009-levels-and-road-tools.md) (tools and levels), [TASK-010](tasks/TASK-010-whole-game-look.md) (look, sound, music), [decision 0005](decisions/0005-levels-and-road-tools.md).
+- The local road-controls branch adds Straight and Curved drawing, a picker for the road types allowed on the map, and angles at joins in the preview. Free Play also has per-lane left, straight and right turn controls. [TASK-011](tasks/TASK-011-road-drawing.md) · [TASK-012](tasks/TASK-012-lane-turns.md)
 
 ## Verification
-CI runs `node scripts/verify.mjs` on Linux (x86 and ARM) and Windows. Format and lint cover the core on Linux. The latest Cloud run had 7 passes, 8 unverified checks and 2 skips. CMake, the Clang 18 tools, the built Godot extension and the Claude CLI were unavailable in that checkout.
+CI runs `node scripts/verify.mjs` on Linux (x86 and ARM) and Windows. Format and lint cover the core on Linux. The local road-controls branch was verified in Cloud with Godot 4.8, CMake, SCons and the Clang 18 tools. The run had 14 passes, no failures, and two configured skips. Claude CLI configuration remains unverified.
 
 App 0.10 passed every check in **Test this phone** on the reference moto g86 power 5G. It matched the PC checksums on Junction, Town and City and held 60 fps with 1,567 cars. [Phone test results](tasks/TASK-010-whole-game-look.md#phone-test-2026-12-31-app-010)
 
 ## Not verified
-- On-device sound, vibration and the **Before and after** view in app 0.10. Battery drain at normal speed and performance on a cheaper phone are still open.
+- The revised road controls and lane-turn editor still need an Android build and a playtest on the reference phone. On-device sound, vibration and the **Before and after** view in app 0.10 remain unverified. Battery drain at normal speed and performance on a cheaper phone are still open.
 - The Claude Code hooks were tested as programs, but not yet inside a signed-in session. Check this at the first session on the Product Owner's PC. The role agents do work, with their skills preloaded.
 - RTK on Windows.
 
@@ -29,7 +30,7 @@ App 0.10 passed every check in **Test this phone** on the reference moto g86 pow
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. Reproduce the touch-control friction reported in the v0.10 playtest and fix the gesture that gets in the player's way. [Playtest notes](tasks/TASK-010-whole-game-look.md#phone-test-2026-12-31-app-010)
+1. Try the revised road drawing and lane turns on the reference phone. Start by drawing a square corner and configuring a two-lane approach in Free Play. [TASK-011](tasks/TASK-011-road-drawing.md) · [TASK-012](tasks/TASK-012-lane-turns.md)
 2. Address the cheap wins and the Harvest hint. [TASK-009](tasks/TASK-009-levels-and-road-tools.md)
 3. Have five new players try the first jam unaided and see whether most want another go. [ROADMAP.md](ROADMAP.md)
 4. Measure battery drain at normal speed and repeat the benchmark on a cheaper phone. [Performance budgets](ROADMAP.md#performance-budgets-provisional-phone-readings-with-the-real-traffic-are-in-task-005)

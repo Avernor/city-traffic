@@ -560,12 +560,13 @@ func lane_turns() -> void:
 	var core := map.core
 	var tools := app.tools
 	var pane := tools.lane_turns
-	map.place(1.7, map.size / 2.0)
+	map.place(1.7, map.size * Vector2(0.81, 0.68))
 	stroke(map, Vector2.ZERO, Vector2.ZERO)
 	await process_frame
 	tap(option(tools, "Lane turns"))
 	await process_frame
 	check("the lane turn editor shows the approaches", pane.visible and pane.approaches.size() == 4 and Rect2(Vector2.ZERO, root.size).encloses(pane.get_global_rect()))
+	check("the lane panel stays clear of the junction markers", pane.approaches.all(func(a: Dictionary) -> bool: return not pane.get_global_rect().has_point(map.global_position + map.to_screen(a.marker))))
 	var approach := pane.approaches[0]
 	var node := core.junction_at(Vector2.ZERO, 1.0)
 	check("the west approach starts with automatic turns", approach.automatic and approach.masks.size() == 2 and int(approach.masks[0]) == 6)
@@ -578,6 +579,9 @@ func lane_turns() -> void:
 	await process_frame
 	tap(pane.movement_buttons[2]) # keep straight, remove the kerb lane's right turn
 	check("the kerb lane is set to straight only", pane.masks[0] == 2 and not pane.apply_button.disabled)
+	stroke(map, west, west)
+	tap(pane.approach_row.get_child(0) as Button)
+	check("reselecting the same approach keeps its draft", pane.masks[0] == 2 and not pane.apply_button.disabled)
 	tap(pane.apply_button)
 	await process_frame
 	check("applying turns changes a lane and saves the edit", not pane.visible and core.lane_approaches(node)[0].masks[0] == 2 and Progress.roads("town").begins_with("roads-3"))

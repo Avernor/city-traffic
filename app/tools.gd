@@ -443,6 +443,9 @@ func can_edit_lane_turns() -> bool:
 
 
 func open_lane_turns(approaches: Array[Dictionary]) -> void:
+	var on_left := map.to_screen(core.junction_place(target)).x > map.size.x / 2.0
+	lane_turns.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT if on_left else PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 12)
+	lane_turns.grow_horizontal = GROW_DIRECTION_END if on_left else GROW_DIRECTION_BEGIN
 	lane_turns.open(approaches)
 	show_answer()
 

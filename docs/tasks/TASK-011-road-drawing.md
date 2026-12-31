@@ -1,6 +1,6 @@
 ---
 id: TASK-011
-status: review
+status: done
 owner: Codex
 ---
 # TASK-011: Road drawing modes and picker
@@ -30,10 +30,10 @@ The road editor and its tests in `core/`, `app/native/binding.cpp`, `app/tools.g
 Ponytail, Godot GDScript and headless testing.
 
 ## Acceptance criteria
-- [ ] A wobbly stroke in Straight mode yields a straight planned road. Curved mode still allows a freehand curve and its middle handle.
-- [ ] A perpendicular connection shows 90° on the map. A free endpoint shows no angle.
-- [ ] The player can choose a supported road type before drawing or change it in a preview. Campaign tools still follow the level data.
-- [ ] Building, preview price, undo and redo work through the normal controls.
+- [x] A wobbly stroke in Straight mode yields a straight planned road. Curved mode still allows a freehand curve and its middle handle.
+- [x] A perpendicular connection shows 90° on the map. A free endpoint shows no angle.
+- [x] The player can choose a supported road type before drawing or change it in a preview. Campaign tools still follow the level data.
+- [x] Building, preview price, undo and redo work through the normal controls.
 
 ## Verification
 Run the app tests and check the picker and its preview controls at the reference phone aspect ratio.
@@ -42,4 +42,6 @@ Run the app tests and check the picker and its preview controls at the reference
 Road picker, drawing mode, join angles, and tests.
 
 ## Results
-Review pending. Both Godot 4.8 headless app suites passed, including the Straight and Curved strokes, the 90° join, changing a preset, and the campaign picker layout and restrictions.
+Review: PASSED at `a99de34`. An independent review reproduced two problems in the first version. A nearby junction could kink a straight stroke, and an endpoint under a bridge could show an angle without joining. The reviewer reran both cases against the corrected commit and checked the picker at 1334 × 600.
+
+Verification: PASSED. The Linux core and Godot 4.8 app tests exercise straight and curved strokes, join angles, changing a preset, and the campaign picker restrictions and layout. The Android touch playtest is pending.

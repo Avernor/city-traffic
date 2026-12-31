@@ -10,7 +10,7 @@ const MOVEMENTS := [1, 2, 4] # left, straight, right, as in Network
 const DIRECTIONS := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
 
 var approaches: Array[Dictionary] = []
-var selected := 0
+var selected := -1
 var masks := PackedInt32Array()
 var title := UI.label("", 24)
 var approach_row := HBoxContainer.new()
@@ -39,6 +39,7 @@ func _ready() -> void:
 
 func open(ways: Array[Dictionary]) -> void:
 	approaches = ways
+	selected = -1
 	for old in approach_row.get_children():
 		approach_row.remove_child(old)
 		old.queue_free()
@@ -53,6 +54,8 @@ func open(ways: Array[Dictionary]) -> void:
 
 
 func select_approach(index: int) -> void:
+	if index == selected:
+		return
 	selected = index
 	var approach := approaches[index]
 	masks = approach.masks.duplicate()
