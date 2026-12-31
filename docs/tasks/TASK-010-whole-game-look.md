@@ -71,8 +71,28 @@ Pull request, the app file for the Product Owner, recorded results.
 - **Before and after:** a win can be looked at as two towns in the same minutes of the rush hour, with a line between them to pull. Two maps are drawn meanwhile, which is not measured on a phone. The cheapest win of each level is kept as a record: on the level road, on the opening card, and as news when it is beaten.
 - **Whole streets (0.8):** the stored wins of the big cities take up to 24 changes, most of them the same change piece by piece. A road that goes on beyond a junction now has a switch, "Whole street": its lanes and directions then change for all of the street, which is marked on the map. A street goes straight on, or bends by at most 50 degrees where nothing goes straighter. It is one change for undo (`Editor::planStreet`). Roads that lead off the map keep both directions.
 - **Hints from the jam outwards (0.8):** the hint is now the change nearest to the worst place of the last lost test, and names a whole street where the design treats all of it alike (downtown: 12 hints instead of 20). Following them still wins every level.
-- **UNVERIFIED:** speed, sound and vibration on a phone.
 - **Room for the map (0.9):** the Product Owner had to move the camera to build. Measured on 1334 x 600, the shape of the reference phone, as the share of the screen under buttons and text, 0.8 → 0.9: nothing chosen 22% → 16%, Build open 25% → 9%, finger drawing 17% → 4%, road drawn 24% → 11%, junction touched 29% → 14%. While building, only what is of use then is shown: the money left, the kind of road, Test, and Undo and Redo once there is something to undo (2% more). They come and go together, because the review found that Redo slid under a finger that tapped Undo twice. `test_look.gd` fails above 13% with Build open or a road drawn.
 - **Losing on a slow route (0.9):** the playtest met this near miss most and could not act on it. The core now notes during the test where the cars of each route stand (`Waits` in `rushhour.hpp`). "Show me the jam" zooms to the front of the longest queue of the slowest route, at the minute when it was longest, and draws the way those cars take. The next hint starts from there too.
 - **One-way streets the wrong way round (0.9):** the hint now begins with "The other way round".
 - **Planning view (0.10):** while Build is open the roads show the colours of their traffic, as "Jams" does, and the congestion stands beside the money. The playtest missed both once the dial and the button made room. It takes half a percent of the screen.
+
+### Phone test, 2026-12-31, app 0.10
+
+The Product Owner ran **Test this phone** on the reference moto g86 power 5G at 60 Hz. All checks reported by the benchmark passed.
+
+| Map, 12,000 steps | Cars on average | Time (5 s limit) | PC checksum match |
+| :- | -: | -: | :- |
+| Junction | 149 | 0.19 s | Yes |
+| Town | 64 | 0.17 s | Yes |
+| City | 1,218 | 1.69 s | Yes |
+
+| Cars in the city | Step (0.4 ms limit) | Frame p95 (25 ms limit) | Frame p99 (33 ms limit) | Worst frame | App memory (300 MB limit) |
+| -: | -: | -: | -: | -: | -: |
+| 1,063 | 0.175 ms | 17.1 ms | 17.4 ms | 17.8 ms | 222 MB |
+| 1,567 | 0.177 ms | 16.8 ms | 17.0 ms | 18.2 ms | 223 MB |
+
+Both runs held 60 fps with all decoration enabled. The app memory figures may exclude graphics memory. The road preview took 13.3 ms (50 ms limit), and applying and drawing the change took 78.3 ms (100 ms limit).
+
+The Product Owner reported smooth play without stutters. The controls felt clunky and are the first playtest issue to investigate.
+
+Battery drain, performance on a cheaper phone, sound, vibration, and the two-map **Before and after** view still need playtesting.

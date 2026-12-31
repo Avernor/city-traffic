@@ -1,6 +1,6 @@
 # Status
 
-Snapshot of 2026-12-30.
+Snapshot of 2026-12-31.
 
 ## State
 - The development environment works. Trial task: [TASK-001](tasks/TASK-001-repository-hygiene.md).
@@ -8,16 +8,19 @@ Snapshot of 2026-12-30.
 - Milestone 1, the phone trials, is done: [results](tasks/TASK-003-phone-trials.md). Its trial app is replaced.
 - The traffic core of milestone 2 is in [core/](../core/README.md). It is done: [results](tasks/TASK-002-traffic-core.md).
 - Milestone 3, the congestion formula and the rush-hour test, is in the core too: [results](tasks/TASK-004-rush-hour-test.md).
-- Milestone 4: [app/](../app/README.md) shows the real traffic. All budgets are met on the reference phone with 1,500 cars, with the same results as on the PC. The Product Owner accepted it: [TASK-005](tasks/TASK-005-traffic-on-screen.md).
+- Milestone 4: [app/](../app/README.md) shows the real traffic. The reference phone met the measured performance budgets with 1,500 cars, with the same results as on the PC. The Product Owner accepted it. [TASK-005](tasks/TASK-005-traffic-on-screen.md)
 - Milestone 5: roads can be changed in the app with four tools, cost, undo and redo, while the traffic runs. It is done, and within budget on the reference phone: [TASK-006](tasks/TASK-006-road-editing.md).
 - Milestone 6: the first level can be played from start to win in the app. The Product Owner found it fun, but its controls and visuals not entertaining enough: [TASK-007](tasks/TASK-007-first-playable-junction.md).
 - App 0.4 gave the first level a new look, sound, livelier controls and curved roads: [TASK-008](tasks/TASK-008-look-and-feel.md).
 - On 2026-12-30 the Product Owner asked for the whole game to be finished without further input: at least 50 levels, all road tools, and a loop that is satisfying and exciting. So milestones 8 and 9 were built before the outside players of milestone 6 and the battery measurements of milestone 7: [TASK-009](tasks/TASK-009-levels-and-road-tools.md) (tools and levels), [TASK-010](tasks/TASK-010-whole-game-look.md) (look, sound, music), [decision 0005](decisions/0005-levels-and-road-tools.md).
 
 ## Verification
-`node scripts/verify.mjs` passes on Linux. CI runs it on Linux (x86 and ARM) and Windows. Format and lint cover the core only, on Linux. The app check runs the Godot tests of the app where Godot is installed.
+CI runs `node scripts/verify.mjs` on Linux (x86 and ARM) and Windows. Format and lint cover the core on Linux. The latest Cloud run had 7 passes, 8 unverified checks and 2 skips. CMake, the Clang 18 tools, the built Godot extension and the Claude CLI were unavailable in that checkout.
+
+App 0.10 passed every check in **Test this phone** on the reference moto g86 power 5G. It matched the PC checksums on Junction, Town and City and held 60 fps with 1,567 cars. [Phone test results](tasks/TASK-010-whole-game-look.md#phone-test-2026-12-31-app-010)
 
 ## Not verified
+- On-device sound, vibration and the **Before and after** view in app 0.10. Battery drain at normal speed and performance on a cheaper phone are still open.
 - The Claude Code hooks were tested as programs, but not yet inside a signed-in session. Check this at the first session on the Product Owner's PC. The role agents do work, with their skills preloaded.
 - RTK on Windows.
 
@@ -26,5 +29,7 @@ Snapshot of 2026-12-30.
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. The Product Owner plays the newest app and runs "Test this phone" in its menu.
-2. Then five new players try it, which the roadmap asks for: [ROADMAP.md](ROADMAP.md).
+1. Reproduce the touch-control friction reported in the v0.10 playtest and fix the gesture that gets in the player's way. [Playtest notes](tasks/TASK-010-whole-game-look.md#phone-test-2026-12-31-app-010)
+2. Address the cheap wins and the Harvest hint. [TASK-009](tasks/TASK-009-levels-and-road-tools.md)
+3. Have five new players try the first jam unaided and see whether most want another go. [ROADMAP.md](ROADMAP.md)
+4. Measure battery drain at normal speed and repeat the benchmark on a cheaper phone. [Performance budgets](ROADMAP.md#performance-budgets-provisional-phone-readings-with-the-real-traffic-are-in-task-005)
