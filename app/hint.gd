@@ -151,8 +151,10 @@ static func lanes(core: TrafficCore, way: PackedVector2Array, reach: float) -> D
 			text = "Let everybody drive %s here." % compass(leads) if flow else "Open this road to both directions."
 			if wanted != (has * 2 if core.road_flow(road) == 0 else maxi(floori(has / 2.0), 1) if flow == 0 else has): # what it gets anyway
 				text += " Give it %d lane%s." % [wanted, "" if wanted == 1 else "s"]
+		var against := "The other way round: l" if flow and core.road_flow(road) == -flow else "L"
+		text = text.replace("Let ", against + "et ")
 		if street_too(core, road, wanted, flow, leads):
-			return {"text": ("Let everybody drive %s on this street." % compass(leads) if flow else "This street could be wider.") + " \"Whole street\" does it in one go.", "places": middle_of(core, road)}
+			return {"text": (against + "et everybody drive %s on this street." % compass(leads) if flow else "This street could be wider.") + " \"Whole street\" does it in one go.", "places": middle_of(core, road)}
 		if core.plan_lanes(road, wanted, flow).get("problem", "?") == "":
 			return {"text": text, "places": middle_of(core, road)}
 	return {}

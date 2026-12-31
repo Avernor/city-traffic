@@ -227,6 +227,10 @@ func lapse() -> void:
 	app.level.hide()
 	check("time does not fly under a drawing finger, a plan or a card", core.time() - start < 1.0 and app.lapse == Main.LAPSE)
 	start = core.time()
+	app.tools.choose("build")
+	app.show_status()
+	check("the dial shows what a new road does, pencil in hand or not", app.gauge.visible)
+	app.tools.choose("")
 	check("nothing changed: no praise and no blame", outcome(app) == "Hardly any difference")
 	check("twelve minutes fly by", absf(core.time() - start - 720.0) < 1.0)
 	core.plan_road(PackedVector2Array(Levels.find("village").lesson as Array), 1, 12.0)
@@ -294,6 +298,7 @@ func edges() -> void:
 		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			map.place(zoom, way * 1e5)
 			check("a map that is thrown stops at its edge", map.land.grow(MapView.CLOUDS + 1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
+	await slow_route(app)
 	app.tools.choose("build")
 	app.tools.press(map.land.position - Vector2(90, -100))
 	check("nor starts there", map.land.has_point(app.tools.stroke[0]))
@@ -302,6 +307,16 @@ func edges() -> void:
 	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))
 	app.tools.release(map.land.end + Vector2(900, -60))
 	check("pause makes room while building", not app.pause_button.visible)
+	await process_frame
+	check("a drawn road leaves the map to see", covered(app) < 0.13)
+	app.tools.clear()
+	await process_frame
+	check("so does the pencil", covered(app) < 0.13)
+	app.tools.press(map.land.get_center())
+	await process_frame
+	check("and a finger that draws", covered(app) < 0.05)
+	check("which the hidden buttons do not stop", not map.shields.any(MapView.covers.bind(app.menu_button.get_global_rect().get_center())))
+	app.tools.clear()
 	app.tools.choose("")
 	check("and comes back", app.pause_button.visible)
 	app.queue_free()
@@ -461,6 +476,14 @@ func hints() -> void:
 		if Hint.next(core, "harvest", Vector2(-318, 0)).is_empty() or not core.commit():
 			break
 	check("nor does a hint come before the new road that it needs", wins(core))
+	# One-way streets that point the wrong way: the hint says that this is the mistake.
+	core = town("downtown")
+	Hint.next(core, "downtown")
+	for road in core.road_count():
+		if Hint.goal.road_flow(road):
+			core.plan_lanes(road, core.road_lanes(road) * 2, -Hint.goal.road_flow(road))
+			core.commit()
+	check("a hint names a street that points the wrong way", Hint.next(core, "downtown").text.begins_with("The other way round: let everybody drive "))
 	core = town("downtown")
 	var streets := 0
 	for i in 40:
@@ -577,3 +600,38 @@ func levels() -> void:
 	check("after the last level come all levels", app.list.visible and app.test_steps < 0)
 	app.queue_free()
 	await process_frame
+
+
+# The share of the screen that buttons and words take.
+func covered(app: Main) -> float:
+	var area := 0.0
+	var parts: Array[Node] = [app.info, app.tools.answer, app.tools.hint]
+	for row: BoxContainer in [app.top, app.bar, app.tools.bar]:
+		parts.append_array(row.get_children())
+	for part: Control in parts:
+		if part.is_visible_in_tree():
+			area += part.get_global_rect().get_area()
+	return area / app.panel.get_global_rect().get_area()
+
+
+# Lost only because one route takes too long: the way of its cars is shown, and where they stand.
+func slow_route(app: Main) -> void:
+	for key: String in ["games", "capital", "riverside", "airport", "harvest", "citadel"]: # one of them does, whatever their balance
+		app.open(key)
+		app.choose_budget(0)
+		for i in 4:
+			app.press_test()
+			app.press_test()
+			if app.too_slow() or app.report.won:
+				break
+			app.back_to_work()
+			if Hint.next(app.map.core, key).is_empty() or not app.map.core.commit():
+				break
+		if app.too_slow():
+			break
+	check("a level half solved can lose on a slow route", app.too_slow())
+	app.show_jam()
+	var way: PackedVector2Array = app.hint.way
+	check("the way of those cars is shown", way.size() > 1 and way[0].distance_to(app.report.from_at) < 60.0 and way[-1].distance_to(app.report.to_at) < 60.0)
+	check("and the place on it where they wait", app.hint.places.size() == 1 and way.has(app.hint.places[0]))
+	app.back_to_work()

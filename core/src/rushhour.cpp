@@ -68,6 +68,57 @@ double congestionNow(const Traffic& traffic, const Network& network) {
   return cars ? 100 * (1 - speed / cars) : 0;
 }
 
+void Waits::look(const Traffic& traffic, const Network& network, double seconds) {
+  wayOf_.resize(traffic.trips().size(), -1);
+  std::map<std::pair<int, int>, int> standing;
+  for (const Vehicle& v : traffic.vehicles()) {
+    if (v.trip < 0 || v.lane < 0) continue;
+    const Trip& trip = traffic.trips()[v.trip];
+    const int link = network.lanes[v.lane].link;
+    const double lost = seconds * std::max(0.0, 1 - v.v / network.links[link].speed);
+    int& way = wayOf_[v.trip];
+    if (way < 0) {
+      way = static_cast<int>(
+          std::find_if(ways_.begin(), ways_.end(),
+                       [&](const Way& w) { return w.demand == trip.demand && w.links == v.route; }) -
+          ways_.begin());
+      if (way == static_cast<int>(ways_.size())) ways_.push_back({trip.demand, v.route, {}});
+    }
+    ways_[way].lost[link] += lost;
+    queues_[{trip.demand, link}].lost += lost;
+    if (v.v < 1) standing[{trip.demand, link}]++;
+  }
+  for (const auto& [where, cars] : standing) {
+    Queue& queue = queues_[where];
+    if (cars > queue.longest) queue.longest = cars, queue.time = traffic.time();
+  }
+}
+
+SlowWay Waits::slowWay(int demand) const {
+  SlowWay slow;
+  double most = 0;
+  for (const auto& [where, queue] : queues_)
+    if (where.first == demand && queue.longest && queue.lost > most)
+      most = queue.lost, slow.worst = where.second, slow.time = queue.time;
+  const int fullest = slow.worst;
+  most = -1;
+  for (const Way& way : ways_) {
+    const auto there = way.lost.find(fullest);
+    if (way.demand != demand || there == way.lost.end() || there->second <= most) continue;
+    most = there->second;
+    slow.links = way.links;
+  }
+  // A long queue fills several roads. What holds it up is at its front.
+  const double much = fullest < 0 ? 0 : queues_.at({demand, fullest}).lost / 2;
+  for (auto link = std::find(slow.links.begin(), slow.links.end(), fullest); link != slow.links.end();
+       ++link) {
+    const auto queue = queues_.find({demand, *link});
+    if (queue == queues_.end() || !queue->second.longest || queue->second.lost < much) break;
+    slow.worst = *link, slow.time = queue->second.time;
+  }
+  return slow;
+}
+
 RushHourResult rushHourTest(const Scenario& original, const Network& design, double step) {
   Scenario changed = original;
   changed.network = design;

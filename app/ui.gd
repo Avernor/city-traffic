@@ -47,6 +47,7 @@ static func tile(text: String, action: Callable, icon: String, color := PAPER) -
 	var b := button(text, action, icon, color)
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_constant_override("icon_max_width", 28)
 	b.add_theme_font_size_override("font_size", 19)
 	b.add_theme_constant_override("h_separation", 0)
 	return b
@@ -56,14 +57,16 @@ static func paint(b: Button, color: Color) -> void:
 	var ink := INK if color.get_luminance() > 0.6 else Color.WHITE
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
 		var style := box(color, 10, 6)
+		style.content_margin_top = 6
+		style.content_margin_bottom = 6
 		if state == "pressed": # the tile goes down
 			style.border_width_bottom = 1
 			style.border_width_top = 5
 			style.border_color = Color.TRANSPARENT
 			style.border_blend = false
 			style.shadow_size = 0
-			style.content_margin_top = 14
-			style.content_margin_bottom = 6
+			style.content_margin_top = 10
+			style.content_margin_bottom = 2
 		elif state == "disabled":
 			style.bg_color.a = 0.55
 			style.border_color.a = 0.3

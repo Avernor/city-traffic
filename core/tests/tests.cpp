@@ -626,6 +626,22 @@ void congestionOfTheMoment() {
   CHECK(outside > inside && congestionNow(crowd, s.network) >= 100 * outside / (outside + inside));
 }
 
+// The cars from the west wait where another road goes first, not on the way there or beyond it.
+void whereCarsWait() {
+  Scenario s = parse(
+      "node w -900 0\nnode m -400 0\nnode k -400 300\nnode c 0 0\nnode e 400 0\nnode n 0 400\nnode s 0 -400\n"
+      "road w m lanes 1 speed 50\nroad m k lanes 1 speed 50\nroad m c lanes 1 speed 50\nroad c e lanes 1 "
+      "speed 50\nroad n c lanes 2 speed 50\nroad c s lanes 2 speed 50\n"
+      "demand w e 300\ndemand n s 1500\ndemand s n 1500\ntarget 99\ndelay-limit 3600\n");
+  Traffic t(s, 0.2, kRushHourEnd);
+  Waits waits;
+  CHECK(waits.slowWay(0).worst < 0 && waits.slowWay(0).links.empty());
+  while (!rushHourOver(t)) t.run(5), waits.look(t, s.network, 1);
+  const SlowWay slow = waits.slowWay(0);
+  CHECK(slow.links == (std::vector<int>{0, 4, 6}) && slow.worst == 4);
+  CHECK(slow.time > 0 && slow.time <= t.time());
+}
+
 // Cutting off traffic that no "required" line mentions, and roads that lock up for good.
 void otherWaysToFail() {
   Scenario s = parse(kTee + "demand w e 60\ndemand s e 60\nrequired w e\ntarget 99\ndelay-limit 3600\n");
@@ -708,6 +724,7 @@ int main(int argc, char** argv) {
              {"side road waits for a gap", sideRoadGap},
              {"blocked road queues back, then clears", blockedRoadQueuesAndClears},
              {"quiet roads serve everyone", quietRoadsServeEveryone},
+             {"where the cars of a route wait", whereCarsWait},
              {"heavy traffic breaks no rule", heavyTrafficBreaksNoRule},
              {"two lanes into one", laneDropMerges},
              {"both lanes are used", bothLanesAreUsed},
