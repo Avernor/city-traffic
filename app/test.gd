@@ -372,11 +372,19 @@ func editing() -> void:
 		check("undo is possible", not tools.undo_button.disabled and tools.undo_button.is_visible_in_tree())
 		tap(tools.undo_button)
 		await process_frame
-	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled and not tools.undo_button.visible)
+	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled)
 	for i in 5:
 		tap(tools.redo_button)
 		await process_frame
 	check("redo makes it again", core.cost() == total and tools.redo_button.disabled)
+	var spot := tools.undo_button.get_global_rect().get_center()
+	for i in 2:
+		check("Undo stays under the finger", tools.undo_button.get_global_rect().has_point(spot))
+		tools.undo_button.pressed.emit()
+		await process_frame
+	for i in 2:
+		tap(tools.redo_button)
+		await process_frame
 	check("no route is cut off", core.routes_cut_off() == 0 and not app.status.text.contains("Cut off"))
 	map.place(1.0, Vector2(900, 150)) # clear of the buttons
 	for at: Vector2 in [Vector2(-40, 210), Vector2(0, 60), Vector2(100, 250)]:

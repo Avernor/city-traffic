@@ -30,6 +30,7 @@ constexpr double kStep = 0.2;   // Seconds. main.gd counts in the same steps.
 constexpr int kSlideSteps = 9;  // A lane change takes 1.8 s to draw.
 constexpr int kTailDelay = 3;   // The tail follows the nose, so the car steers.
 constexpr int kFedUp = 300;  // Steps of standing still, a minute, after which a driver has had enough.
+constexpr int kWaitSamples = 3;  // Where cars wait is noted at every third of them.
 constexpr int kSampleSteps = 5;  // Congestion is measured every second...
 constexpr double kSampleWeight = 1.0 / 90;  // ...and averaged over about a minute and a half, longer than a signal cycle.
 constexpr double kFade = 25;    // Metres over which vehicles appear and disappear at the edge of the map.
@@ -68,6 +69,7 @@ class TrafficCore : public RefCounted {
 	std::unique_ptr<traffic::Traffic> traffic;
 	std::unique_ptr<traffic::Editor> editor;
 	traffic::Waits waits;  // In a test.
+	int samples = 0;
 	traffic::Editor::Plan plan;  // The last one that was asked for.
 	int cut_off = 0;  // Routes that the roads do not connect.
 	double congestion = 0;  // Of the last minutes, in percent.
@@ -197,6 +199,7 @@ class TrafficCore : public RefCounted {
 	void start_traffic(double until) {
 		traffic = std::make_unique<traffic::Traffic>(scenario, kStep, until);
 		waits = {};
+		samples = 0;
 		congestion = 0;
 		since_sample = 0;
 		take_poses(false);
@@ -245,7 +248,8 @@ public:
 			traffic->run(some);
 			left -= some;
 			since_sample = (since_sample + some) % kSampleSteps;
-			if (since_sample == 0 && testing) waits.look(*traffic, scenario.network, kSampleSteps * kStep);
+			if (since_sample == 0 && testing && ++samples % kWaitSamples == 0)
+				waits.look(*traffic, scenario.network, kWaitSamples * kSampleSteps * kStep);
 			if (since_sample == 0) congestion += (traffic::congestionNow(*traffic, scenario.network) - congestion) * kSampleWeight;
 		}
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();

@@ -333,8 +333,9 @@ func make_room() -> void:
 	var choosing := tools.answer.visible or tools.working
 	jams_button.visible = not building and not choosing
 	menu_button.visible = jams_button.visible
-	tools.undo_button.visible = not choosing and not tools.undo_button.disabled
-	tools.redo_button.visible = not choosing and not tools.redo_button.disabled
+	# Both or neither, so that neither moves under a finger that taps twice.
+	tools.undo_button.visible = not choosing and not (tools.undo_button.disabled and tools.redo_button.disabled)
+	tools.redo_button.visible = tools.undo_button.visible
 	bar.visible = not choosing
 	pause_button.visible = not building
 	speed_button.visible = not building
@@ -723,9 +724,9 @@ func cut_off_routes() -> String:
 	return "Cut off: from %s\nto %s" % [Level.place(pair.from, pair.from_at), Level.place(pair.to, pair.to_at)]
 
 
-# Whether the player is drawing or choosing something.
+# Whether the player is drawing or choosing something. Not while the traffic shows what a new road does.
 func busy() -> bool:
-	return tools.is_visible_in_tree() and (tools.tool != "" or tools.answer.visible)
+	return tools.is_visible_in_tree() and (tools.tool != "" or tools.answer.visible) and not time_flies()
 
 
 func show_level_status() -> void:
