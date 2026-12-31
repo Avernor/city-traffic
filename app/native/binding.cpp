@@ -469,6 +469,17 @@ public:
 		plan = editor->planLanes(road, lanes, flow_of(flow));
 		return planned();
 	}
+	Dictionary plan_street(int road, int lanes) {
+		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || !kind_exists(lanes, 0), Dictionary());
+		plan = editor->planStreet(road, lanes);
+		return planned();
+	}
+	PackedInt32Array street(int road) const {
+		PackedInt32Array out;
+		ERR_FAIL_COND_V(!editor || road < 0 || road >= road_count(), out);
+		for (int r : editor->street(road)) out.push_back(r);
+		return out;
+	}
 	// control: 0 give way, 1 lights, 2 roundabout. favoured: the direction of the roads that get a longer green, or zero.
 	Dictionary plan_junction(int node, int control, Vector2 favoured, bool no_left) {
 		ERR_FAIL_COND_V(!editor || testing || node < 0 || node >= int(scenario.network.nodes.size()) || control < 0 || control > 2, Dictionary());
@@ -677,6 +688,8 @@ protected:
 		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach", "flow", "height"), &TrafficCore::plan_road, DEFVAL(0), DEFVAL(0));
 		ClassDB::bind_method(D_METHOD("plan_demolition", "road"), &TrafficCore::plan_demolition);
 		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes", "flow"), &TrafficCore::plan_lanes, DEFVAL(0));
+		ClassDB::bind_method(D_METHOD("plan_street", "road", "lanes"), &TrafficCore::plan_street);
+		ClassDB::bind_method(D_METHOD("street", "road"), &TrafficCore::street);
 		ClassDB::bind_method(D_METHOD("plan_junction", "node", "control", "favoured", "no_left"), &TrafficCore::plan_junction);
 		ClassDB::bind_method(D_METHOD("save"), &TrafficCore::save);
 		ClassDB::bind_method(D_METHOD("restore", "text"), &TrafficCore::restore);

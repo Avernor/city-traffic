@@ -77,6 +77,10 @@ class Editor {
   }
   Plan planDemolition(int road) const;
   Plan planLanes(int road, int lanes, Flow flow = Flow::kTwoWay) const;
+  // The two-way roads that go straight on from this one at both ends, and itself. The same lanes for all of
+  // them.
+  std::vector<int> street(int road) const;
+  Plan planStreet(int road, int lanes) const;
   // favoured: the direction of the roads that get a longer green, or priority without a signal, or zero.
   Plan planControl(int node, Control control, Vec2 favoured = {}, bool noLeft = false) const;
   // The junction as planned: a roundabout is one, also if `node` is on its ring.

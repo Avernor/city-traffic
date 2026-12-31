@@ -478,6 +478,55 @@ Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
   return finished(std::move(design), wider ? std::vector<int>{road} : std::vector<int>{});
 }
 
+std::vector<int> Editor::street(int road) const {
+  const Network& network = design_.network;
+  std::vector<int> out{road};
+  if (isRing(road) || network.roads[road].flow != Flow::kTwoWay) return out;
+  // Which way a road leaves a junction.
+  auto leaves = [&](int r, int node) {
+    const Road& it = network.roads[r];
+    const Vec2 from = network.nodes[node].position;
+    const Vec2 to = it.via.empty() ? network.nodes[it.a == node ? it.b : it.a].position
+                    : it.a == node ? it.via.front()
+                                   : it.via.back();
+    return (to - from) * (1 / norm(to - from));
+  };
+  // The straightest way on from a road, at most 50 degrees from straight, or -1.
+  auto onward = [&](int from, int node) {
+    int best = -1;
+    double turn = -0.64;
+    for (int r = 0; r < static_cast<int>(network.roads.size()); r++) {
+      const Road& it = network.roads[r];
+      if (r == from || it.flow != Flow::kTwoWay || (it.a != node && it.b != node)) continue;
+      const double t = dot(leaves(r, node), leaves(from, node));
+      if (t < turn) turn = t, best = r;
+    }
+    return best;
+  };
+  for (int end : {network.roads[road].a, network.roads[road].b}) {
+    for (int at = end, last = road;;) {
+      const int next = onward(last, at);
+      // Not from a side road into a street that goes straight on.
+      if (next < 0 || onward(next, at) != last || std::find(out.begin(), out.end(), next) != out.end()) break;
+      out.push_back(next);
+      at = network.roads[next].a == at ? network.roads[next].b : network.roads[next].a;
+      last = next;
+    }
+  }
+  return out;
+}
+
+Editor::Plan Editor::planStreet(int road, int lanes) const {
+  if (isRing(road)) return refused("a roundabout has one lane");
+  Design design = design_;
+  std::vector<int> wider;
+  for (int r : street(road)) {
+    if (lanes > design.network.roads[r].lanes) wider.push_back(r);
+    design.network.roads[r].lanes = lanes;
+  }
+  return finished(std::move(design), wider);
+}
+
 Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool noLeft) const {
   node = planned(node);
   if (countRoads(design_.network)[node] < 3)

@@ -268,6 +268,8 @@ func touch(at: Vector2) -> void:
 func plan_choice(choice: Dictionary) -> Dictionary:
 	if picked == "junction":
 		return core.plan_junction(target, choice.control, choice.get("favoured", Vector2.ZERO), choice.get("no_left", false))
+	if choice.has("street"):
+		return core.plan_street(target, choice.lanes)
 	return core.plan_lanes(target, choice.lanes, choice.flow) if choice.has("lanes") else core.plan_demolition(target)
 
 
@@ -281,6 +283,8 @@ func road_choices(road: int) -> Array[Dictionary]:
 			if count != now:
 				out.append({"lanes": count, "flow": flow, "icon": "lanes",
 						"text": "%d lane%s" % [count, "" if count == 1 else "s"] if flow else "%d each way" % count})
+		if not flow and now == 1 and core.street(road).size() > 1:
+			out.append({"lanes": 2, "street": true, "icon": "lanes", "text": "Whole street"})
 	if has("one-way"):
 		var line := core.road_line(road)
 		for way: int in [-flow] if flow else [1, -1]:
@@ -531,6 +535,8 @@ func show_answer() -> void:
 				detail.text = "%d block%s of houses must go" % [sold().size(), "" if sold().size() == 1 else "s"]
 			elif plan.speed < 50:
 				detail.text = "Tight bend: %d km/h" % plan.speed
+			if not Array(plan.joins).any(func(p: Vector2) -> bool: return core.road_at(p, 1.0) >= 0): # people do build in pieces
+				detail.text = (detail.text + "\nIt joins no other road yet").strip_edges()
 	detail.visible = detail.text != ""
 	if ghost.visible:
 		ghost.visible = line[0].distance_to(line[-1]) > 0.1
@@ -562,6 +568,9 @@ func draw_marks() -> void:
 	var zoom := map.world.scale.x
 	if picked == "junction":
 		marks.draw_arc(core.junction_place(target), maxf(14.0, RING / zoom), 0, TAU, 48, GOOD, 6 / zoom, true)
+	if picked == "road" and choices.any(func(c: Dictionary) -> bool: return c.has("street")): # how far it goes
+		for road in core.street(target):
+			marks.draw_polyline(core.road_line(road), Color(GOOD, 0.45), 9 / zoom, true)
 	if picked or not plan:
 		return
 	var color := Color(BAD if plan.problem else GOOD, 1.0)
