@@ -294,6 +294,7 @@ func edges() -> void:
 		for way: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			map.place(zoom, way * 1e5)
 			check("a map that is thrown stops at its edge", map.land.grow(MapView.CLOUDS + 1.0).encloses(Rect2(map.to_map(Vector2.ZERO), map.size / zoom)))
+	await slow_route(app)
 	app.tools.choose("build")
 	app.tools.press(map.land.position - Vector2(90, -100))
 	check("nor starts there", map.land.has_point(app.tools.stroke[0]))
@@ -471,6 +472,14 @@ func hints() -> void:
 		if Hint.next(core, "harvest", Vector2(-318, 0)).is_empty() or not core.commit():
 			break
 	check("nor does a hint come before the new road that it needs", wins(core))
+	# One-way streets that point the wrong way: the hint says that this is the mistake.
+	core = town("downtown")
+	Hint.next(core, "downtown")
+	for road in core.road_count():
+		if Hint.goal.road_flow(road):
+			core.plan_lanes(road, core.road_lanes(road) * 2, -Hint.goal.road_flow(road))
+			core.commit()
+	check("a hint names a street that points the wrong way", Hint.next(core, "downtown").text.begins_with("The other way round: let everybody drive "))
 	core = town("downtown")
 	var streets := 0
 	for i in 40:
@@ -599,3 +608,19 @@ func covered(app: Main) -> float:
 		if part.is_visible_in_tree():
 			area += part.get_global_rect().get_area()
 	return area / app.panel.get_global_rect().get_area()
+
+
+# Lost only because one route takes too long: the way of its cars is shown, and where they stand.
+func slow_route(app: Main) -> void:
+	app.open("capital")
+	app.choose_budget(0)
+	Hint.next(app.map.core, "capital")
+	app.map.core.commit()
+	app.press_test()
+	app.press_test()
+	check("the capital with one change loses on a slow route", app.too_slow())
+	app.show_jam()
+	var way: PackedVector2Array = app.hint.way
+	check("the way of those cars is shown", way.size() > 1 and way[0].distance_to(app.report.from_at) < 60.0 and way[-1].distance_to(app.report.to_at) < 60.0)
+	check("and the place on it where they wait", app.hint.places.size() == 1 and way.has(app.hint.places[0]))
+	app.back_to_work()

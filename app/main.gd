@@ -445,6 +445,8 @@ func run_test() -> void:
 	if test_steps % TEST_CHECK == 0 and map.core.test_over():
 		var result := map.core.test_result()
 		report = result
+		if too_slow() and result.has("wait_at"): # that is what to look at then
+			worst = {"congestion": worst.congestion, "steps": result.wait_steps, "place": result.wait_at}
 		show_controls(false)
 		var cost := map.core.cost()
 		var earned := stars(cost) if result.won else 0
@@ -492,6 +494,11 @@ func remember_worst() -> void:
 	worst = {"congestion": now, "steps": test_steps, "place": place}
 
 
+# Whether the test was lost only because one route takes too long.
+func too_slow() -> bool:
+	return report.on_target and not report.delays_fair
+
+
 # After a lost test: its worst moment, standing still, in the colours of the traffic.
 func show_jam() -> void:
 	level.hide()
@@ -511,9 +518,11 @@ func show_jam() -> void:
 	bar.show()
 	test_button.text = "Change the roads"
 	show_status()
-	var too_slow: bool = report.on_target and not report.delays_fair
-	var spots: PackedVector2Array = [report.from_at, report.to_at] if too_slow else [worst.place]
-	hint = Hint.new(map, {"text": "%d s of waiting from %s to %s" % [ceili(report.delay), Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)] if too_slow else "The worst minute. It is stuck here.", "places": spots})
+	var what := {"text": "The worst minute. It is stuck here.", "places": PackedVector2Array([worst.place])}
+	if too_slow():
+		what.text = "This is where cars from %s to %s wait longest." % [Level.place(report.from, report.from_at), Level.place(report.to, report.to_at)]
+		what.way = report.way
+	hint = Hint.new(map, what)
 	show_marks()
 
 

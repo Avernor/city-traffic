@@ -67,6 +67,7 @@ class TrafficCore : public RefCounted {
 	traffic::Scenario scenario;  // With the roads as they are now.
 	std::unique_ptr<traffic::Traffic> traffic;
 	std::unique_ptr<traffic::Editor> editor;
+	traffic::Waits waits;  // In a test.
 	traffic::Editor::Plan plan;  // The last one that was asked for.
 	int cut_off = 0;  // Routes that the roads do not connect.
 	double congestion = 0;  // Of the last minutes, in percent.
@@ -195,6 +196,7 @@ class TrafficCore : public RefCounted {
 
 	void start_traffic(double until) {
 		traffic = std::make_unique<traffic::Traffic>(scenario, kStep, until);
+		waits = {};
 		congestion = 0;
 		since_sample = 0;
 		take_poses(false);
@@ -243,6 +245,7 @@ public:
 			traffic->run(some);
 			left -= some;
 			since_sample = (since_sample + some) % kSampleSteps;
+			if (since_sample == 0 && testing) waits.look(*traffic, scenario.network, kSampleSteps * kStep);
 			if (since_sample == 0) congestion += (traffic::congestionNow(*traffic, scenario.network) - congestion) * kSampleWeight;
 		}
 		const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -580,6 +583,17 @@ public:
 		d["from_at"] = screen(original.network.nodes[route.from].position);
 		d["to"] = String(original.network.nodes[route.to].name.c_str());
 		d["to_at"] = screen(original.network.nodes[route.to].position);
+		// The way those cars take, and where and when most of them stood.
+		const traffic::SlowWay slow = waits.slowWay(int(slowest));
+		PackedVector2Array way;
+		for (int link : slow.links) {
+			PackedVector2Array line = road_line(link / 2);
+			if (link % 2) line.reverse();
+			way.append_array(line);
+			if (link == slow.worst) d["wait_at"] = line[line.size() - 1];
+		}
+		d["way"] = way;
+		d["wait_steps"] = int(slow.time / kStep + 0.5);
 		return d;
 	}
 	// Ordinary traffic again, on empty roads.
