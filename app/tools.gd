@@ -4,6 +4,7 @@ extends Control
 # prices are in the core.
 
 signal changed
+signal shown # other things are on the screen now
 
 const UI := preload("res://ui.gd")
 const Feel := preload("res://feel.gd")
@@ -42,8 +43,8 @@ var way_button := UI.tile("", change_way, "oneway")
 var height_button := UI.tile("", change_height, "bridge")
 var bar := HBoxContainer.new()
 var advice := UI.label("", 21)
-var hint := UI.panel(10) # around it. Fingers go through
-var answer := UI.panel(10) # in the corner: the price and the choice
+var hint := UI.panel(8) # around it. Fingers go through
+var answer := UI.panel(6) # in the corner: the price and the choice
 var message := UI.label("", 26)
 var detail := UI.label("", 18, UI.SOFT)
 var yes := UI.button("Build it", agree, "yes", UI.GOOD)
@@ -51,8 +52,6 @@ var no := UI.button("", clear, "no")
 var options := HBoxContainer.new() # what the road or junction can become
 var choices: Array[Dictionary] = []
 var whole := false # street, not only one piece of it
-var cover: Control # what the answer takes the place of
-var spare: Array[Control] = [] # buttons that make room while a road is drawn
 var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
 var redo_button := UI.tile("Redo", step_back.bind(false), "redo")
 var ghost := MeshInstance2D.new() # the planned road
@@ -125,8 +124,8 @@ func start_over() -> void:
 	one_way = false
 	height = 0
 	build_button.visible = has("build")
-	choose("")
 	show_history()
+	choose("")
 
 
 static func money(amount: float) -> String:
@@ -141,8 +140,8 @@ func choose(key: String) -> void:
 	map.give_up()
 	map.drawing = tool != ""
 	UI.paint(build_button, UI.BLUE if tool else UI.PAPER)
-	for button in spare:
-		button.visible = tool == ""
+	build_button.text = "Done" if tool else "Build"
+	build_button.icon = load("res://icons/%s.svg" % ("yes" if tool else "build"))
 	if tool and map.world.scale.x > map.wide() * 1.3: # to see where the road could lead
 		map.fly(map.wide(), map.inside(map.to_map(map.size / 2), map.wide()), 0.6)
 	clear()
@@ -487,8 +486,8 @@ func step_back(undo: bool) -> void:
 func show_new_roads(before: Array[Dictionary]) -> void:
 	map.show_roads()
 	map.effects.compare(before, Effects.survey(core))
-	clear()
 	show_history()
+	clear()
 	changed.emit()
 
 
@@ -502,7 +501,7 @@ func show_history() -> void:
 func show_answer() -> void:
 	var building := tool == "build"
 	var free := not working and not picked
-	advice.text = "" if working or plan or picked else "Draw a road. At the edge of the screen the map moves along." if building and not Progress.knows("draw") \
+	advice.text = "" if working or plan or picked else "Draw a road with one finger." if building and not Progress.knows("draw") \
 			else "Touch a road or a junction to change it." if not building and not Progress.knows("touch") else ""
 	hint.visible = advice.text != ""
 	width_button.visible = building and free
@@ -514,13 +513,12 @@ func show_answer() -> void:
 	height_button.text = HEIGHTS[height]
 	height_button.icon = load("res://icons/%s.svg" % ("tunnel" if height < 0 else "bridge" if height > 0 else "build"))
 	UI.paint(height_button, UI.YELLOW if height else UI.PAPER)
-	bar.modulate.a = 0.35 if working else 1.0 # to see what is being drawn behind it
+	build_button.visible = has("build") and free and not plan
 	answer.visible = picked != "" or not plan.is_empty()
-	if cover and is_visible_in_tree():
-		cover.visible = not answer.visible
 	ghost.visible = answer.visible and picked != "junction"
 	options.visible = picked != ""
 	map.marks.queue_redraw()
+	shown.emit()
 	if not answer.visible:
 		return
 	no.visible = not working

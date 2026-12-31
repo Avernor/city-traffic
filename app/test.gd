@@ -337,8 +337,10 @@ func editing() -> void:
 	tap(tools.build_button)
 	stroke(map, Vector2(-200, -100), Vector2(-150, -100))
 	await process_frame
+	tap(tools.no)
+	await process_frame
 	tap(tools.build_button)
-	check("Build pressed again puts the plan and the pencil down", not tools.plan and not map.drawing)
+	check("the cross drops the plan, Done puts the pencil down", not tools.plan and not map.drawing)
 	stroke(map, Vector2(125, 5), Vector2(125, 5))
 	await process_frame
 	check("a touch offers what a road can become, with prices", tools.picked == "road" and option(tools, "1 each way").text.contains("$") and option(tools, "One-way") and option(tools, "Remove").text.contains("$25k"))
@@ -367,10 +369,10 @@ func editing() -> void:
 
 	var total := core.cost()
 	for i in 5:
-		check("undo is possible", not tools.undo_button.disabled)
+		check("undo is possible", not tools.undo_button.disabled and tools.undo_button.is_visible_in_tree())
 		tap(tools.undo_button)
 		await process_frame
-	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled)
+	check("undo gives everything back", core.road_count() == roads and core.cost() == 0.0 and tools.undo_button.disabled and not tools.undo_button.visible)
 	for i in 5:
 		tap(tools.redo_button)
 		await process_frame
@@ -532,7 +534,7 @@ func play() -> void:
 	check("which must be answered first", not tools.visible and not app.bar.visible and not app.top.visible and not app.info.visible)
 	tap(answers.call()[2])
 	await process_frame
-	check("Hard is chosen", not level.visible and tools.visible and app.status.text.begins_with("$600k left of $600k (Hard)"))
+	check("Hard is chosen", not level.visible and tools.visible and app.status.text.begins_with("$600k left\nof $600k, Hard"))
 	check("the tools are at the bottom", absf(tools.bar.get_global_rect().end.y - app.bar.get_global_rect().end.y) < 1.0)
 	check("nothing on the screen overlaps", not tools.bar.get_global_rect().intersects(app.bar.get_global_rect()) and screen.encloses(app.bar.get_global_rect()))
 
@@ -573,7 +575,7 @@ func play() -> void:
 	check("a price over the budget is marked", tools.detail.text == "Over your budget" and tools.yes.visible)
 	tap(tools.yes)
 	await process_frame
-	check("a third is over the budget", app.status.text.contains("over the budget"))
+	check("a third is over the budget", app.status.text.contains("k over"))
 	tap(app.test_button)
 	await process_frame
 	check("so the test is refused", level.visible and level.title.text.contains("cannot start") and app.test_steps < 0 and core.time() >= 600.0)
@@ -621,7 +623,7 @@ func play() -> void:
 	check("with a star for each budget it stays within", stars and stars.earned == 3 and core.cost() <= app.budgets[2] and Progress.stars("junction") == 3)
 	app.choose_budget(1)
 	await process_frame
-	check("with the same roads", not level.visible and app.difficulty == 1 and core.road_count() == 10 and app.status.text.contains("of $800k (Normal)"))
+	check("with the same roads", not level.visible and app.difficulty == 1 and core.road_count() == 10 and app.status.text.contains("of $800k, Normal"))
 	for at: Vector2 in [Vector2(0, -100), Vector2(-100, 0), Vector2(100, 0)]:
 		core.plan_demolition(core.road_at(at, 5))
 		core.commit()

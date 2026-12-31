@@ -302,6 +302,16 @@ func edges() -> void:
 	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))
 	app.tools.release(map.land.end + Vector2(900, -60))
 	check("pause makes room while building", not app.pause_button.visible)
+	await process_frame
+	check("a drawn road leaves the map to see", covered(app) < 0.13)
+	app.tools.clear()
+	await process_frame
+	check("so does the pencil", covered(app) < 0.13)
+	app.tools.press(map.land.get_center())
+	await process_frame
+	check("and a finger that draws", covered(app) < 0.05)
+	check("which the hidden buttons do not stop", not map.shields.any(MapView.covers.bind(app.menu_button.get_global_rect().get_center())))
+	app.tools.clear()
 	app.tools.choose("")
 	check("and comes back", app.pause_button.visible)
 	app.queue_free()
@@ -577,3 +587,15 @@ func levels() -> void:
 	check("after the last level come all levels", app.list.visible and app.test_steps < 0)
 	app.queue_free()
 	await process_frame
+
+
+# The share of the screen that buttons and words take.
+func covered(app: Main) -> float:
+	var area := 0.0
+	var parts: Array[Node] = [app.info, app.tools.answer, app.tools.hint]
+	for row: BoxContainer in [app.top, app.bar, app.tools.bar]:
+		parts.append_array(row.get_children())
+	for part: Control in parts:
+		if part.is_visible_in_tree():
+			area += part.get_global_rect().get_area()
+	return area / app.panel.get_global_rect().get_area()
