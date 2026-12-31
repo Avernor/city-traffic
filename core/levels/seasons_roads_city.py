@@ -82,11 +82,13 @@ l.n(west=(-620, 0), east=(620, 0), north=(0, -480), south=(0, 480), w=(-190, 0),
 l.r('west', 'w', 2, 70).r('w', 'e', 2, 70, kind='bridge').r('e', 'east', 2, 70).r('north', 'n', 2, 70).r('n', 's', 2, 70).r('s', 'south', 2, 70).r('e', 'n', 1, 40, via=((170, -90), (90, -170)))
 l.d('west', 'east', 380).d('north', 'south', 380).d('west', 'south', 110).d('east', 'north', 130).d('north', 'west', 110).d('south', 'east', 110).houses(8, gap=40)
 
-l = L('weave', 'Left or right?', 'motorway', 'Two fast roads join and part again after two hundred metres. Everybody has to change sides.', O+' bridge', target=39, most=3000000)
+l = L('weave', 'Left or right?', 'motorway', 'Two fast roads join and part again after two hundred metres. Everybody has to change sides.', '=build demolish lanes lights one-way roundabout bridge', target=39, most=3000000)
 l.n(nw=(-520, -200), sw=(-520, 200), a=(-130, 0), b=(130, 0), ne=(520, -200), se=(520, 200))
 l.r('nw', 'a', 2, 70).r('sw', 'a', 2, 70).r('a', 'b', 2, 70).r('b', 'ne', 2, 70).r('b', 'se', 2, 70)
 l.d('nw', 'se', 360).d('sw', 'ne', 360).d('nw', 'ne', 160).d('sw', 'se', 160).houses(9, gap=22)
-l.scales = [1.2, 1.25]
+l.scales = [1.15, 1.2, 1.25]; l.patience = 2
+l.ideas = ['build two-way 1 -325 -125 325 -125\nbuild two-way 1 -325 125 325 125\n', 'build two-way 1 -325 -125 325 -125\n']
+l.idea('weave')
 
 l = L('toofar', 'The next exit is far', 'motorway', 'The motorway cuts the town in two. There is one bridge over it, and it is narrow.', O+' bridge tunnel', target=42, most=3500000)
 motorway(l, ['w', 'e'], [-620, 620], 0, gap=9)
@@ -106,12 +108,13 @@ def city(l, xs, ys, reach=230, **k):
     for i, x in enumerate(xs): l.n(**{'t%d' % i: (x, ys[0]-reach), 'u%d' % i: (x, ys[-1]+reach)}).r('t%d' % i, 'n%d0' % i).r('u%d' % i, 'n%d%d' % (i, m-1))
     for j, y in enumerate(ys): l.n(**{'w%d' % j: (xs[0]-reach, y), 'e%d' % j: (xs[-1]+reach, y)}).r('w%d' % j, 'n0%d' % j).r('e%d' % j, 'n%d%d' % (n-1, j))
     return l
-l = L('downtown', 'Downtown', 'centre', 'Sixteen crossings, and all sixteen are full.', O, target=45, most=4000000)
+l = L('downtown', 'Downtown', 'centre', 'Sixteen crossings, and all sixteen are full. In other big cities every second street goes one way, the next one the other way, and the outer ones go round anticlockwise.', O, target=50, delay=140, most=4000000)
 city(l, (-300, -100, 100, 300), (-300, -100, 100, 300), speed=50)
 l.lights('n11', 'n21', 'n12', 'n22'); l.patience = 4; l.big = True; l.start = 80; l.scales = [1.7, 1.8, 1.9]
-for a, b, v in (('w1', 'e1', 180), ('w2', 'e2', 180), ('t1', 'u1', 160), ('t2', 'u2', 160), ('w0', 'u3', 60), ('t0', 'e3', 60), ('t3', 'w3', 60), ('e0', 'u0', 60), ('w1', 'u2', 60), ('t2', 'e2', 60)): l.d(a, b, v)
+for a, b, v in (('w1', 'e1', 180), ('w2', 'e2', 180), ('t1', 'u1', 160), ('t2', 'u2', 160), ('w0', 'u3', 60), ('t0', 'e3', 60), ('t3', 'w3', 60), ('e0', 'u0', 60), ('t2', 'e2', 60)): l.d(a, b, v)
 for a, b in (('n01', 'n11'), ('n11', 'n21'), ('n21', 'n31'), ('n21', 'n22'), ('n22', 'n23')): l.tight(a, b, depth=40, end=26)
 l.houses(20, gap=14, size=(60, 90))
+l.idea('downtown')
 
 l = L('boulevard', 'The grand boulevard', 'centre', 'Four lanes, five traffic lights, and red at every single one.', O, target=44, most=2200000)
 l.n(west=(-620, 0), east=(620, 0)); N = []
@@ -152,6 +155,7 @@ for i in range(4): l.d('g%d' % i, 'g%d' % (i+4), 150)
 for i in range(8): l.d('g%d' % i, 'g%d' % ((i+3) % 8), 45, 45)
 for k in (0, 2, 4, 6): l.tight('o%d' % k, 'i%d' % k, depth=40, end=50)
 l.block(-90, -90, 90, 90).houses(16)
+l.idea('capital')
 
 l = L('games', 'Opening ceremony', 'centre', 'Tonight the whole world is watching, and the whole world is stuck in front of the arena.', O+' bridge tunnel', target=45, most=6000000)
 city(l, (-360, -120, 120, 360), (-200, 0, 200), speed=50, skip='n10-n20 n11-n21')
@@ -160,3 +164,4 @@ for g, v in (('w1', 130), ('e1', 130), ('t0', 80), ('t3', 80), ('u0', 80), ('u3'
 l.d('w0', 'e0', 120).d('w2', 'e2', 130).d('t1', 'u1', 90).d('t2', 'u2', 90).d('w0', 'u3', 50).d('w2', 't3', 50)
 for a, b in (('n00', 'n10'), ('n20', 'n30'), ('n12', 'n22')): l.tight(a, b, depth=40, end=26)
 l.houses(16)
+l.idea('games')

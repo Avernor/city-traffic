@@ -1,4 +1,2 @@
-# $673k, 34%
-lanes 385 140 two-way 2
+# $448k, 30%
 build two-way 2 400 140 400 -140
-lanes 230 14 two-way 2

@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 #include "design.hpp"
@@ -29,12 +30,15 @@ struct Design {
   int wins = 0;                  // How many seeds it wins, if all were tried.
 };
 
+constexpr size_t kUsers = 20;  // Cars in half an hour that make a road worth building.
+
 struct Search {
   Scenario level;
   double budget = 0;
   std::vector<uint64_t> seeds;
   int tests = 0;
   bool thorough = false;
+  bool picky = true;  // Refuses wins by luck or by a trick.
 
   double score(const RushHourResult& r, double& worst) const {
     worst = std::max({r.thirds[0], r.thirds[1], r.thirds[2]});
@@ -63,12 +67,51 @@ struct Search {
     return r.won() ? 0 : 1 + over + 20.0 * (r.trips - r.arrived) / r.trips + (r.gridlocked ? 5 : 0);
   }
 
+  // Whether road `road` of a design was not there before.
+  bool isNew(const Network& n, int road) const {
+    if (n.roads[road].ring >= 0) return false;
+    Path path;
+    path.points = centreLine(n, road);
+    for (double t : {0.35, 0.5, 0.65})
+      if (design::roadAt(level.network, path.at(t), 1) < 0) return true;
+    return false;
+  }
+
+  // What makes a winning design a trick that no player would think of, or an empty string. The hints and the
+  // Hard budget come from these designs.
+  std::string trick(const Network& n) const {
+    std::vector<int> count(n.nodes.size(), 0);
+    for (const Road& road : n.roads) count[road.a]++, count[road.b]++;
+    if (std::find(count.begin() + static_cast<long>(level.network.nodes.size()), count.end(), 1) !=
+        count.end())
+      return "has a road that leads nowhere";
+    std::vector<std::set<int>> users(n.roads.size());
+    Scenario s = level;
+    s.network = n;
+    Traffic traffic(s, 0.4, kRushHourEnd);
+    for (int i = 0; i < 30 * 30; i++) {
+      traffic.run(5);
+      for (const Vehicle& v : traffic.vehicles())
+        if (v.lane >= 0) users[n.lanes[v.lane].link / 2].insert(v.trip);
+    }
+    for (int r = 0; r < static_cast<int>(n.roads.size()); r++)
+      if (isNew(n, r) && users[r].size() < kUsers) return "has a new road that hardly anyone uses";
+    return "";
+  }
+
   // Leaves out the changes that are impossible.
   void evaluate(Design& d, double toBeat) {
     Editor editor(level);
     std::vector<Change> made;
-    for (const Change& c : d.changes)
-      if (missingTool(level, c).empty() && editor.commit(plan(editor, c))) made.push_back(c);
+    for (const Change& c : d.changes) {
+      if (!missingTool(level, c).empty()) continue;
+      // Building a road only to take it away again splits the roads it touched, which looks like a glitch.
+      if (c.kind == Change::kDemolish) {
+        const int road = design::roadAt(editor.network(), c.points[0]);
+        if (road >= 0 && isNew(editor.network(), road)) continue;
+      }
+      if (editor.commit(plan(editor, c))) made.push_back(c);
+    }
     d.changes = made;
     d.cost = editor.cost();
     d.score = 1e9;
@@ -89,6 +132,14 @@ struct Search {
       d.worst = std::max(d.worst, worst);
       d.least = std::min(d.least, worst);
       if (sum > 0 && !thorough) return;
+    }
+    if (sum == 0 && picky) {  // Such a win must not be luck: it also has to hold on most other days.
+      int more = 0;
+      double unused = 0;
+      for (uint64_t seed = 101; seed <= 105; seed++) more += test(editor.network(), seed, unused) == 0;
+      if (more < 3) sum = 5 + 3 - more;
+      if (sum == 0 && !trick(editor.network()).empty()) sum = 9;
+      if (sum > 0) d.wins = 0;
     }
     d.score = sum > 0 ? std::max(sum, 5.0) : -1 + d.cost / 1e10;
   }
@@ -219,6 +270,7 @@ bool sound(const std::string& name) {
   Search search;
   if (!readLevel(name, search.level)) return false;
   const Scenario& level = search.level;
+  search.picky = false;
   search.seeds = {level.seed, 1, 2};
   auto wrong = [&](const std::string& what) {
     std::printf("%s: %s\n", name.c_str(), what.c_str());
@@ -253,7 +305,7 @@ bool sound(const std::string& name) {
     if (search.test(dark.network(), level.seed, unused) == 0)
       return wrong("can be won for free, without the lights at" + which);
   }
-  if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
+  if (seenJam(level, nullptr) < level.target + 4) return wrong("opens without a jam to see");
   double cheapest = 1e18;
   int found = 0;
   for (;; found++) {
@@ -265,6 +317,10 @@ bool sound(const std::string& name) {
     search.evaluate(d, 1e9);
     if (d.changes.size() != changes) return wrong("design " + std::to_string(found + 1) + " cannot be built");
     if (d.score >= 0) return wrong("design " + std::to_string(found + 1) + " does not win");
+    Editor built(level);
+    for (const Change& c : d.changes) built.commit(plan(built, c));
+    if (const std::string why = search.trick(built.network()); !why.empty())
+      return wrong("design " + std::to_string(found + 1) + " " + why);
     cheapest = std::min(cheapest, d.cost);
   }
   if (found == 0) return wrong("has no stored design");

@@ -478,6 +478,76 @@ Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
   return finished(std::move(design), wider ? std::vector<int>{road} : std::vector<int>{});
 }
 
+static Flow turned(Flow flow) {
+  return flow == Flow::kForward ? Flow::kBackward : flow == Flow::kBackward ? Flow::kForward : flow;
+}
+
+std::vector<Editor::StreetRoad> Editor::street(int road) const {
+  const Network& network = design_.network;
+  std::vector<StreetRoad> out{{road, true}};
+  if (isRing(road)) return out;
+  // Which way a road leaves a junction.
+  auto leaves = [&](int r, int node) {
+    const Road& it = network.roads[r];
+    const Vec2 from = network.nodes[node].position;
+    const Vec2 to = it.via.empty() ? network.nodes[it.a == node ? it.b : it.a].position
+                    : it.a == node ? it.via.front()
+                                   : it.via.back();
+    return (to - from) * (1 / norm(to - from));
+  };
+  // Whether the traffic of one road goes on in the other. They meet at the node.
+  auto goesOn = [&](const Road& one, const Road& other, int node) {
+    return other.flow == ((one.a == node) != (other.a == node) ? one.flow : turned(one.flow));
+  };
+  // The straightest way on from a road, at most 50 degrees from straight, or -1.
+  auto onward = [&](int from, int node) {
+    int best = -1;
+    double turn = -0.64;
+    for (int r = 0; r < static_cast<int>(network.roads.size()); r++) {
+      const Road& it = network.roads[r];
+      if (r == from || (it.a != node && it.b != node) || !goesOn(network.roads[from], it, node)) continue;
+      const double t = dot(leaves(r, node), leaves(from, node));
+      if (t < turn) turn = t, best = r;
+    }
+    return best;
+  };
+  for (int end : {network.roads[road].b, network.roads[road].a}) {
+    bool along = true;
+    for (int at = end, last = road;;) {
+      const int next = onward(last, at);
+      const bool known =
+          std::any_of(out.begin(), out.end(), [&](const StreetRoad& p) { return p.road == next; });
+      // Not from a side road into a street that goes straight on.
+      if (next < 0 || known || onward(next, at) != last) break;
+      const Road& it = network.roads[next];
+      along = along == ((network.roads[last].a == at) != (it.a == at));
+      out.push_back({next, along});
+      at = it.a == at ? it.b : it.a;
+      last = next;
+    }
+  }
+  return out;
+}
+
+Editor::Plan Editor::planStreet(int road, int lanes, Flow flow) const {
+  if (isRing(road)) return refused("a roundabout has one lane");
+  Design design = design_;
+  const Flow before = design.network.roads[road].flow;
+  std::vector<int> wider;
+  for (const StreetRoad& piece : street(road)) {
+    Road& changed = design.network.roads[piece.road];
+    const int width = changed.allLanes();
+    if (flow == before) {
+      changed.lanes = lanes;
+    } else if (!isGate(changed.a) && !isGate(changed.b)) {
+      changed.flow = piece.along ? flow : turned(flow);
+      changed.lanes = flow == Flow::kTwoWay ? std::max(width / 2, 1) : width;
+    }
+    if (changed.allLanes() > width) wider.push_back(piece.road);
+  }
+  return finished(std::move(design), wider);
+}
+
 Editor::Plan Editor::planControl(int node, Control control, Vec2 favoured, bool noLeft) const {
   node = planned(node);
   if (countRoads(design_.network)[node] < 3)

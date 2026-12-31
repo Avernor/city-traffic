@@ -1,2 +1,2 @@
-# $60k, 32%
-junction 0 0 lights no-left
+# $70k, 30%
+junction 0 0 lights longer 1 0 no-left

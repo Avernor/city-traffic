@@ -1,3 +1,2 @@
-# $213k, 39%
+# $45k, 32%
 lanes 45 0 two-way 2
-lanes 244 0 two-way 2

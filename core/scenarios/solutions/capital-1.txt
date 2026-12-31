@@ -1,23 +1,9 @@
-# $2244k, 39%
-lanes 145 60 two-way 2
-lanes 510 0 two-way 2
-lanes 341 141 two-way 2
-lanes 60 145 two-way 2
-lanes 360 360 two-way 2
-lanes 141 341 two-way 2
-lanes 0 510 two-way 2
-lanes -141 341 two-way 2
-lanes -360 360 two-way 2
-lanes -341 141 two-way 2
-lanes -145 -60 two-way 2
-lanes -510 0 two-way 2
-lanes -341 -141 two-way 2
-lanes -60 -145 two-way 2
-lanes -360 -360 two-way 2
-lanes 60 -145 two-way 2
-lanes 0 -510 two-way 2
-lanes 141 -341 two-way 2
-lanes 145 -60 two-way 2
-lanes 341 -141 two-way 2
-junction 0 -170 give-way
-demolish -147 56
+# $1070k, 40%
+build two-way 2 -283 -283 0 -400
+junction 170 0 give-way
+junction 0 170 give-way
+junction -170 0 give-way
+junction 400 0 roundabout
+junction 0 400 roundabout
+junction -400 0 roundabout
+junction 0 -400 roundabout

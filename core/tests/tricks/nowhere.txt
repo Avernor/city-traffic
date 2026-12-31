@@ -1,0 +1,22 @@
+traffic-scenario 1
+# Not for playing: core/check.mjs expects this level to be refused.
+# Nobody lets me out. The main road is never empty, so drivers from the farms wait for ever.
+seed 7
+target 35
+delay-limit 100
+tools build demolish lanes lights
+budget 9000000 9000000 9000000
+node town -380 0
+node coast 380 0
+node farms -60 330
+node c -60 0
+road town c lanes 1 speed 50
+road c coast lanes 1 speed 50
+road farms c lanes 1 speed 50
+demand town coast 598
+demand coast town 598
+demand farms coast 195
+demand coast farms 69
+demand farms town 138
+demand town farms 69
+# More houses, which only fill the town.

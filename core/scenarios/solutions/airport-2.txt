@@ -1,2 +1,4 @@
-# $1312k, 31%
-build one-way 1 tunnel 11 -60 270 193
+# $822k, 33%
+lanes 0 -48 two-way 2
+lanes -480 200 two-way 2
+build two-way 1 0 380 202 200

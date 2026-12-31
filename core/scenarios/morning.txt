@@ -25,8 +25,8 @@ demand works village 380
 demand farm works 114
 demand works farm 57
 
-block -170 -42 170 -6
-block -170 6 170 42
+house -170 -42 170 -6
+house -170 6 170 42
 house -336 -265 -278 -179
 house -186 -306 -95 -232
 house -398 -152 -310 -54

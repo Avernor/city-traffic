@@ -111,6 +111,41 @@ void changingDirections() {
   CHECK(inner.cost() == 20000);
 }
 
+// One change widens all of a street, but not the roads that turn off it.
+void wholeStreets() {
+  Editor editor(parse(
+      "node a -400 0\nnode b -100 0\nnode c 100 20\nnode d 400 0\nnode e -100 300\nroad a b lanes 1 speed "
+      "50\n"
+      "road c b lanes 1 speed 50\nroad c d lanes 2 speed 50\nroad b e lanes 1 speed 50\ndemand a d 100\n"));
+  CHECK(editor.street(1).size() == 3);
+  CHECK(editor.street(3).size() == 1);
+  const double both = editor.planLanes(0, 2).cost + editor.planLanes(1, 2).cost;
+  make(editor, editor.planStreet(1, 2));
+  CHECK(std::abs(editor.cost() - both) < 1);
+  for (int road = 0; road < 4; road++) CHECK(editor.network().roads[road].lanes == (road < 3 ? 2 : 1));
+  CHECK(editor.undo() && editor.cost() == 0 && !editor.canUndo());
+  // One way all along, whichever way its roads were drawn. Those that lead off the map stay, and widths are
+  // kept.
+  Editor inner(
+      parse("node a -400 0\nnode b -100 0\nnode c 100 0\nnode d 300 0\nnode e 500 0\nnode f 800 0\nroad a b "
+            "lanes 1 speed 50\n"
+            "road c b lanes 1 speed 50\nroad c d lanes 2 speed 50\nroad e d lanes 1 speed 50\nroad e f lanes "
+            "1 speed 50\n"
+            "demand a f 100\n"));
+  make(inner, inner.planStreet(2, 4, Flow::kForward));
+  const auto& roads = inner.network().roads;
+  CHECK(roads[0].flow == Flow::kTwoWay && roads[4].flow == Flow::kTwoWay);
+  CHECK(roads[1].flow == Flow::kBackward && roads[2].flow == Flow::kForward &&
+        roads[3].flow == Flow::kBackward);
+  CHECK(roads[1].lanes == 2 && roads[2].lanes == 4 && roads[3].lanes == 2);
+  CHECK(inner.street(1).size() == 3);
+  make(inner, inner.planStreet(1, 2, Flow::kForward));
+  CHECK(roads[1].flow == Flow::kForward && roads[2].flow == Flow::kBackward &&
+        roads[3].flow == Flow::kForward);
+  make(inner, inner.planStreet(3, 1, Flow::kTwoWay));
+  CHECK(inner.cost() == 0 && inner.street(0).size() == 5);
+}
+
 // Compares with the capacity formula of the Highway Capacity Manual (2010) for one lane: 1130 e^(-0.001 q).
 void roundaboutCapacity() {
   // e^(-0.001 q) for q = 0, 300, 600.
@@ -376,6 +411,7 @@ std::vector<Test> kindsTests() {
           {"bridges pass over roads", bridgesPassOverRoads},
           {"building bridges and tunnels", buildingBridgesAndTunnels},
           {"changing directions", changingDirections},
+          {"whole streets", wholeStreets},
           {"roundabout capacity", roundaboutCapacity},
           {"roundabouts keep moving", roundaboutsKeepMoving},
           {"signs at junctions", signsAtJunctions},

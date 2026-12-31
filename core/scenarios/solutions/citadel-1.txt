@@ -1,3 +1,4 @@
-# $105k, 37%
+# $250k, 37%
 junction 0 0 lights no-left
-lanes 432 0 two-way 2
+junction -256 0 roundabout
+junction 0 290 roundabout

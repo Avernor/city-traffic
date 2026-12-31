@@ -38,18 +38,18 @@ demand south west 112
 demand west south 112
 
 block -83 -83 83 83
-block -60 -150 60 -97
-block -60 97 60 150
-block -150 -60 -97 60
-block 97 -60 150 60
-block -142 -330 -96 -120
-block -84 -294 -38 -156
-block 120 -142 370 -96
-block 156 -84 334 -38
-block 38 156 84 294
-block 96 120 142 330
-block -334 38 -156 84
-block -370 96 -120 142
+house -60 -150 60 -97
+house -60 97 60 150
+house -150 -60 -97 60
+house 97 -60 150 60
+house -142 -330 -96 -120
+house -84 -294 -38 -156
+house 120 -142 370 -96
+house 156 -84 334 -38
+house 38 156 84 294
+house 96 120 142 330
+house -334 38 -156 84
+house -370 96 -120 142
 house -306 -69 -248 17
 house -348 -304 -278 -253
 house 62 -301 155 -238

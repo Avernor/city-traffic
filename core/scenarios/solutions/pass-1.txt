@@ -1,5 +1,4 @@
-# $786k, 14%
-build two-way 1 287 219 -199 247
-demolish 287 219
-build two-way 2 340 38 200 224
-demolish -200 216
+# $726k, 16%
+build two-way 1 277 252 -199 247
+build two-way 2 277 252 343 120
+demolish -200 245

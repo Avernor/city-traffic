@@ -373,7 +373,7 @@ func press_test() -> void:
 	end_hint()
 	menu.hide()
 	tools.choose("")
-	next_hint = Hint.next(map.core, key) if lost >= HINT_AFTER - 1 else {}
+	next_hint = Hint.next(map.core, key, worst.get("place", Vector2.INF)) if lost >= HINT_AFTER - 1 else {}
 	watched = map.to_map(map.size / 2)
 	watch_jam()
 	var problem := map.core.start_test(budgets[difficulty])

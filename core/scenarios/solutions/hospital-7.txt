@@ -1,3 +1,0 @@
-# $235k, 26%
-junction -230 5 roundabout
-lanes 155 0 two-way 2

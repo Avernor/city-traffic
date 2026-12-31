@@ -63,5 +63,18 @@ An independent reviewer looked at the fixes above and found six problems. Two ar
 ## Second round, after the playtest of 0.6
 - **Done:** one-way roads in level 4 ("morning", one tap: 83% to 18%), square, neon and wrongway rebuilt around them. Houses for sale (decision 0005, point 9). airport, school, stadium, container, border, pass, ribbon, games and riverside rebuilt. Stored designs without useless lines, cheaper wins, budgets set again. 59 levels.
 - **Checked:** the level check (59 levels, 0 problems), unit tests, both app tests. The roads that the playtest was refused in ladder, ferry, hospital, promenade and beltway can now be built.
-- **Open:** the search for cheaper wins has not run since houses are for sale, so Hard may be too generous again. Downtown and games need one bold project that wins; alternating one-way streets bring downtown from the jam to 52% (goal 45%) for $480,000, which is the best lead. In capital, closing the outer ring and widening it wins for $1,662,000. noleft, priority and alleys are all won by one no-left sign. Second goals, such as winning without a new road, are an idea and not decided.
 - **Unverified:** everything on a phone.
+
+## Third round, after the review and the playtest of 0.7
+- **Houses:** all are for sale, also those along narrow streets. Only landmarks, special buildings (airport, border, citadel, games, pass, rails) and the first crossroads refuse a road.
+- **Honest wins only:** two reviews found cheapest wins that no player would build, and wins that held on three rush hours by luck. The search now refuses a new road that leads nowhere or that fewer than 20 cars use, a road built only to be demolished, and a win that doesn't hold on at least three of five other days. `node core/check.mjs levels` refuses the first two, and proves that with two levels in `core/tests/tricks/`.
+- **Fewer cars** (3 to 13%) in the levels whose designs won only by luck.
+- **Bold wins:** downtown falls to one-way streets in alternating directions ($400,000), games to a single bridge or a cheaper mix, capital to closing the outer ring, weave to a flyover, ladder to the missing rung that its title names (two stars, widening is cheaper).
+- **Budgets:** Hard is a quarter above the cheapest known win, and a tenth above it where that costs more than a million.
+- **Unverified:** everything on a phone.
+- **Open:** The cheapest win of harvest is an odd one-way diagonal, and the hints teach it. Second goals are an idea and not decided.
+
+## Fourth round, after the playtest of 0.8
+- capital, games, canal and downtown have 3 to 10% more cars. In capital, closing the ring alone no longer wins; it also takes the roundabouts and the inner lights. Every level opens at least 4 points over its goal, and the level check demands it.
+- downtown's goal is 50%. One-way streets win only if the outer ones lead round anticlockwise, and the story says so.
+- alleys has no signs any more, so that lights and a wider street win. noleft and priority are still won by one no-left sign.

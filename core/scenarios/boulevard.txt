@@ -41,26 +41,26 @@ road b2 b3 lanes 2 speed 50
 road b3 b4 lanes 2 speed 50
 road b4 east lanes 2 speed 50
 
-demand west east 719
-demand east west 719
-demand t0 u0 151
-demand u0 t0 151
-demand t1 u1 267
-demand u1 t1 267
-demand t2 u2 162
-demand u2 t2 162
-demand t3 u3 290
-demand u3 t3 290
-demand t4 u4 174
-demand u4 t4 174
-demand t0 east 58
-demand east t0 58
-demand u4 west 58
-demand west u4 58
-demand t2 west 58
-demand west t2 58
-demand u2 east 58
-demand east u2 58
+demand west east 676
+demand east west 676
+demand t0 u0 142
+demand u0 t0 142
+demand t1 u1 251
+demand u1 t1 251
+demand t2 u2 152
+demand u2 t2 152
+demand t3 u3 273
+demand u3 t3 273
+demand t4 u4 164
+demand u4 t4 164
+demand t0 east 55
+demand east t0 55
+demand u4 west 55
+demand west u4 55
+demand t2 west 55
+demand west t2 55
+demand u2 east 55
+demand east u2 55
 
 house -161 -192 -70 -118
 house -586 116 -498 214

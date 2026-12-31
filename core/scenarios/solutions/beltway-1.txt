@@ -1,3 +1,4 @@
-# $150k, 42%
+# $263k, 39%
 junction 0 0 give-way
-lanes 151 -87 two-way 2
+lanes -455 262 two-way 2
+lanes 0 0 two-way 2

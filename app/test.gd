@@ -571,7 +571,8 @@ func play() -> void:
 	check("two roads are built and paid for", core.road_count() == 10 and app.status.text.begins_with("$48k left"))
 	stroke(map, Vector2(-250, 0), Vector2(0, 250))
 	check("a price over the budget is marked", tools.detail.text == "Over your budget" and tools.yes.visible)
-	await build.call(Vector2(-250, 0), Vector2(0, 250))
+	tap(tools.yes)
+	await process_frame
 	check("a third is over the budget", app.status.text.contains("over the budget"))
 	tap(app.test_button)
 	await process_frame

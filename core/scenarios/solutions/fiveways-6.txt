@@ -1,2 +1,0 @@
-# $120k, 29%
-junction 0 0 roundabout

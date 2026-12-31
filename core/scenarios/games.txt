@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 13000000 8100000 5400000
+budget 2900000 1800000 1200000
 
 node n00 -360 -200
 node n01 -360 0
@@ -68,43 +68,43 @@ road arena plaza lanes 2 speed 30
 road plaza n11 lanes 1 speed 30
 road plaza n21 lanes 1 speed 30
 
-demand w1 arena 226
-demand arena w1 52
-demand e1 arena 226
-demand arena e1 52
-demand t0 arena 139
-demand arena t0 52
-demand t3 arena 139
-demand arena t3 52
-demand u0 arena 139
-demand arena u0 52
-demand u3 arena 139
-demand arena u3 52
-demand t1 arena 104
-demand arena t1 52
-demand u2 arena 104
-demand arena u2 52
-demand w0 e0 208
-demand e0 w0 208
-demand w2 e2 226
-demand e2 w2 226
-demand t1 u1 157
-demand u1 t1 157
-demand t2 u2 157
-demand u2 t2 157
-demand w0 u3 87
-demand u3 w0 87
-demand w2 t3 87
-demand t3 w2 87
+demand w1 arena 216
+demand arena w1 50
+demand e1 arena 216
+demand arena e1 50
+demand t0 arena 132
+demand arena t0 50
+demand t3 arena 132
+demand arena t3 50
+demand u0 arena 132
+demand arena u0 50
+demand u3 arena 132
+demand arena u3 50
+demand t1 arena 99
+demand arena t1 50
+demand u2 arena 99
+demand arena u2 50
+demand w0 e0 198
+demand e0 w0 198
+demand w2 e2 216
+demand e2 w2 216
+demand t1 u1 148
+demand u1 t1 148
+demand t2 u2 148
+demand u2 t2 148
+demand w0 u3 82
+demand u3 w0 82
+demand w2 t3 82
+demand t3 w2 82
 
 block -80 40 -16 150
 block 16 40 80 150
-block -334 -246 -146 -206
-block -334 -194 -146 -154
-block 146 -246 334 -206
-block 146 -194 334 -154
-block -10 154 10 194
-block -94 206 94 246
+house -334 -246 -146 -206
+house -334 -194 -146 -154
+house 146 -246 334 -206
+house 146 -194 334 -154
+house -10 154 10 194
+house -94 206 94 246
 house 238 43 319 94
 block -556 56 -468 154
 house -498 -378 -442 -308

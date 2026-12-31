@@ -44,14 +44,14 @@ demand yard gate 76
 demand east depot 76
 demand depot east 76
 
-block -232 -132 -18 -86
-block -232 -74 -18 -28
-block 18 -132 232 -86
-block 18 -74 232 -28
-block -232 28 -18 74
-block -232 86 -18 132
+house -232 -132 -18 -86
+house -232 -74 -18 -28
+house 18 -132 232 -86
+house 18 -74 232 -28
+house -232 28 -18 74
+house -232 86 -18 132
 block 18 28 232 74
-block 18 86 232 132
+house 18 86 232 132
 house 397 -246 455 -160
 house 37 150 103 207
 house -441 89 -385 170
