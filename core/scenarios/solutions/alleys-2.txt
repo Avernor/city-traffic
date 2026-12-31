@@ -1,3 +1,3 @@
-# $125k, 41%
-lanes 0 115 two-way 2
-junction 0 5 lights
+# $125k, 44%
+lanes 0 -118 two-way 2
+junction 0 0 lights

@@ -72,4 +72,9 @@ An independent reviewer looked at the fixes above and found six problems. Two ar
 - **Bold wins:** downtown falls to one-way streets in alternating directions ($400,000), games to a single bridge or a cheaper mix, capital to closing the outer ring, weave to a flyover, ladder to the missing rung that its title names (two stars, widening is cheaper).
 - **Budgets:** Hard is a quarter above the cheapest known win, and a tenth above it where that costs more than a million.
 - **Unverified:** everything on a phone.
-- **Open:** noleft, priority and alleys are all won by one no-left sign. The cheapest win of harvest is an odd one-way diagonal, and the hints teach it. Second goals are an idea and not decided.
+- **Open:** The cheapest win of harvest is an odd one-way diagonal, and the hints teach it. Second goals are an idea and not decided.
+
+## Fourth round, after the playtest of 0.8
+- capital, games, canal and downtown have 3 to 10% more cars. In capital, closing the ring alone no longer wins; it also takes the roundabouts and the inner lights. Every level opens at least 4 points over its goal, and the level check demands it.
+- downtown's goal is 50%. One-way streets win only if the outer ones lead round anticlockwise, and the story says so.
+- alleys has no signs any more, so that lights and a wider street win. noleft and priority are still won by one no-left sign.

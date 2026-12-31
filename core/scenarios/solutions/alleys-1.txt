@@ -1,2 +1,3 @@
-# $60k, 44%
-junction 170 0 lights no-left
+# $125k, 41%
+lanes 0 115 two-way 2
+junction 0 5 lights

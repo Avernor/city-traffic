@@ -3,8 +3,8 @@ traffic-scenario 1
 seed 7
 target 45
 delay-limit 100
-tools lanes lights one-way signs demolish
-budget 210000 130000 85000
+tools lanes lights one-way demolish
+budget 450000 260000 170000
 
 node n00 -170 -150
 node n01 -170 0

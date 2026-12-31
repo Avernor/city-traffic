@@ -1,9 +1,3 @@
-# $725k, 44%
-lanes -120 -100 two-way 2
-lanes 120 -100 two-way 2
-lanes 240 200 two-way 2
-lanes -120 -315 two-way 2
-lanes -475 0 two-way 2
-lanes 475 0 two-way 2
-lanes -60 0 two-way 2
-junction 120 0 give-way
+# $1079k, 31%
+build two-way 1 bridge -141 -197 7 -112 112 -202
+junction -120 0 roundabout

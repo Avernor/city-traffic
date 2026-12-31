@@ -4,7 +4,7 @@ seed 7
 target 48
 delay-limit 100
 tools demolish lanes lights one-way roundabout signs
-budget 110000 60000 40000
+budget 500000 290000 190000
 
 node n0 -220 -70
 node s0 -220 70
@@ -33,20 +33,20 @@ road s2 mill lanes 1 speed 50
 road north n1 lanes 1 speed 50
 road south s1 lanes 1 speed 50
 
-demand north south 230
-demand south north 230
-demand west mill 150
-demand mill west 150
-demand wharf east 150
-demand east wharf 150
-demand west south 80
-demand south west 80
-demand east south 80
-demand south east 80
-demand north wharf 80
-demand wharf north 80
-demand north mill 80
-demand mill north 80
+demand north south 244
+demand south north 244
+demand west mill 159
+demand mill west 159
+demand wharf east 159
+demand east wharf 159
+demand west south 85
+demand south west 85
+demand east south 85
+demand south east 85
+demand north wharf 85
+demand wharf north 85
+demand north mill 85
+demand mill north 85
 
 house -202 -122 -18 -76
 house 18 -122 202 -76
