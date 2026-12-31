@@ -336,9 +336,13 @@ func houses() -> void:
 	app.choose_budget(1)
 	var pieces: int = core.street(0).size()
 	app.tools.touch(core.road_line(0)[0].lerp(core.road_line(0)[-1], 0.5))
-	var whole: Array = app.tools.choices.filter(func(c: Dictionary) -> bool: return c.has("street"))
-	check("a whole street can be widened", pieces > 1 and whole.size() == 1 and whole[0].plan.cost > app.tools.choices[0].plan.cost)
-	app.tools.make(whole[0])
+	var alone: float = app.tools.choices[0].plan.cost
+	app.tools.switch_street()
+	check("a whole street can be widened", pieces > 1 and app.tools.choices[0].plan.cost > alone)
+	app.tools.make(app.tools.choices[0])
+	app.tools.touch(core.road_line(0)[0].lerp(core.road_line(0)[-1], 0.5))
+	check("the switch stays for the next street", app.tools.whole_street())
+	app.tools.clear()
 	check("by one tap, and undone by one", core.road_lanes(0) == 2 and core.undo() and core.cost() == 0.0)
 	app.open("toofar")
 	app.choose_budget(1)
@@ -352,6 +356,16 @@ func houses() -> void:
 	core.commit()
 	app.tools.touch(at)
 	check("another control keeps the sign against left turns", app.tools.picked == "junction" and app.tools.choices.filter(func(c: Dictionary) -> bool: return c.control != 2 and c.text != "Left turns").all(func(c: Dictionary) -> bool: return c.no_left))
+	app.open("downtown")
+	app.choose_budget(1)
+	for road in core.road_count():
+		if core.street(road).size() > 4 and not core.road_open(road, 0) and not core.road_open(road, 1):
+			app.tools.touch(core.road_line(road)[0].lerp(core.road_line(road)[-1], 0.5))
+			break
+	check("a switch that was on does not follow into another level", not app.tools.whole)
+	app.tools.switch_street()
+	app.tools.make(app.tools.choices.filter(func(c: Dictionary) -> bool: return c.text == "One-way")[0])
+	check("a whole street becomes one-way in one step", range(core.road_count()).filter(func(r: int) -> bool: return core.road_flow(r) != 0 and core.road_ring(r) == false).size() > 2)
 	app.queue_free()
 	await process_frame
 
