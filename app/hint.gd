@@ -21,16 +21,26 @@ var bubble := UI.panel(12)
 
 
 # The first change of the design that the player has not made and could make now: {"text", "places"}, or nothing.
-static func next(core: TrafficCore, level: String) -> Dictionary:
+# With several, the one nearest to a place, such as the worst jam.
+static func next(core: TrafficCore, level: String, near := Vector2.INF) -> Dictionary:
 	if level != known:
 		build_goal(level)
+	var best := {}
+	var nearest := INF
 	for step in steps:
-		var kind: String = step.words[0]
-		var found := junction(core, step.way[0]) if kind == "junction" else new_road(core, step) if kind == "build" \
-				else no_road(core, step.way) if kind == "demolish" else lanes(core, step.way, 4.0)
-		if found:
+		var found := change(core, step)
+		if found and not near.is_finite():
 			return found
-	return missing(core)
+		if found and near.distance_to((found.places[0] + found.places[-1]) / 2.0) < nearest:
+			nearest = near.distance_to((found.places[0] + found.places[-1]) / 2.0)
+			best = step
+	return change(core, best) if best else missing(core) # again, because the core keeps the last plan
+
+
+static func change(core: TrafficCore, step: Dictionary) -> Dictionary:
+	var kind: String = step.words[0]
+	return junction(core, step.way[0]) if kind == "junction" else new_road(core, step) if kind == "build" \
+			else no_road(core, step.way) if kind == "demolish" else lanes(core, step.way, 4.0)
 
 
 # A road that the design leaves alone, but the player took away.
@@ -137,11 +147,33 @@ static func lanes(core: TrafficCore, way: PackedVector2Array, reach: float) -> D
 		var text := "This road could be wider." if wanted > has else "This road needs fewer lanes."
 		if core.road_flow(road) != flow:
 			text = "Let everybody drive %s here." % compass(leads) if flow else "Open this road to both directions."
-			if wanted != has:
+			if wanted != (has * 2 if core.road_flow(road) == 0 else maxi(floori(has / 2.0), 1) if flow == 0 else has): # what it gets anyway
 				text += " Give it %d lane%s." % [wanted, "" if wanted == 1 else "s"]
+		if street_too(core, road, wanted, flow, leads):
+			return {"text": ("Let everybody drive %s on this street." % compass(leads) if flow else "This street could be wider.") + " \"Whole street\" does it in one go.", "places": middle_of(core, road)}
 		if core.plan_lanes(road, wanted, flow).get("problem", "?") == "":
 			return {"text": text, "places": middle_of(core, road)}
 	return {}
+
+
+# Whether the design does the same with all of the street. If so, that is planned.
+static func street_too(core: TrafficCore, road: int, wanted: int, flow: int, leads: Vector2) -> bool:
+	var pieces := core.street(road)
+	if core.road_flow(road) != 0 or pieces.size() < 2 or wanted != core.road_lanes(road) * 2:
+		return false
+	var changed := 0
+	for piece in pieces:
+		if flow and (core.road_open(piece, 0) or core.road_open(piece, 1)): # it stays as it is
+			continue
+		var line := core.road_line(piece)
+		var at := Effects.along(line, Effects.length(line) / 2.0)
+		var other := goal.road_at(at, 4.0)
+		if other < 0 or goal.road_lanes(other) != (core.road_lanes(piece) * 2 if flow else wanted) or (goal.road_flow(other) != 0) != (flow != 0):
+			return false
+		if flow and (heading(goal, other, at) * goal.road_flow(other)).dot(leads) < 0.5:
+			return false
+		changed += 1
+	return changed > 1 and core.plan_street(road, wanted, flow).get("problem", "?") == ""
 
 
 # The road that follows the way at this distance along it, not one that crosses it, or -1.
