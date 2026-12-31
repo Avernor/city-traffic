@@ -37,6 +37,9 @@ var info := UI.panel(10)
 var gauge := Dial.new() # congestion, in a level
 var purse := ProgressBar.new() # money left
 var status := UI.label("", 22)
+var share := UI.label("", 26) # the congestion again, where the dial has no room
+var planning := false # Build is open, which shows the colours of the traffic
+var colours := false # they were on before
 var level := Level.new()
 var key := "" # of the map that is open
 var list := LevelSelect.new()
@@ -105,6 +108,7 @@ func _ready() -> void:
 	row.mouse_filter = MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 14)
 	row.add_child(gauge)
+	row.add_child(share)
 	row.add_child(texts)
 	info.add_child(row)
 	info.position = Vector2(12, 12)
@@ -243,6 +247,7 @@ func open(which: String) -> void:
 		coach = null
 	if map.show_loads:
 		toggle_jams()
+	colours = false
 	gauge.end_history()
 	test_steps = -1
 	last_result = -1.0
@@ -331,6 +336,11 @@ func make_room() -> void:
 		return
 	var building := tools.tool != ""
 	var choosing := tools.answer.visible or tools.working
+	if building != planning:
+		planning = building
+		if building:
+			colours = map.show_loads
+		map.show_loads = building or colours
 	jams_button.visible = not building and not choosing
 	menu_button.visible = jams_button.visible
 	# Both or neither, so that neither moves under a finger that taps twice.
@@ -702,6 +712,7 @@ func show_status() -> void:
 	Feel.mood(0.35 + core.congestion_now() / 90.0, test_steps >= 0, 0.0 if paused else core.driving() / 150.0)
 	gauge.visible = not budgets.is_empty() and not busy()
 	purse.visible = not budgets.is_empty() and test_steps < 0
+	share.visible = not budgets.is_empty() and busy()
 	if budgets:
 		show_level_status()
 		return
@@ -733,6 +744,8 @@ func show_level_status() -> void:
 	var core := map.core
 	gauge.goal = core.target()
 	gauge.value = core.congestion_now()
+	share.text = "%d%%" % ceili(gauge.value)
+	share.add_theme_color_override("font_color", UI.GOOD if gauge.value <= gauge.goal else UI.BAD)
 	if test_steps >= 0:
 		var minute := int(core.time() / 60.0)
 		status.text = "Rush-hour test\nminute %d of 25" % minute if minute < 25 else "Waiting for the\nlast cars to arrive"

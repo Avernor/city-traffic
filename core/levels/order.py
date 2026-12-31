@@ -3,8 +3,8 @@ import os, re
 import balance, kit
 CHAPTERS = [
  ('Country roads', 'village redlights sideroad morning stagger funnel ladder hamlet estate'),
- ('Old streets', 'junction square greenwave noleft oldtown alleys priority wrongway'),
- ('Round and round', 'fiveways ribbon doubles container school oasis skilift hospital'),
+ ('Old streets', 'junction square school greenwave noleft oldtown container alleys priority'),
+ ('Round and round', 'fiveways ribbon doubles wrongway skilift oasis hospital'),
  ('Water', 'causeway ferry island canal oldnew frozen locks river'),
  ('Business', 'shift stadium mall airport rails border'),
  ('Four seasons', 'leaves shortcut harvest promenade pass citadel'),

@@ -307,6 +307,7 @@ func edges() -> void:
 	check("no road leads into the white", map.land.has_point(app.tools.plan.line[-1]))
 	app.tools.release(map.land.end + Vector2(900, -60))
 	check("pause makes room while building", not app.pause_button.visible)
+	check("the congestion stays in view, and shows in the roads", app.share.visible and app.share.text.contains("%") and map.show_loads)
 	await process_frame
 	check("a drawn road leaves the map to see", covered(app) < 0.13)
 	app.tools.clear()
@@ -318,7 +319,7 @@ func edges() -> void:
 	check("which the hidden buttons do not stop", not map.shields.any(MapView.covers.bind(app.menu_button.get_global_rect().get_center())))
 	app.tools.clear()
 	app.tools.choose("")
-	check("and comes back", app.pause_button.visible)
+	check("and comes back", app.pause_button.visible and not app.share.visible and not map.show_loads)
 	app.queue_free()
 	await process_frame
 

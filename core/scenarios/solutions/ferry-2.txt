@@ -1,5 +1,4 @@
-# $925k, 25%
-lanes 180 200 two-way 2
-lanes 427 -200 two-way 2
-lanes -160 244 two-way 2
-lanes 330 107 two-way 2
+# $820k, 13%
+build two-way 1 -160 -200 -160 -80
+build two-way 1 bridge -160 -80 -160 80
+build two-way 1 -160 80 -160 200
