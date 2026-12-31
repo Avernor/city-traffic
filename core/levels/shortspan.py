@@ -1,9 +1,9 @@
 """python3 shortspan.py [KEY...]: a bridge or tunnel costs several times what a road does, so in the stored designs this replaces
-as much of each as it can by normal road, as long as the design still wins. Stores the cheaper design as a new one."""
+as much of each as it can by normal road, or all of it, as long as the design still wins. Stores the cheaper design as a new one."""
 import re, glob, os, sys, math, subprocess, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from balance import S, kit
-from cheaper import store, price, best
+from cheaper import store, price
 LINE = re.compile(r'build (\S+ \d) (bridge|tunnel) (.*)')
 def test(f, design):
     with tempfile.NamedTemporaryFile('w', suffix='.txt') as t:
@@ -29,7 +29,7 @@ def shorter(f, design, step=20):
         cuts = [L*k/round(L/step) for k in range(round(L/step)+1)]
         for a in cuts:
             for b in cuts:
-                if b-a < 2*step or 0 < a < 60 or 0 < L-b < 60 or (a == 0 and b == L): continue
+                if b-a < 2*step or 0 < a < 60 or 0 < L-b < 60: continue
                 parts = [(m[2]+' ', 0, a), ('', a, b), (m[2]+' ', b, L)]
                 new = [f'build {m[1]} {kind}{piece(points, x, y)}' for kind, x, y in parts if y > x]
                 tries.append((a-b, design[:i]+new+design[i+1:]))
@@ -45,4 +45,5 @@ if __name__ == '__main__':
         win = None
         while (w := shorter(f'{kit.OUT}/{k}.txt', design)) and (not win or w['cost'] < win['cost']): win = w; design = w['design']
         print(os.path.basename(p), price(p)//1000, '->', win and win['cost']//1000, win and win['design'], flush=True)
-        if win and win['cost'] < price(p): store(k, win)
+        known = [[l for l in open(q).read().split('\n') if l and l[0] != '#'] for q in glob.glob(f'{kit.OUT}/solutions/{k}-*.txt')]
+        if win and win['cost'] < price(p) and win['design'] not in known: store(k, win)

@@ -1,4 +1,0 @@
-# $646k, 32%
-build two-way 1 bridge -141 -197 -70 -156
-build two-way 1 -70 -156 7 -112 112 -202
-junction -120 0 roundabout

@@ -69,6 +69,7 @@ func levels() -> void:
 	Progress.keep_roads("river", "some\nroads")
 	Progress.file = null # as after a new start of the app
 	check("progress is kept", Progress.stars(Levels.ALL[1].key) == 2 and Progress.roads("river") == "some\nroads")
+	check("a level with roads of the player stays open", Progress.is_open("river") and not Progress.is_open("locks"))
 	Progress.file = ConfigFile.new()
 	Progress.file.save(Progress.path)
 
