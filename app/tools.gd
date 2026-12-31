@@ -50,6 +50,7 @@ var yes := UI.button("Build it", agree, "yes", UI.GOOD)
 var no := UI.button("", clear, "no")
 var options := HBoxContainer.new() # what the road or junction can become
 var choices: Array[Dictionary] = []
+var whole := false # street, not only one piece of it
 var cover: Control # what the answer takes the place of
 var spare: Array[Control] = [] # buttons that make room while a road is drawn
 var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
@@ -119,6 +120,7 @@ func has(key: String) -> bool:
 
 # Call when another map has been opened.
 func start_over() -> void:
+	whole = false
 	lanes = 1
 	one_way = false
 	height = 0
@@ -244,7 +246,30 @@ func touch(at: Vector2) -> void:
 		return
 	picked = "road" if node < 0 else "junction"
 	target = road if node < 0 else node
-	for choice in road_choices(road) if node < 0 else junction_choices(node):
+	Progress.learn("touch")
+	Feel.play("tick")
+	Feel.buzz(12, 0.4)
+	offer()
+	UI.pop(answer)
+	var below := map.to_screen(at).y - (map.size.y - 170.0)
+	if below > 0.0: # clear of the answer
+		map.fly(map.world.scale.x, map.to_map(map.size / 2 + Vector2(0, below)), 0.3)
+
+
+# Whether a change of the road is for all of its street. It stays that way, for the next street.
+func whole_street() -> bool:
+	return whole and picked == "road" and core.street(target).size() > 1
+
+
+func switch_street() -> void:
+	whole = not whole
+	offer()
+
+
+# Works out what the road or junction can become, and shows it.
+func offer() -> void:
+	choices.clear()
+	for choice in road_choices(target) if picked == "road" else junction_choices(target):
 		choice.plan = plan_choice(choice)
 		choice.houses = choice.plan.problem == "" and not sold().is_empty()
 		if choice.plan.problem != "nothing to change":
@@ -254,22 +279,15 @@ func touch(at: Vector2) -> void:
 	if choices.any(func(c: Dictionary) -> bool: return sense.call(c) < 2):
 		choices = choices.filter(func(c: Dictionary) -> bool: return sense.call(c) < 2)
 	choices = choices.filter(func(c: Dictionary) -> bool: return sense.call(c) == 0) + choices.filter(func(c: Dictionary) -> bool: return sense.call(c) > 0)
-	Progress.learn("touch")
-	Feel.play("tick")
-	Feel.buzz(12, 0.4)
 	show_choices()
 	show_answer()
-	UI.pop(answer)
-	var below := map.to_screen(at).y - (map.size.y - 170.0)
-	if below > 0.0: # clear of the answer
-		map.fly(map.world.scale.x, map.to_map(map.size / 2 + Vector2(0, below)), 0.3)
 
 
 func plan_choice(choice: Dictionary) -> Dictionary:
 	if picked == "junction":
 		return core.plan_junction(target, choice.control, choice.get("favoured", Vector2.ZERO), choice.get("no_left", false))
-	if choice.has("street"):
-		return core.plan_street(target, choice.lanes)
+	if whole_street() and choice.has("lanes"):
+		return core.plan_street(target, choice.lanes, choice.flow)
 	return core.plan_lanes(target, choice.lanes, choice.flow) if choice.has("lanes") else core.plan_demolition(target)
 
 
@@ -283,15 +301,13 @@ func road_choices(road: int) -> Array[Dictionary]:
 			if count != now:
 				out.append({"lanes": count, "flow": flow, "icon": "lanes",
 						"text": "%d lane%s" % [count, "" if count == 1 else "s"] if flow else "%d each way" % count})
-		if not flow and now == 1 and core.street(road).size() > 1:
-			out.append({"lanes": 2, "street": true, "icon": "lanes", "text": "Whole street"})
 	if has("one-way"):
 		var line := core.road_line(road)
 		for way: int in [-flow] if flow else [1, -1]:
 			out.append({"lanes": now if flow else now * 2, "flow": way, "text": "Turn round" if flow else "One-way", "icon": "arrow", "way": (line[-1] - line[0]) * way})
 		if flow:
 			out.append({"lanes": maxi(floori(now / 2.0), 1), "flow": 0, "text": "Both ways", "icon": "lanes"})
-	if has("demolish"):
+	if has("demolish") and not whole_street():
 		out.append({"text": "Remove", "icon": "demolish"})
 	return out
 
@@ -323,6 +339,10 @@ func show_choices() -> void:
 	for old in options.get_children():
 		options.remove_child(old)
 		old.queue_free()
+	if picked == "road" and (has("lanes") or has("one-way")) and core.street(target).size() > 1:
+		var switch := UI.tile("Whole street\n%s" % ("on" if whole else "off"), switch_street, "lanes")
+		UI.paint(switch, UI.YELLOW if whole else UI.PAPER)
+		options.add_child(switch)
 	for choice in choices:
 		var possible: bool = choice.plan.problem == ""
 		var button := UI.tile("%s\n%s" % [choice.text, (price(choice.plan) + (", houses go" if choice.houses else "")) if possible else "not here"], make.bind(choice), choice.icon)
@@ -535,7 +555,7 @@ func show_answer() -> void:
 				detail.text = "%d block%s of houses must go" % [sold().size(), "" if sold().size() == 1 else "s"]
 			elif plan.speed < 50:
 				detail.text = "Tight bend: %d km/h" % plan.speed
-			if not Array(plan.joins).any(func(p: Vector2) -> bool: return core.road_at(p, 1.0) >= 0): # people do build in pieces
+			if not Array(plan.joins).any(func(p: Vector2) -> bool: return core.road_at(p, 1.0) >= 0 or core.roundabouts().any(func(r: Dictionary) -> bool: return r.centre.distance_to(p) < r.radius)): # people do build in pieces
 				detail.text = (detail.text + "\nIt joins no other road yet").strip_edges()
 	detail.visible = detail.text != ""
 	if ghost.visible:
@@ -568,7 +588,7 @@ func draw_marks() -> void:
 	var zoom := map.world.scale.x
 	if picked == "junction":
 		marks.draw_arc(core.junction_place(target), maxf(14.0, RING / zoom), 0, TAU, 48, GOOD, 6 / zoom, true)
-	if picked == "road" and choices.any(func(c: Dictionary) -> bool: return c.has("street")): # how far it goes
+	if whole_street(): # how far it goes
 		for road in core.street(target):
 			marks.draw_polyline(core.road_line(road), Color(GOOD, 0.45), 9 / zoom, true)
 	if picked or not plan:
