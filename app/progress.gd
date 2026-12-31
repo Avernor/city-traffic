@@ -65,7 +65,7 @@ static func is_open(key: String) -> bool:
 	var ahead := Levels.AHEAD
 	for level in Levels.ALL:
 		if level.key == key:
-			return ahead > 0 or stars(key) > 0
+			return ahead > 0 or stars(key) > 0 or roads(key) != "" # an update may have moved it further back
 		if stars(level.key) == 0:
 			ahead -= 1
 	return true # free play

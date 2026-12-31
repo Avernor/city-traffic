@@ -1,10 +1,10 @@
 traffic-scenario 1
-# The ferry has retired. The ferry is gone, and the only bridge is far upstream. The whole town drives around.
+# The ferry has retired. The ferry is gone, and the whole town drives round by the one old bridge. Build a new one, and keep it short: a bridge costs three times as much as a road.
 seed 7
 target 40
 delay-limit 100
-tools build demolish lanes bridge
-budget 3150000 1950000 1300000
+tools build demolish bridge
+budget 2350000 1450000 950000
 
 node west -440 -200
 node a -160 -200
@@ -31,16 +31,16 @@ road u v lanes 1 speed 50 bridge
 road hill a lanes 1 speed 50
 road beach c lanes 1 speed 50
 
-demand hill beach 304
-demand beach hill 304
-demand west sw 240
-demand sw west 240
-demand west se 96
-demand se west 96
-demand sw east 96
-demand east sw 96
-demand west east 96
-demand east west 96
+demand hill beach 292
+demand beach hill 292
+demand west sw 230
+demand sw west 230
+demand west se 92
+demand se west 92
+demand sw east 92
+demand east sw 92
+demand west east 92
+demand east west 92
 
 house -379 -348 -323 -278
 house 144 -361 195 -270
