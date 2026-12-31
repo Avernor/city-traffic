@@ -34,6 +34,8 @@ static func next(core: TrafficCore, level: String, near := Vector2.INF) -> Dicti
 		if found and near.distance_to((found.places[0] + found.places[-1]) / 2.0) < nearest:
 			nearest = near.distance_to((found.places[0] + found.places[-1]) / 2.0)
 			best = step
+		if found and step.words[0] == "build": # later lines mean the roads as it cuts them
+			break
 	return change(core, best) if best else missing(core) # again, because the core keeps the last plan
 
 

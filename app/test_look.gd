@@ -456,6 +456,11 @@ func hints() -> void:
 	core.plan_junction(core.junction_at(Vector2(130, 0), 15.0), 2, Vector2.ZERO, false)
 	core.commit()
 	check("but not for one that was never there", not Hint.next(core, "weave").get("text", "").contains("that was here"))
+	core = town("harvest")
+	for i in 20:
+		if Hint.next(core, "harvest", Vector2(-318, 0)).is_empty() or not core.commit():
+			break
+	check("nor does a hint come before the new road that it needs", wins(core))
 	core = town("downtown")
 	var streets := 0
 	for i in 40:
