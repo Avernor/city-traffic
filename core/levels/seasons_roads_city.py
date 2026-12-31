@@ -108,7 +108,7 @@ def city(l, xs, ys, reach=230, **k):
     for i, x in enumerate(xs): l.n(**{'t%d' % i: (x, ys[0]-reach), 'u%d' % i: (x, ys[-1]+reach)}).r('t%d' % i, 'n%d0' % i).r('u%d' % i, 'n%d%d' % (i, m-1))
     for j, y in enumerate(ys): l.n(**{'w%d' % j: (xs[0]-reach, y), 'e%d' % j: (xs[-1]+reach, y)}).r('w%d' % j, 'n0%d' % j).r('e%d' % j, 'n%d%d' % (n-1, j))
     return l
-l = L('downtown', 'Downtown', 'centre', 'Sixteen crossings, and all sixteen are full. Other big cities send every second street the other way.', O, target=48, delay=140, most=4000000)
+l = L('downtown', 'Downtown', 'centre', 'Sixteen crossings, and all sixteen are full. In other big cities every second street goes one way, the next one the other way, and the outer ones go round anticlockwise.', O, target=50, delay=140, most=4000000)
 city(l, (-300, -100, 100, 300), (-300, -100, 100, 300), speed=50)
 l.lights('n11', 'n21', 'n12', 'n22'); l.patience = 4; l.big = True; l.start = 80; l.scales = [1.7, 1.8, 1.9]
 for a, b, v in (('w1', 'e1', 180), ('w2', 'e2', 180), ('t1', 'u1', 160), ('t2', 'u2', 160), ('w0', 'u3', 60), ('t0', 'e3', 60), ('t3', 'w3', 60), ('e0', 'u0', 60), ('t2', 'e2', 60)): l.d(a, b, v)

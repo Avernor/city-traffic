@@ -1,4 +1,0 @@
-# $429k, 35%
-build two-way 1 -283 -283 0 -400
-junction 0 -211 give-way no-left
-lanes -78 138 one-way 2 east

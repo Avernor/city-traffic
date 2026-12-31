@@ -1,8 +1,8 @@
-# $400k, 47%
+# $420k, 49%
 lanes -200 -300 one-way 2 west
 lanes 0 -300 one-way 2 west
 lanes 200 -300 one-way 2 west
-lanes 0 -100 one-way 2 east
+lanes -200 -100 one-way 2 east
 lanes 200 -100 one-way 2 east
 lanes -200 100 one-way 2 west
 lanes 0 100 one-way 2 west
@@ -14,6 +14,7 @@ lanes -300 0 one-way 2 south
 lanes -300 200 one-way 2 south
 lanes -100 -200 one-way 2 north
 lanes -100 0 one-way 2 north
+lanes 100 -200 one-way 2 south
 lanes 100 0 one-way 2 south
 lanes 100 200 one-way 2 south
 lanes 300 -200 one-way 2 north

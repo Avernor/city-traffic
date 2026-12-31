@@ -76,7 +76,7 @@ l.d('north', 'south', 220).d('east', 'west', 220).d('north', 'west', 80).d('sout
 l.block(-83, -83, 83, 83).home(-60, -150, 60, -97).home(-60, 97, 60, 150).home(-150, -60, -97, 60).home(97, -60, 150, 60).tight('a', 'north', end=30).tight('b', 'east', end=30).tight('c', 'south', end=30).tight('d', 'west', end=30).houses(4, gap=5)
 l.scales = [1.2, 1.3, 1.4, 1.5]; l.ideas = [''.join('lanes %d %d one-way 2 %s\n' % t for t in ((-90, 0, 'south'), (90, 0, 'north'), (0, 90, 'east'), (0, -90, 'west')))]
 
-l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. There is no room for a new road, only for new rules.', '=lanes lights one-way signs demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2
+l = L('alleys', 'The alleys', 'oldtown', 'A web of alleys without a single sign. There is no room for a new road, only for new rules.', '=lanes lights one-way demolish', target=45, most=500000); l.scales = [1.45, 1.5, 1.55, 1.6]; l.start = 72; l.patience = 2
 xs = (-170, 0, 170); g = lambda i, j: 'n%d%d' % (i, j)
 for i, x in enumerate(xs):
     for j, y in enumerate((-150, 0, 150)): l.n(**{g(i, j): (x, y)})

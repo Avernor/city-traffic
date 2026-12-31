@@ -305,7 +305,7 @@ bool sound(const std::string& name) {
     if (search.test(dark.network(), level.seed, unused) == 0)
       return wrong("can be won for free, without the lights at" + which);
   }
-  if (seenJam(level, nullptr) < level.target) return wrong("opens without a jam to see");
+  if (seenJam(level, nullptr) < level.target + 5) return wrong("opens without a jam to see");
   double cheapest = 1e18;
   int found = 0;
   for (;; found++) {
