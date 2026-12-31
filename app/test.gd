@@ -267,6 +267,12 @@ func stroke(map: Control, from: Vector2, to: Vector2) -> void:
 	finger(b, false)
 
 
+func pick_road_type(tools: Control, index: int) -> void:
+	tap(tools.road_type_button)
+	await process_frame
+	tap(tools.road_types[index])
+
+
 func editing() -> void:
 	root.size = Vector2i(1280, 600)
 	var app := Main.new()
@@ -286,21 +292,30 @@ func editing() -> void:
 	check("nothing to undo at first", tools.undo_button.disabled and tools.redo_button.disabled and not tools.answer.visible)
 
 	tap(tools.build_button)
-	stroke(map, Vector2(-200, 6), Vector2(4, 240))
+	var diagonal_start := map.to_screen(Vector2(-200, 6))
+	var diagonal_end := map.to_screen(Vector2(4, 240))
+	finger(diagonal_start, true)
+	drag(map.to_screen(Vector2(-160, 90)))
+	drag(diagonal_end)
+	finger(diagonal_end, false)
 	check("a stroke shows a road and its price", tools.plan.problem == "" and tools.plan.cost > 300e3 and tools.message.text.begins_with("$") and tools.yes.visible)
 	check("its ends snap to the roads", tools.plan.line[0].is_equal_approx(Vector2(-200, 0)) and tools.plan.line[-1].is_equal_approx(Vector2(0, 250)))
+	check("straight mode ignores a crooked stroke", tools.plan.line.size() == 2 and tools.handle_at(tools.handles()[1]) < 0)
 	check("the map stays where it is", map.world.position == place)
 	check("nothing is built yet", core.road_count() == roads and core.cost() == 0.0)
 	await process_frame
 	tap(tools.no)
 	check("cancel forgets it", not tools.plan and core.road_count() == roads)
+	stroke(map, Vector2(-330, 0), Vector2(-330, 95))
+	check("an angle is shown only at the existing road", tools.join_angle(tools.plan.joins[0]) == 90 and tools.join_angle(tools.plan.joins[-1]) == -1)
+	tools.clear()
 	stroke(map, Vector2(-200, 6), Vector2(4, 240))
 	var price: float = tools.plan.cost
 	await process_frame
-	tap(tools.width_button)
+	await pick_road_type(tools, 1)
 	check("two lanes cost more", is_equal_approx(roundf(tools.plan.cost / price * 10), 16) and tools.plan.problem == "")
 	await process_frame
-	tap(tools.width_button)
+	await pick_road_type(tools, 0)
 	await process_frame
 	tap(tools.yes)
 	check("the road is built, joined and paid for", core.road_count() == roads + 2 and core.cost() == price and not tools.plan)
@@ -457,17 +472,19 @@ func directions(app: Main) -> void:
 	tap(tools.undo_button)
 	check("undo opens it, too", core.road_flow(core.road_at(Vector2(125, 0), 5.0)) == 0)
 	tap(tools.build_button)
+	await process_frame
+	await pick_road_type(tools, 2)
 	stroke(app.map, Vector2(-200, 6), Vector2(4, 240))
 	var from: Vector2 = tools.plan.line[0]
 	await process_frame
-	tap(tools.way_button)
-	check("a new road leads where the finger went", tools.one_way and tools.plan.line[0].is_equal_approx(from))
+	check("the chosen narrow one-way road follows the stroke", tools.one_way and tools.lanes == 1 and tools.plan.line[0].is_equal_approx(from))
+	tap(tools.road_type_button)
 	await process_frame
-	tap(tools.way_button)
-	check("or the other way", tools.one_way and tools.plan.line[-1].is_equal_approx(from) and tools.way_button.text == "Other way")
+	tap(tools.reverse_button)
+	check("or the other way", tools.one_way and tools.plan.line[-1].is_equal_approx(from))
 	await process_frame
-	tap(tools.way_button)
-	check("or both ways", not tools.one_way and tools.plan.line[0].is_equal_approx(from))
+	await pick_road_type(tools, 0)
+	check("or both ways", not tools.one_way and tools.plan.line[-1].is_equal_approx(from))
 	tools.choose("")
 
 
@@ -478,6 +495,9 @@ func curves(app: Main) -> void:
 	var core: TrafficCore = map.core
 	var count := core.road_count()
 	var spent := core.cost()
+	await process_frame
+	tap(tools.shape_button)
+	check("the curve mode is chosen explicitly", tools.curved)
 	map.place(1.6, map.size / 2 - Vector2(-100, 140) * 1.6)
 	var corner := func(t: float) -> Vector2: return map.to_screen(Vector2(-330, 0).lerp(Vector2(-330, 200), t).lerp(Vector2(-330, 200).lerp(Vector2(-120, 200), t), t))
 	finger(corner.call(0.0), true)
@@ -502,9 +522,9 @@ func curves(app: Main) -> void:
 	finger(Vector2(900, 200), false, 1)
 	finger(Vector2(600, 400), false)
 	var ends := [tools.plan.joins[0], tools.plan.joins[-1]]
-	tools.change_width()
+	tools.choose_road_type(2, false)
 	check("the width leaves the ends alone", tools.plan.joins[0] == ends[0] and tools.plan.joins[-1] == ends[1])
-	tools.change_width()
+	tools.choose_road_type(1, false)
 	var trees: int = map.scenery.trees.multimesh.instance_count
 	var before := map.Effects.survey(core)
 	tools.agree()
@@ -521,6 +541,7 @@ func curves(app: Main) -> void:
 	check("redo in the middle of a stroke ends it", not tools.plan and core.road_count() == count + 2)
 	tools.step_back(true)
 	check("and come back", map.scenery.trees.multimesh.instance_count == trees and core.road_count() == count and core.cost() == spent)
+	tools.change_shape()
 	map.place(1.5, Vector2(500, 260))
 	await process_frame
 
@@ -570,6 +591,13 @@ func play() -> void:
 	map.place(1.2, Vector2(600, 300))
 	app.set_paused(true)
 	tap(tools.build_button)
+	await process_frame
+	tap(tools.road_type_button)
+	await process_frame
+	check("the picker fits and respects the level's available tools", screen.encloses(tools.road_picker.get_global_rect()) and tools.road_types[0].visible and not tools.road_types[2].visible and not tools.road_heights[1].visible)
+	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await process_frame
+	check("Back closes only the picker", not tools.road_picker.visible and tools.tool == "build")
 	stroke(map, Vector2(-60, 0), Vector2(0, -60))
 	check("houses are in the way", tools.detail.text == "A building is in the way")
 	var build := func(from: Vector2, to: Vector2) -> void:

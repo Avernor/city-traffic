@@ -1,6 +1,6 @@
 ---
 id: TASK-011
-status: in-progress
+status: review
 owner: Codex
 ---
 # TASK-011: Road drawing modes and picker
@@ -42,4 +42,4 @@ Run the app tests and check the picker and its preview controls at the reference
 Road picker, drawing mode, join angles, and tests.
 
 ## Results
-Review pending. Verification pending.
+Review pending. Both Godot 4.8 headless app suites passed, including the Straight and Curved strokes, the 90° join, changing a preset, and the campaign picker layout and restrictions.

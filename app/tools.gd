@@ -28,8 +28,8 @@ var picked := "" # what was touched: "road", "junction" or nothing
 var budget := INF
 var lanes := 1 # of the next road, in each direction it has
 var one_way := false
-var turned := false # it leads against the stroke of the finger, which has been reversed
 var height := 0 # 1: bridge, -1: tunnel
+var curved := false
 var stroke := PackedVector2Array() # what the finger drew, on the map
 var held := -1 # handle under the finger: 0 start, 1 middle, 2 end of the stroke
 var reached := 0.0 # how far the finger could miss when it drew, in metres
@@ -38,9 +38,12 @@ var plan := {}
 var working := false # a finger is down
 var felt := "" # what the finger last clicked onto
 var build_button := UI.tile("Build", choose.bind("build"), "build")
-var width_button := UI.tile("", change_width, "lanes")
-var way_button := UI.tile("", change_way, "oneway")
-var height_button := UI.tile("", change_height, "bridge")
+var shape_button := UI.tile("Straight", change_shape, "build")
+var road_type_button := UI.tile("Road type", toggle_road_picker, "lanes")
+var road_picker := UI.panel(8)
+var road_types: Array[Button] = []
+var road_heights: Array[Button] = []
+var reverse_button := UI.button("Reverse direction", reverse_road, "arrow")
 var bar := HBoxContainer.new()
 var advice := UI.label("", 21)
 var hint := UI.panel(8) # around it. Fingers go through
@@ -55,6 +58,7 @@ var whole := false # street, not only one piece of it
 var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
 var redo_button := UI.tile("Redo", step_back.bind(false), "redo")
 var ghost := MeshInstance2D.new() # the planned road
+var angle_box := UI.box(UI.PAPER, 0)
 
 
 func _init(for_map: MapView) -> void:
@@ -72,7 +76,9 @@ func _ready() -> void:
 	hint.mouse_filter = MOUSE_FILTER_IGNORE
 	hint.add_child(advice)
 	column.add_child(hint)
-	for button: Button in [build_button, height_button, way_button, width_button]:
+	make_road_picker()
+	column.add_child(road_picker)
+	for button: Button in [build_button, shape_button, road_type_button]:
 		bar.add_child(button)
 	bar.add_theme_constant_override("separation", 8)
 	bar.size_flags_horizontal = SIZE_SHRINK_BEGIN
@@ -123,6 +129,7 @@ func start_over() -> void:
 	lanes = 1
 	one_way = false
 	height = 0
+	curved = false
 	build_button.visible = has("build")
 	show_history()
 	choose("")
@@ -150,7 +157,7 @@ func choose(key: String) -> void:
 func clear() -> void:
 	working = false
 	held = -1
-	turned = false
+	road_picker.hide()
 	stroke.clear()
 	plan = {}
 	target = -1
@@ -171,30 +178,76 @@ func let_go() -> void:
 	show_answer()
 
 
-func change_width() -> void:
-	lanes = 3 - lanes
+func make_road_picker() -> void:
+	var column := VBoxContainer.new()
+	var types := HBoxContainer.new()
+	for count in range(1, 3):
+		road_types.append(UI.button("Two-way\n%d each way" % count, choose_road_type.bind(count, false), "lanes"))
+	for count in range(1, 5):
+		road_types.append(UI.button("One-way\n%d lane%s" % [count, "" if count == 1 else "s"], choose_road_type.bind(count, true), "oneway"))
+	for button in road_types:
+		types.add_child(button)
+	column.add_child(types)
+	var levels := HBoxContainer.new()
+	for elevation: int in [0, 1, -1]:
+		var button := UI.button(HEIGHTS[elevation], choose_road_height.bind(elevation), ["build", "bridge", "tunnel"][elevation])
+		road_heights.append(button)
+		levels.add_child(button)
+	levels.add_child(reverse_button)
+	column.add_child(levels)
+	road_picker.size_flags_horizontal = SIZE_SHRINK_BEGIN
+	road_picker.add_child(column)
+	road_picker.hide()
+
+
+func toggle_road_picker() -> void:
+	if road_picker.visible:
+		road_picker.hide()
+		return
+	for i in road_types.size():
+		var as_one_way := i >= 2
+		var count := i - 1 if as_one_way else i + 1
+		road_types[i].visible = not as_one_way or has("one-way")
+		UI.paint(road_types[i], UI.BLUE if as_one_way == one_way and count == lanes else UI.PAPER)
+	road_heights[0].visible = has("bridge") or has("tunnel")
+	road_heights[1].visible = has("bridge")
+	road_heights[2].visible = has("tunnel")
+	UI.paint(road_heights[0], UI.BLUE if height == 0 else UI.PAPER)
+	UI.paint(road_heights[1], UI.BLUE if height == 1 else UI.PAPER)
+	UI.paint(road_heights[2], UI.BLUE if height == -1 else UI.PAPER)
+	reverse_button.visible = one_way and not plan.is_empty()
+	(reverse_button.get_parent() as Control).visible = road_heights[0].visible or reverse_button.visible
+	road_picker.show()
+
+
+func choose_road_type(count: int, in_one_direction: bool) -> void:
+	lanes = count
+	one_way = in_one_direction
+	road_picker.hide()
 	plan_again()
 
 
-func change_way() -> void:
-	if one_way and stroke.size() > 1 and not turned:
-		turned = true
-		stroke.reverse()
+func choose_road_height(elevation: int) -> void:
+	height = elevation
+	road_picker.hide()
+	plan_again()
+
+
+func reverse_road() -> void:
+	stroke.reverse()
+	road_picker.hide()
+	plan_again()
+
+
+func change_shape() -> void:
+	curved = not curved
+	if plan:
+		if not curved:
+			stroke = [stroke[0], stroke[-1]]
+		plan_again()
+		even_out()
 	else:
-		if turned:
-			stroke.reverse()
-		one_way = not one_way
-		turned = false
-	plan_again()
-
-
-func change_height() -> void:
-	var kinds := [0]
-	for kind: Array in [["bridge", 1], ["tunnel", -1]]:
-		if has(kind[0]):
-			kinds.append(kind[1])
-	height = kinds[(kinds.find(height) + 1) % kinds.size()]
-	plan_again()
+		show_answer()
 
 
 func plan_again() -> void:
@@ -215,6 +268,7 @@ func reach() -> float:
 
 
 func press(at: Vector2) -> void:
+	road_picker.hide()
 	working = true
 	held = handle_at(at)
 	if held < 0:
@@ -384,6 +438,9 @@ func make(choice: Dictionary) -> void:
 
 # Draws the stroke on, or pulls at one of its handles.
 func draw_to(at: Vector2) -> void:
+	if not curved:
+		stroke[0 if held == 0 else -1] = at
+		return
 	if held < 0:
 		var gap := SPACING / map.world.scale.x
 		stroke[-1] = at
@@ -409,6 +466,8 @@ func handle_at(at: Vector2) -> int:
 	var nearest := reach()
 	var all := handles()
 	for i in all.size():
+		if i == 1 and not curved:
+			continue
 		if all[i].distance_to(at) < nearest:
 			nearest = all[i].distance_to(at)
 			best = i
@@ -429,6 +488,10 @@ func release(at: Vector2) -> void:
 # Fast and slow parts of a stroke count the same from now on, so that its handles pull evenly. Its ends move to
 # where the road begins and ends.
 func even_out() -> void:
+	if not curved:
+		stroke = [plan.joins[0], plan.joins[-1]]
+		reached = 0.01
+		return
 	var total := Effects.length(stroke)
 	var even := PackedVector2Array()
 	for i in 25:
@@ -504,15 +567,12 @@ func show_answer() -> void:
 	advice.text = "" if working or plan or picked else "Draw a road with one finger." if building and not Progress.knows("draw") \
 			else "Touch a road or a junction to change it." if not building and not Progress.knows("touch") else ""
 	hint.visible = advice.text != ""
-	width_button.visible = building and free
-	width_button.text = ("%d lane%s" % [lanes, "" if lanes == 1 else "s"]) if one_way else "%d each way" % lanes
-	way_button.visible = width_button.visible and has("one-way")
-	way_button.text = "Other way" if turned else "One-way" if one_way else "Two-way"
-	UI.paint(way_button, UI.YELLOW if one_way else UI.PAPER)
-	height_button.visible = width_button.visible and (has("bridge") or has("tunnel"))
-	height_button.text = HEIGHTS[height]
-	height_button.icon = load("res://icons/%s.svg" % ("tunnel" if height < 0 else "bridge" if height > 0 else "build"))
-	UI.paint(height_button, UI.YELLOW if height else UI.PAPER)
+	shape_button.visible = building and free
+	shape_button.text = "Curved" if curved else "Straight"
+	road_type_button.visible = building and free
+	road_type_button.text = "%s · %s" % [HEIGHTS[height], "%d one-way" % lanes if one_way else "%d each way" % lanes]
+	if not road_type_button.visible:
+		road_picker.hide()
 	build_button.visible = has("build") and free and not plan
 	answer.visible = picked != "" or not plan.is_empty()
 	ghost.visible = answer.visible and picked != "junction"
@@ -583,6 +643,30 @@ func centre() -> Vector2:
 	return Effects.along(line, Effects.length(line) / 2)
 
 
+# The smaller angle between the finished preview and the existing road's local centreline.
+func join_angle(at: Vector2) -> int:
+	var road := core.road_at(at, 1.0)
+	if road < 0:
+		return -1
+	var preview: PackedVector2Array = plan.line
+	var index := preview.find(at)
+	if index < 0 or preview.size() < 2:
+		return -1
+	var next := index + 1 if index + 1 < preview.size() else index - 1
+	var direction := (preview[next] - at).normalized()
+	if direction == Vector2.ZERO:
+		return -1
+	var line := core.road_line(road)
+	var nearest := INF
+	var tangent := Vector2.ZERO
+	for i in range(1, line.size()):
+		var distance := at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, line[i - 1], line[i]))
+		if distance < nearest:
+			nearest = distance
+			tangent = (line[i] - line[i - 1]).normalized()
+	return -1 if tangent == Vector2.ZERO else roundi(rad_to_deg(acos(clampf(absf(direction.dot(tangent)), 0.0, 1.0))))
+
+
 func draw_marks() -> void:
 	var marks := map.marks
 	var zoom := map.world.scale.x
@@ -604,9 +688,21 @@ func draw_marks() -> void:
 		marks.draw_polyline(obstacle, color, 5 / zoom, true)
 	for place: Vector2 in plan.joins: # where it joins, or ends
 		marks.draw_arc(place, (RING if working else 26.0) / zoom, 0, TAU, 48, color, 5 / zoom, true)
+		var angle := join_angle(place)
+		if angle < 0:
+			continue
+		var text := "%d°" % angle
+		var wide := UI.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		marks.draw_set_transform(place + Vector2(30, -30) / zoom, 0, Vector2.ONE / zoom)
+		marks.draw_style_box(angle_box, Rect2(-wide / 2 - 7, -13, wide + 14, 26))
+		marks.draw_string(UI.FONT, Vector2(-wide / 2, 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UI.INK)
+		marks.draw_set_transform(Vector2.ZERO)
 	if not working:
 		var all := handles()
-		all[1] = centre()
+		if curved:
+			all[1] = centre()
+		else:
+			all.remove_at(1)
 		for place in all:
 			marks.draw_circle(place, HANDLE / zoom, Color.WHITE)
 			marks.draw_circle(place, HANDLE * 0.6 / zoom, color)

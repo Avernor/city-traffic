@@ -162,7 +162,7 @@ func _ready() -> void:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [list, top, bar, menu, level, tools.bar, tools.answer]
+	map.shields = [list, top, bar, menu, level, tools.bar, tools.answer, tools.road_picker]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -848,6 +848,8 @@ func _notification(what: int) -> void:
 			toggle_menu()
 		elif test_steps >= 0 or level.visible and level.optional:
 			back_to_work()
+		elif tools.road_picker.visible:
+			tools.road_picker.hide()
 		elif (tools.picked or tools.plan) and not tools.working:
 			tools.clear()
 		elif tools.tool:
