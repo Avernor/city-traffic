@@ -18,6 +18,7 @@ const Hint := preload("res://hint.gd")
 const Compare := preload("res://compare.gd")
 const Rehearsal := preload("res://rehearsal.gd")
 const Coach := preload("res://coach.gd")
+const Ads := preload("res://ads.gd")
 const STEP := 0.2 # seconds, as in the core
 const SPEEDS: Array[int] = [1, 2, 4, 8]
 const HEAD_START := 1500 # steps: five minutes, so that a map does not open empty
@@ -41,6 +42,10 @@ var share := UI.label("", 26) # the congestion again, where the dial has no room
 var planning := false # Build is open, which shows the colours of the traffic
 var colours := false # they were on before
 var level := Level.new()
+var ads := Ads.new()
+var first_clear := false
+var next_level_after_ad := ""
+var early_hint_pending := false
 var key := "" # of the map that is open
 var list := LevelSelect.new()
 var coach: Coach
@@ -85,6 +90,9 @@ var clock := 0.0 # steps shown since the last one the core ran, 0 to 1
 
 func _ready() -> void:
 	add_child(Feel.new())
+	ads.rewarded_finished.connect(finish_early_hint)
+	ads.interstitial_finished.connect(finish_level_ad)
+	add_child(ads)
 	Engine.max_fps = 60 # saves battery
 	for control: Control in [map, panel]:
 		add_child(control)
@@ -150,6 +158,7 @@ func _ready() -> void:
 	level.jam.connect(show_jam)
 	level.compare.connect(show_difference)
 	level.hint.connect(show_hint)
+	level.early_hint.connect(request_early_hint)
 	level.next.connect(go_on)
 	panel.add_child(level)
 	panel.add_child(menu)
@@ -212,7 +221,27 @@ func show_list() -> void:
 
 # After a win: to the next level, or to all of them after the last one.
 func go_on() -> void:
+	if ads.is_showing():
+		return
 	var following := Levels.after(key)
+	var eligible := first_clear and not following.is_empty()
+	first_clear = false
+	if eligible:
+		next_level_after_ad = following
+		if ads.show_interstitial():
+			return
+		next_level_after_ad = ""
+	advance_level(following)
+
+
+func finish_level_ad() -> void:
+	var following := next_level_after_ad
+	next_level_after_ad = ""
+	if following:
+		advance_level(following)
+
+
+func advance_level(following: String) -> void:
 	if following:
 		Clouds.over(self, open.bind(following), map.scenery.noise)
 	else:
@@ -239,6 +268,9 @@ func start_afresh() -> void:
 
 func open(which: String) -> void:
 	key = which
+	first_clear = false
+	early_hint_pending = false
+	next_level_after_ad = ""
 	menu.hide()
 	level.hide()
 	list.hide()
@@ -389,6 +421,8 @@ func back_to_work() -> void:
 
 
 func press_test() -> void:
+	if ads.is_showing():
+		return
 	if compare:
 		end_difference()
 		level.open()
@@ -403,7 +437,8 @@ func press_test() -> void:
 	end_hint()
 	menu.hide()
 	tools.choose("")
-	next_hint = Hint.next(map.core, key, worst.get("place", Vector2.INF)) if lost >= HINT_AFTER - 1 else {}
+	var may_earn_hint := ads.provider != null and key != Levels.ALL[0].key
+	next_hint = Hint.next(map.core, key, worst.get("place", Vector2.INF)) if lost >= HINT_AFTER - 1 or may_earn_hint else {}
 	watched = map.to_map(map.size / 2)
 	watch_jam()
 	var problem := map.core.start_test(budgets[difficulty])
@@ -463,12 +498,16 @@ func run_test() -> void:
 		var earned := stars(cost) if result.won else 0
 		lost = 0 if result.won else lost + 1
 		var news := ""
+		first_clear = earned > 0 and Progress.stars(key) == 0
+		if first_clear:
+			ads.first_wins += 1
 		if earned:
 			next_hint = {}
 			var record := Progress.best(key)
-			news = first_win() if Progress.stars(key) == 0 else "New record! %s less than before." % Tools.money(record - cost) if cost < record else ""
+			news = first_win() if first_clear else "New record! %s less than before." % Tools.money(record - cost) if cost < record else ""
 			Progress.won(key, earned, cost)
-		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty(), untouched.finish().get("congestion", 0.0))
+		var free_hint := lost >= HINT_AFTER and not next_hint.is_empty()
+		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, free_hint, untouched.finish().get("congestion", 0.0), early_hint_result() and ads.can_reward())
 		last_result = result.congestion
 		if result.won:
 			Effects.confetti(self)
@@ -563,6 +602,29 @@ func end_difference() -> void:
 	compare = null
 	frozen = false
 	bar.hide()
+
+
+func early_hint_result() -> bool:
+	return key != Levels.ALL[0].key and lost == 1 and not next_hint.is_empty()
+
+
+func request_early_hint() -> void:
+	if ads.is_showing() or not level.visible or not early_hint_result() or not is_instance_valid(level.ad_hint_button):
+		return
+	if level.ad_hint_button.disabled:
+		return
+	level.ad_hint_button.disabled = true
+	early_hint_pending = true
+	if not ads.show_rewarded():
+		early_hint_pending = false
+		level.ad_hint_button.text = "Ad unavailable"
+
+
+func finish_early_hint(earned: bool) -> void:
+	var show_earned_hint := early_hint_pending and earned and level.visible and early_hint_result()
+	early_hint_pending = false
+	if show_earned_hint:
+		show_hint()
 
 
 # The next change of a design that wins.
@@ -840,6 +902,8 @@ func clear_camera_hole() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if ads.is_showing():
+			return
 		if test:
 			end_test()
 		elif list.visible:

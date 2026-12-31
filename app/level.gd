@@ -5,6 +5,7 @@ signal chosen(difficulty: int) # a budget
 signal closed
 signal next # level
 signal hint
+signal early_hint
 signal compare # the town before and after
 signal jam # to see where it was worst
 
@@ -19,6 +20,7 @@ var optional := false # whether the player may leave the card without an answer
 var title := UI.label("", 42)
 var lines := VBoxContainer.new()
 var buttons := HBoxContainer.new()
+var ad_hint_button: Button
 
 
 func _init() -> void:
@@ -35,6 +37,7 @@ func _init() -> void:
 func clear(heading: String, may_leave := true) -> void:
 	optional = may_leave
 	title.text = heading
+	ad_hint_button = null
 	for box: Control in [lines, buttons]:
 		for child in box.get_children():
 			box.remove_child(child)
@@ -89,7 +92,7 @@ func refuse(problem: String) -> void:
 
 
 # before: the congestion in the last test, or a negative number. budgets: one star for each that the roads stay within.
-func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "", can_hint := false, untouched := 0.0) -> void:
+func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat64Array, difficulty: int, before: float, stars: int, has_next: bool, news := "", can_hint := false, untouched := 0.0, can_reward_hint := false) -> void:
 	var over: float = result.congestion - target
 	clear("You solved it!" if result.won else "So close!" if result.on_target or over < 8.0 and result.delays_fair and result.everyone_arrived else "Not solved yet")
 	if result.won:
@@ -123,6 +126,9 @@ func report(result: Dictionary, target: float, cost: float, budgets: PackedFloat
 			say("Your last test: %d%%" % ceili(before))
 	if can_hint:
 		buttons.add_child(UI.button("Give me a hint", hint.emit, "", UI.YELLOW))
+	elif can_reward_hint:
+		ad_hint_button = UI.button("Watch ad for hint", early_hint.emit)
+		buttons.add_child(ad_hint_button)
 	if not result.won:
 		buttons.add_child(UI.button("Show me the jam", jam.emit, "jam", UI.YELLOW))
 	if result.won and untouched > result.congestion:

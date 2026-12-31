@@ -32,3 +32,13 @@ Both also run the command-line core on every map and store its checksums in the 
 - Godot 4.8 as `godot`, SCons, CMake and a C++17 compiler on `PATH`. The build fetches the pinned `godot-cpp` itself.
 - For Android: the Godot 4.8 export templates, a Java 17 or later JDK, and an Android SDK with `cmdline-tools;latest`, `platform-tools`, `platforms;android-36`, `build-tools;36.1.0` and `ndk;28.1.13356709`. Set `ANDROID_HOME` and `JAVA_HOME` before starting Godot for the first time. After that, change the paths in its editor settings (Export > Android).
 - A signing key, kept outside the repository: `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER` and `GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD`. An app signed with another key only installs after the old one is removed.
+
+## Android AdMob playtest export
+
+Use a staging copy of the `app/` project for the AdMob build. The regular export preset can still build without the Android ad plugin.
+
+1. In the staging copy, unpack `poing-godot-admob-v5.1.0.zip` so the addon is at `app/addons/admob`, and enable `res://addons/admob/plugin.cfg` under Editor Plugins. Copy `package.gd` and the `ads/` folder from `android-template-v4.8.0.zip` into `app/addons/admob/android/bin/`. [Pinned release](https://github.com/poingstudios/godot-admob-plugin/releases/tag/v5.1.0)
+2. Set `admob/general/android/app_id` to Google's sample Android app ID `ca-app-pub-3940256099942544~3347511713`. Add `admob_test` in the Android preset's custom features and enable Gradle and the Internet permission. Use minimum SDK 24 and target SDK 36. Leave mediation disabled. [Google test ads](https://developers.google.com/admob/android/test-ads)
+3. Install Godot's Android build template and Android Build Tools 35.0.0. Install the template from the editor or pass `--install-android-build-template` to the first `--export-release Android` command. Run the existing Android build with the test app ID `org.citytraffic.playtest`, a higher version code, and the same playtest signing key to update an earlier **City Traffic Test** install.
+
+The playtest uses demo ad units, so it can exercise the SDK without running a live placement. [Placement rules](../docs/decisions/0006-android-test-ad-placements.md)

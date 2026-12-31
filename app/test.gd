@@ -6,9 +6,24 @@ const Level := preload("res://level.gd")
 const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
 const PhoneTest := preload("res://phone_test.gd")
+const Ads := preload("res://ads.gd")
 const LIGHTS: Array[Color] = [Color(0.30, 0.86, 0.52), Color(1.0, 0.76, 0.25), Color(0.95, 0.30, 0.30)]
 
 var failures := 0
+
+
+class TestAds extends Node:
+	signal shown(slot: StringName)
+	signal finished(slot: StringName, earned: bool)
+	var accepts := true
+	var requests: Array[StringName] = []
+
+	func has_ad(_slot: StringName) -> bool:
+		return true
+
+	func show_ad(slot: StringName) -> bool:
+		requests.append(slot)
+		return accepts
 
 
 func check(name: String, ok: bool) -> void:
@@ -30,6 +45,7 @@ func _initialize() -> void:
 	await editing()
 	await play()
 	await lane_turns()
+	await ad_placements()
 	print("failures: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -601,6 +617,65 @@ func lane_turns() -> void:
 	check("Automatic returns control to the simulation", core.lane_approaches(node)[0].automatic)
 	app.open("junction")
 	check("existing campaign levels keep their current tools", not tools.can_edit_lane_turns())
+	app.queue_free()
+	await process_frame
+
+
+func ad_placements() -> void:
+	var app := Main.new()
+	root.add_child(app)
+	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await process_frame
+	check("ordinary exports have no ad provider", not app.ads.can_reward())
+	var provider := TestAds.new()
+	app.ads.use_provider(provider)
+	app.open("junction")
+	app.choose_budget(0)
+	app.press_test()
+	check("the rush-hour run has no ad", provider.requests.is_empty() and not app.level.visible)
+	app.press_test()
+	check("a completed first loss offers an optional rewarded ad", app.level.ad_hint_button != null and not app.next_hint.is_empty())
+	app.request_early_hint()
+	check("rewarded playback leaves the result in place", app.ads.is_showing() and app.level.visible)
+	provider.finished.emit(Ads.REWARDED, false)
+	check("closing before earning a reward returns to the same result", app.level.visible and not is_instance_valid(app.hint))
+	app.back_to_work()
+	app.press_test()
+	app.press_test()
+	check("the second loss still gives a free hint", app.level.ad_hint_button == null and app.level.buttons.get_children().any(func(button: Button) -> bool: return button.text == "Give me a hint"))
+	app.open("junction")
+	app.choose_budget(0)
+	app.press_test()
+	app.press_test()
+	app.request_early_hint()
+	provider.finished.emit(Ads.REWARDED, true)
+	var hint := app.hint
+	check("a completed rewarded ad opens the early hint", not app.level.visible and is_instance_valid(hint))
+	provider.finished.emit(Ads.REWARDED, true)
+	check("a duplicate callback cannot give a second hint", app.hint == hint)
+	app.open("village")
+	app.lost = 1
+	app.next_hint = {"text": "A hint"}
+	check("the opening tutorial has no early ad offer", not app.early_hint_result())
+	app.open("junction")
+	app.ads.first_wins = Ads.WINS_BETWEEN_ADS - 1
+	check("the first three unique wins do not qualify for an interstitial", not app.ads.can_interstitial())
+	app.ads.first_wins += 1
+	provider.accepts = false
+	check("a failed show leaves the next placement eligible", not app.ads.show_interstitial() and app.ads.can_interstitial())
+	provider.accepts = true
+	app.first_clear = true
+	var following := Levels.after(app.key)
+	app.go_on()
+	app.go_on()
+	check("Next level requests at most one eligible interstitial", app.ads.is_showing() and app.key == "junction" and provider.requests.count(Ads.INTERSTITIAL) == 2)
+	provider.shown.emit(Ads.INTERSTITIAL)
+	provider.finished.emit(Ads.INTERSTITIAL, false)
+	provider.finished.emit(Ads.INTERSTITIAL, false)
+	await create_timer(1.0).timeout
+	check("the next level opens after the ad closes", app.key == following and app.next_level_after_ad.is_empty())
+	app.ads.first_wins = Ads.WINS_BETWEEN_ADS
+	check("the cooldown prevents another interstitial", not app.ads.can_interstitial())
 	app.queue_free()
 	await process_frame
 
