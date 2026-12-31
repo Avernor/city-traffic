@@ -1,0 +1,40 @@
+= dumbbell Hard
+L 0 -38 2 each
+notool
+S
+T
+= fiveways Hard
+J 0 -15 Round
+notool
+S
+T
+= lanedrop Hard
+L 180 0 2 each
+notool
+S
+T
+= morning Hard
+L 0 0 One-way
+notool
+S
+T
+= noleft Hard
+J 0 0 No left
+notool
+S
+T
+= oldnew Hard
+L -150 -130 1 each
+notool
+S
+T
+= priority Hard
+J 0 0 No left
+notool
+S
+T
+= stagger Hard
+L 45 0 2 each
+notool
+S
+T

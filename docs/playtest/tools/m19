@@ -1,0 +1,41 @@
+= fiveways Hard
+J 0 0 Round
+notool
+S
+T
+= lanedrop Hard
+L 180 0 2 each
+notool
+S
+T
+= stagger Hard
+L 45 0 2 each
+notool
+S
+T
+= oldnew Hard
+L -150 -130
+notool
+S
+T
+= village Hard
+L 36 0
+notool
+S
+T
+= shift Hard
+L 0 -40
+notool
+S
+T
+= priority Hard
+J 0 0 No left
+shot h1
+notool
+S
+T
+= sideroad Hard
+L 0 0
+notool
+S
+T

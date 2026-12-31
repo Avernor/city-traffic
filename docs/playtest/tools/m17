@@ -1,0 +1,213 @@
+= downtown
+see 0 -300 1.6
+notool
+mtap 0 -300
+option Whole
+wait 0.3
+shot z1
+plan
+way 2
+wait 0.3
+see 0 -100 1.6
+notool
+mtap 0 -100
+plan
+way 1
+wait 0.3
+see 0 100 1.6
+notool
+mtap 0 100
+plan
+way 2
+wait 0.3
+see 0 300 1.6
+notool
+mtap 0 300
+plan
+way 1
+wait 0.3
+see -300 0 1.6
+notool
+mtap -300 0
+plan
+way 1
+wait 0.3
+see -100 0 1.6
+notool
+mtap -100 0
+plan
+way 2
+wait 0.3
+see 100 0 1.6
+notool
+mtap 100 0
+plan
+way 1
+wait 0.3
+see 300 0 1.6
+notool
+mtap 300 0
+plan
+way 2
+wait 0.3
+S
+T
+= downtown
+see 0 -300 1.6
+notool
+mtap 0 -300
+option Whole
+wait 0.3
+shot z1
+plan
+way 1
+wait 0.3
+see 0 -100 1.6
+notool
+mtap 0 -100
+plan
+way 2
+wait 0.3
+see 0 100 1.6
+notool
+mtap 0 100
+plan
+way 1
+wait 0.3
+see 0 300 1.6
+notool
+mtap 0 300
+plan
+way 2
+wait 0.3
+see -300 0 1.6
+notool
+mtap -300 0
+plan
+way 2
+wait 0.3
+see -100 0 1.6
+notool
+mtap -100 0
+plan
+way 1
+wait 0.3
+see 100 0 1.6
+notool
+mtap 100 0
+plan
+way 2
+wait 0.3
+see 300 0 1.6
+notool
+mtap 300 0
+plan
+way 1
+wait 0.3
+S
+T
+= downtown
+see -300 0 1.6
+notool
+mtap -300 0
+option Whole
+wait 0.3
+option 2 each
+wait 0.3
+mtap -300 0
+see 300 0 1.6
+mtap 300 0
+wait 0.3
+option 2 each
+notool
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+S
+T
+= capital
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+see 341 141 1.6
+notool
+mtap 341 141
+option Whole
+wait 0.3
+plan
+option 2 each
+S
+T
+= capital
+B -283,-283 0,-400
+see 341 141 1.6
+notool
+mtap 341 141
+option Whole
+wait 0.3
+plan
+option 2 each
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+S
+T
+= capital
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+J 400 0 Round
+J 0 400 Round
+J -400 0 Round
+J 0 -400 Round
+notool
+S
+T
+= games
+J 120 0 No lights
+S
+T
+= games
+J -120 0 Round
+S
+T
+= ladder
+B 400,140 400,-140
+S
+T
+= canal
+J 0 70 Round
+S
+T

@@ -1,0 +1,46 @@
+= stagger Hard
+L 0 0
+notool
+S
+T
+= lanedrop Hard
+L 60 0
+notool
+S
+T
+= oldnew Hard
+L 0 -130 Both
+notool
+S
+T
+= sideroad Hard
+L 0 150
+notool
+S
+T
+= estate Hard
+B -300,-60 -300,180
+S
+T
+= promenade Hard
+shot h3
+T
+C
+T
+press Give me a hint
+wait 2
+text
+= downtown Hard
+T
+C
+T
+press Give me a hint
+wait 2
+text
+= games Hard
+T
+C
+T
+press Give me a hint
+wait 2
+text
