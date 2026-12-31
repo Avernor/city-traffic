@@ -19,7 +19,10 @@ constexpr double kLongGreen = 45, kShortGreen = 20;  // Where one direction is f
 
 bool isStraight(Vec2 in, Vec2 out) { return dot(in, out) > 0 && std::abs(cross(in, out)) < dot(in, out); }
 
-bool isLeft(Vec2 in, Vec2 out) { return !isStraight(in, out) && cross(in, out) < 0; }
+int movement(Vec2 in, Vec2 out) {
+  if (isStraight(in, out)) return kTurnStraight;
+  return cross(in, out) < 0 ? kTurnLeft : kTurnRight;
+}
 
 // Orders directions from sharp right to sharp left without trigonometry: 0 to 4.
 double turnOrder(Vec2 in, Vec2 out) { return cross(in, out) > 0 ? 1 + dot(in, out) : 3 - dot(in, out); }
@@ -45,6 +48,24 @@ bool Network::leads(int link, int nextLink) const {
   for (int k = 0; k < links[link].lanes; k++)
     if (serves(links[link].firstLane + k, nextLink)) return true;
   return false;
+}
+
+int Network::laneTurnMask(int lane) const {
+  if (lane < 0 || lane >= static_cast<int>(lanes.size())) return 0;
+  const Vec2 in = heading(lanes[lane].link);
+  int mask = 0;
+  for (int turn : lanes[lane].turns) mask |= movement(in, leaving(turns[turn].toLink));
+  return mask;
+}
+
+int Network::turnOptions(int link) const {
+  if (link < 0 || link >= static_cast<int>(links.size()) || links[link].lanes == 0) return 0;
+  const int node = links[link].to;
+  const Vec2 in = heading(link);
+  int mask = 0;
+  for (int back : junctions[node].approaches)
+    if (back != link && links[back ^ 1].lanes > 0) mask |= movement(in, leaving(back ^ 1));
+  return nodes[node].noLeft ? mask & ~kTurnLeft : mask;
 }
 
 std::string Network::build() {
@@ -165,43 +186,66 @@ std::string Network::buildLinks() {
 void Network::buildTurns(int node) {
   Junction& junction = junctions[node];
   for (int in : junction.approaches) {
-    if (links[in].lanes == 0) continue;
+    auto& masks = roads[in / 2].turnMasks[1 - in % 2];
+    const int inLanes = links[in].lanes;
+    if (inLanes == 0) {
+      masks.clear();
+      continue;
+    }
     const Vec2 inDirection = heading(in);
     struct Exit {
       double order;
       int link;
       Vec2 direction;
+      int movement;
     };
     std::vector<Exit> exits;
+    int options = 0;
     for (int back : junction.approaches) {
       if (back == in || links[back ^ 1].lanes == 0) continue;  // No U-turns.
       const Vec2 out = leaving(back ^ 1);
-      if (nodes[node].noLeft && isLeft(inDirection, out)) continue;
-      exits.push_back({turnOrder(inDirection, out), back ^ 1, out});
+      const int way = movement(inDirection, out);
+      if (nodes[node].noLeft && way == kTurnLeft) continue;
+      exits.push_back({turnOrder(inDirection, out), back ^ 1, out, way});
+      options |= way;
     }
     std::sort(exits.begin(), exits.end(), [](const Exit& a, const Exit& b) {
       return std::tie(a.order, a.link) < std::tie(b.order, b.link);
     });
 
-    const int inLanes = links[in].lanes;
-    const bool straightOn = std::any_of(exits.begin(), exits.end(),
-                                        [&](const Exit& e) { return isStraight(inDirection, e.direction); });
+    if (!masks.empty()) {
+      for (int& mask : masks) mask &= options;
+      // Another edit may have closed a movement. Return to automatic if a lane would be left without an exit.
+      if (roadCount(node) < 3 || masks.size() != static_cast<size_t>(inLanes) ||
+          std::any_of(masks.begin(), masks.end(), [](int mask) { return mask == 0; }))
+        masks.clear();
+    }
+    const bool automatic = masks.empty();
+    const bool straightOn = (options & kTurnStraight) != 0;
     for (size_t e = 0; e < exits.size(); e++) {
+      const int way = exits[e].movement;
       // The rightmost turn uses the kerb lane and the leftmost the inner lane. Straight on uses every lane.
       int low = 0, high = inLanes - 1;
-      if (exits.size() > 1 && !isStraight(inDirection, exits[e].direction)) {
+      if (automatic && exits.size() > 1 && way != kTurnStraight) {
         // Where the road ends, they share the lanes.
         if (e == 0) high = straightOn ? 0 : (inLanes - 1) / 2;
         if (e == exits.size() - 1) low = straightOn ? inLanes - 1 : inLanes / 2;
       }
       const Link& out = links[exits[e].link];
-      const bool left = isLeft(inDirection, exits[e].direction);
+      const bool left = way == kTurnLeft;
+      const int count = automatic ? high - low + 1
+                                  : static_cast<int>(std::count_if(masks.begin(), masks.end(),
+                                                                   [&](int mask) { return mask & way; }));
+      int order = 0;
       for (int from = low; from <= high; from++) {
+        if (!automatic && !(masks[from] & way)) continue;
+        // Side by side: left turns count the lanes from the inside, everyone else from the kerb.
+        const int matched = left && (!automatic || low > 0)
+                                ? std::max(0, out.lanes - count + order)
+                                : std::min(automatic ? from : order, out.lanes - 1);
+        order++;
         for (int to = 0; to < out.lanes; to++) {
-          // Side by side: left turns count the lanes from the inside, everyone else from the kerb.
-          if (high > low && to != (left && low > 0 ? std::max(0, out.lanes - 1 - (high - from))
-                                                   : std::min(from, out.lanes - 1)))
-            continue;
+          if (count > 1 && to != matched) continue;
           Turn turn;
           turn.node = node;
           turn.fromLane = links[in].firstLane + from;
@@ -519,6 +563,7 @@ std::string makeRing(Network& network, int centre) {
     while (!road.via.empty() && norm(road.via.front() - line[0]) < kRingPiece)
       road.via.erase(road.via.begin());
     if (road.b == centre) std::reverse(road.via.begin(), road.via.end());
+    road.turnMasks[road.b == centre ? 1 : 0].clear();
     (road.b == centre ? road.b : road.a) = node;
   }
   for (size_t i = 0; i < arms.size(); i++) {

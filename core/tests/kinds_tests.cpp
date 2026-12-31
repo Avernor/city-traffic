@@ -1,4 +1,4 @@
-// Tests of one-way roads, bridges, tunnels, roundabouts, signs and saved designs.
+// Tests of one-way roads, bridges, tunnels, roundabouts, signs, lane turns and saved designs.
 #include "editing.hpp"
 #include "rushhour.hpp"
 #include "watched.hpp"
@@ -354,6 +354,94 @@ void stubsHaveNoPriority() {
       CHECK(turn.rank == 1);
 }
 
+Scenario laneTurnScenario() {
+  std::string text = kCross;
+  text.replace(text.find("road w c lanes 1"), std::string("road w c lanes 1").size(), "road w c lanes 2");
+  text.replace(text.find("road s c"), std::string("road s c").size(), "road c s");
+  return parse(text);
+}
+
+void assignLaneTurns() {
+  Scenario s = laneTurnScenario();
+  Editor editor(s);
+  const Network& network = editor.network();
+  const int kerb = network.links[0].firstLane;
+  CHECK(network.turnOptions(0) == (kTurnLeft | kTurnStraight | kTurnRight));
+  CHECK(network.laneTurnMask(kerb) == (kTurnStraight | kTurnRight));
+  CHECK(network.laneTurnMask(kerb + 1) == (kTurnLeft | kTurnStraight));
+  CHECK(!editor.planLaneTurns(-1, 1, {kTurnRight}).problem.empty());
+  CHECK(!editor.planLaneTurns(0, 0, {kTurnRight, kTurnStraight}).problem.empty());
+  CHECK(!editor.planLaneTurns(0, 1, {kTurnRight}).problem.empty());
+  CHECK(!editor.planLaneTurns(0, 1, {kTurnRight, 0}).problem.empty());
+  CHECK(!editor.planLaneTurns(0, 1, {kTurnRight, 8}).problem.empty());
+
+  Watched traffic(s);
+  traffic.run(300);
+  make(editor, editor.planLaneTurns(0, 1, {kTurnLeft | kTurnStraight, kTurnRight}));
+  CHECK(network.laneTurnMask(kerb) == (kTurnLeft | kTurnStraight));
+  CHECK(network.laneTurnMask(kerb + 1) == kTurnRight);
+  CHECK(network.turnOptions(0) == (kTurnLeft | kTurnStraight | kTurnRight));
+  traffic.changeRoads(network);
+  traffic.run(60);
+  CHECK(editor.undo());
+  CHECK(network.laneTurnMask(kerb) == (kTurnStraight | kTurnRight));
+  CHECK(editor.redo());
+  CHECK(network.laneTurnMask(kerb + 1) == kTurnRight);
+
+  make(editor, editor.planLaneTurns(3, 0, {kTurnStraight}));
+  CHECK(network.laneTurnMask(network.links[7].firstLane) == kTurnStraight);
+  s.network = network;
+  CHECK(!s.missingRoutes().empty());
+
+  make(editor, editor.planControl(4, Control::kSignal, {}, true));
+  CHECK(network.turnOptions(0) == (kTurnStraight | kTurnRight));
+  CHECK(network.roads[0].turnMasks[1] == (std::vector<int>{kTurnStraight, kTurnRight}));
+  CHECK(!editor.planLaneTurns(0, 1, {kTurnLeft, kTurnRight}).problem.empty());
+  CHECK(editor.undo());
+  make(editor, editor.planLaneTurns(0, 1, {kTurnLeft, kTurnRight}));
+  make(editor, editor.planControl(4, Control::kSignal, {}, true));
+  CHECK(network.roads[0].turnMasks[1].empty());
+  CHECK(network.laneTurnMask(kerb) == (kTurnStraight | kTurnRight));
+  make(editor, editor.planControl(4, Control::kRoundabout));
+  CHECK(network.roads[3].turnMasks[0].empty());
+  CHECK(!editor.planLaneTurns(3, 0, {kTurnStraight}).problem.empty());
+  CHECK(editor.undo());
+  CHECK(network.roads[3].turnMasks[0] == std::vector<int>{kTurnStraight});
+}
+
+void saveAndSplitTurnLanes() {
+  const Scenario s = laneTurnScenario();
+  Editor editor(s), loaded(s);
+  const std::string legacy = editor.save();
+  CHECK(legacy.find("roads-2 ") == 0 && loaded.restore(legacy) && loaded.save() == legacy);
+  const std::vector<int> masks{kTurnStraight | kTurnRight, kTurnLeft};
+  make(editor, editor.planLaneTurns(0, 1, masks));
+  const std::string saved = editor.save();
+  CHECK(saved.find("roads-3 ") == 0 && loaded.restore(saved) && loaded.save() == saved);
+  CHECK(loaded.network().roads[0].turnMasks[1] == masks);
+  CHECK(!loaded.restore(saved.substr(0, saved.size() - 3)) && loaded.save() == saved);
+  make(loaded, loaded.planLaneTurns(0, 1, {}));
+  CHECK(loaded.save() == legacy);
+
+  make(editor, editor.planRoad({-220, 0}, {-220, -150}, 1, 2));
+  const Network& network = editor.network();
+  const int far = 0, near = 1, branch = 5;
+  CHECK(network.roads.size() == 6 && network.roads[far].b == network.roads[near].a &&
+        network.roads[near].a == network.roads[branch].a && network.roads[near].b == 4);
+  CHECK(network.roads[near].turnMasks[1] == masks);
+  CHECK(network.roads[far].turnMasks[1].empty() && network.roads[near].turnMasks[0].empty());
+  const std::string split = editor.save();
+  CHECK(loaded.restore(split) && loaded.save() == split);
+  make(editor, editor.planLanes(near, 2, Flow::kForward));
+  CHECK(network.roads[near].turnMasks[1].empty());
+  CHECK(editor.undo());
+  make(editor, editor.planStreet(near, 1));
+  CHECK(network.roads[near].turnMasks[1].empty());
+  CHECK(editor.undo());
+  make(editor, editor.planDemolition(branch));
+  CHECK(network.roads[0].turnMasks[1] == masks);
+}
+
 // Everything at once, with cars on the roads.
 void randomKindsInTraffic() {
   uint64_t state = 5;
@@ -421,5 +509,7 @@ std::vector<Test> kindsTests() {
           {"no left turns in traffic", noLeftInTraffic},
           {"no left turns at the second of two close junctions", noLeftBehindJunction},
           {"stubs have no priority", stubsHaveNoPriority},
+          {"assign lane turns", assignLaneTurns},
+          {"save and split turn lanes", saveAndSplitTurnLanes},
           {"random kinds of roads in traffic", randomKindsInTraffic}};
 }

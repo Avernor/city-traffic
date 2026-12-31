@@ -77,6 +77,8 @@ class Editor {
   }
   Plan planDemolition(int road) const;
   Plan planLanes(int road, int lanes, Flow flow = Flow::kTwoWay) const;
+  // end is 0 for a or 1 for b. An empty list restores automatic turns at that end.
+  Plan planLaneTurns(int road, int end, const std::vector<int>& masks) const;
   // A road of a street, and whether it runs from a to b the same way along the street as the first one.
   struct StreetRoad {
     int road = 0;

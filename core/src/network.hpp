@@ -37,6 +37,7 @@ enum class Flow { kTwoWay, kForward, kBackward };  // Forward: only from a to b.
 enum class Height { kTunnel = -1, kGround = 0, kBridge = 1 };
 
 constexpr int kMostLanes = 4;  // In one direction.
+constexpr int kTurnLeft = 1, kTurnStraight = 2, kTurnRight = 4;
 
 struct Road {
   int a = 0, b = 0;
@@ -46,6 +47,8 @@ struct Road {
   Flow flow = Flow::kTwoWay;
   Height height = Height::kGround;
   int ring = -1;  // The junction around which this road is part of a roundabout.
+  // Incoming lanes at a and b, in order from the kerb. An empty list assigns turns automatically.
+  std::vector<int> turnMasks[2]{{}, {}};
 
   int allLanes() const { return flow == Flow::kTwoWay ? 2 * lanes : lanes; }
   double halfWidth() const { return allLanes() * kLaneWidth / 2; }
@@ -108,12 +111,15 @@ class Network {
   std::vector<Path> middles;            // For each road, from a to b: its centre line between the junctions.
   std::vector<std::vector<int>> rings;  // For each roundabout: its lanes.
 
-  // Derives the rest from nodes and roads. Returns what is wrong, or an empty string.
+  // Derives links and turns, removing lane rules invalidated by road or junction changes.
+  // Returns what is wrong, or an empty string.
   std::string build();
 
   int roadCount(int node) const { return static_cast<int>(junctions[node].approaches.size()); }
   bool serves(int lane, int nextLink) const;
   bool leads(int link, int nextLink) const;  // From any of its lanes.
+  int laneTurnMask(int lane) const;          // The movements this lane can make now.
+  int turnOptions(int link) const;  // The movements the approach can offer before assigning its lanes.
 
  private:
   std::string buildLinks();

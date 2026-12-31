@@ -17,6 +17,7 @@ constexpr double kJunctionPull = 30;     // A place on a road this close to its 
 constexpr double kRoadGap = 1;           // Between the kerbs of roads that do not meet.
 constexpr int kMostJunctions = 40;       // On one new road.
 const char* const kSavedAs = "roads-2";  // First word of a saved design: the version of its format.
+const char* const kSavedWithTurnMasks = "roads-3";
 constexpr double kStraight =
     0.04;  // A stroke that bends less than this share of its length is meant straight.
 constexpr double kStraightEnd = 20;        // Metres without a bend at a junction, so that any junction fits.
@@ -303,6 +304,8 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
            near(second.via.front(), second.via.size() > 1 ? second.via[1] : network.nodes[second.b].position))
       second.via.erase(second.via.begin());
     first.b = second.a = node;
+    first.turnMasks[1].clear();
+    second.turnMasks[0].clear();
     network.roads[road] = first;
     // Next to each other, so that the order of roads at the other junctions stays the same.
     network.roads.insert(network.roads.begin() + static_cast<std::ptrdiff_t>(road + 1), second);
@@ -473,9 +476,31 @@ Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
   if (flow != changed.flow && (isGate(changed.a) || isGate(changed.b)))
     return refused("this road leads off the map, so its direction has to stay");
   const bool wider = (flow == Flow::kTwoWay ? 2 * lanes : lanes) > changed.allLanes();
+  if (lanes != changed.lanes || flow != changed.flow)
+    for (auto& masks : changed.turnMasks) masks.clear();
   changed.lanes = lanes;
   changed.flow = flow;
   return finished(std::move(design), wider ? std::vector<int>{road} : std::vector<int>{});
+}
+
+Editor::Plan Editor::planLaneTurns(int road, int end, const std::vector<int>& masks) const {
+  if (road < 0 || isRing(road) || end < 0 || end > 1) return refused("this road end cannot be edited");
+  const Road& original = design_.network.roads[road];
+  const int node = end == 0 ? original.a : original.b;
+  if (design_.network.nodes[node].control == Control::kRoundabout || built_.roadCount(node) < 3)
+    return refused("lane turns need a junction of three or more roads outside a roundabout");
+  const int in = road * 2 + 1 - end;
+  const int lanes = built_.links[in].lanes;
+  if (lanes == 0) return refused("no traffic goes towards that end");
+  if (!masks.empty()) {
+    if (masks.size() != static_cast<size_t>(lanes)) return refused("choose turns for every incoming lane");
+    const int options = built_.turnOptions(in);
+    if (std::any_of(masks.begin(), masks.end(), [&](int mask) { return !mask || (mask & options) != mask; }))
+      return refused("choose at least one available turn for each lane");
+  }
+  Design design = design_;
+  design.network.roads[road].turnMasks[end] = masks;
+  return finished(std::move(design), {});
 }
 
 static Flow turned(Flow flow) {
@@ -537,12 +562,15 @@ Editor::Plan Editor::planStreet(int road, int lanes, Flow flow) const {
   for (const StreetRoad& piece : street(road)) {
     Road& changed = design.network.roads[piece.road];
     const int width = changed.allLanes();
+    const Flow oldFlow = changed.flow;
     if (flow == before) {
       changed.lanes = lanes;
     } else if (!isGate(changed.a) && !isGate(changed.b)) {
       changed.flow = piece.along ? flow : turned(flow);
       changed.lanes = flow == Flow::kTwoWay ? std::max(width / 2, 1) : width;
     }
+    if (changed.flow != oldFlow || changed.allLanes() != width)
+      for (auto& masks : changed.turnMasks) masks.clear();
     if (changed.allLanes() > width) wider.push_back(piece.road);
   }
   return finished(std::move(design), wider);
@@ -621,6 +649,12 @@ Editor::Plan Editor::finished(Design design, const std::vector<int>& changed) co
   if (!check(built, rings)) return plan;
   plan.problem = withoutName(built.build());
   if (!plan.problem.empty()) return plan;
+  for (size_t r = 0; r < design.network.roads.size(); r++) {
+    for (int end : {0, 1}) {
+      auto& masks = design.network.roads[r].turnMasks[end];
+      if (!masks.empty()) masks = built.roads[r].turnMasks[end];
+    }
+  }
   plan.bought = boughtFor(design, built);
   plan.cost = costOf(design, plan.bought.size());
   plan.design = std::move(design);
@@ -661,6 +695,7 @@ void Editor::tidy(Design& design) const {
     if (norm(closest(lineIn[lineIn.size() - 2], after[1], here) - here) > 0.001) road.via.push_back(here);
     road.via.insert(road.via.end(), network.roads[out].via.begin(), network.roads[out].via.end());
     road.b = network.roads[out].b;
+    road.turnMasks[1] = std::move(network.roads[out].turnMasks[1]);
     network.roads.erase(network.roads.begin() + out);
     design.origin.erase(design.origin.begin() + out);
     count[n] = 0;
@@ -786,8 +821,11 @@ std::string Editor::save() const {
   out.imbue(std::locale::classic());
   out.precision(17);
   const Network& network = design_.network;
-  out << kSavedAs << ' ' << network.nodes.size() << ' ' << network.roads.size() << ' ' << design_.strokes
-      << ' ' << fingerprint() << '\n';
+  const bool withMasks = std::any_of(network.roads.begin(), network.roads.end(), [](const Road& road) {
+    return !road.turnMasks[0].empty() || !road.turnMasks[1].empty();
+  });
+  out << (withMasks ? kSavedWithTurnMasks : kSavedAs) << ' ' << network.nodes.size() << ' '
+      << network.roads.size() << ' ' << design_.strokes << ' ' << fingerprint() << '\n';
   for (const Node& n : network.nodes)
     out << n.position.x << ' ' << n.position.y << ' ' << static_cast<int>(n.control) << ' ' << n.favoured.x
         << ' ' << n.favoured.y << ' ' << n.noLeft << '\n';
@@ -797,6 +835,12 @@ std::string Editor::save() const {
         << static_cast<int>(road.flow) << ' ' << static_cast<int>(road.height) << ' ' << design_.origin[r]
         << ' ' << road.via.size();
     for (Vec2 p : road.via) out << ' ' << p.x << ' ' << p.y;
+    if (withMasks) {
+      for (const auto& masks : road.turnMasks) {
+        out << ' ' << masks.size();
+        for (int mask : masks) out << ' ' << mask;
+      }
+    }
     out << '\n';
   }
   return out.str();
@@ -811,8 +855,10 @@ bool Editor::restore(const std::string& text) {
   Design& design = plan.design;
   uint64_t scenario = 0;
   in >> mark >> nodes >> roads >> design.strokes >> scenario;
-  if (!in || mark != kSavedAs || nodes < original_.nodes.size() || nodes > 5000 || roads < 1 ||
-      roads > 5000 || design.strokes < 0 || design.strokes > 1000000 || scenario != fingerprint())
+  const bool withMasks = mark == kSavedWithTurnMasks;
+  if (!in || (mark != kSavedAs && !withMasks) || nodes < original_.nodes.size() || nodes > 5000 ||
+      roads < 1 || roads > 5000 || design.strokes < 0 || design.strokes > 1000000 ||
+      scenario != fingerprint())
     return false;
   auto point = [&](Vec2& p) { in >> p.x >> p.y; };
   for (size_t n = 0; n < nodes; n++) {
@@ -846,16 +892,37 @@ bool Editor::restore(const std::string& text) {
     road.height = static_cast<Height>(height);
     road.via.resize(points);
     for (Vec2& p : road.via) point(p);
+    if (withMasks) {
+      for (auto& masks : road.turnMasks) {
+        size_t count = 0;
+        in >> count;
+        if (!in || (count != 0 && count != static_cast<size_t>(road.lanes))) return false;
+        masks.resize(count);
+        for (int& mask : masks) {
+          in >> mask;
+          if (!in || mask < 1 || mask > (kTurnLeft | kTurnStraight | kTurnRight)) return false;
+        }
+      }
+    }
     design.network.roads.push_back(road);
     design.origin.push_back(origin);
   }
   if (!in) return false;
+  if (withMasks) {
+    in >> std::ws;
+    if (!in.eof()) return false;
+  }
   // The roads off the map cannot change much, so they show whether it is the same scenario.
   const std::vector<int> count = countRoads(design.network), before = countRoads(original_);
   for (size_t n = 0; n < gates_.size(); n++)
     if (gates_[n] && count[n] != before[n]) return false;
   plan.built = design.network;
   if (!withRoundabouts(plan.built).empty() || !plan.built.build().empty()) return false;
+  if (withMasks) {
+    for (size_t r = 0; r < roads; r++)
+      for (int end : {0, 1})
+        if (design.network.roads[r].turnMasks[end] != plan.built.roads[r].turnMasks[end]) return false;
+  }
   return commit(plan);
 }
 
