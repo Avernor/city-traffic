@@ -75,6 +75,11 @@ func loop() -> void:
 					var t0 := t
 					while app.lapse > 0 and t - t0 < 30: await wait(0.05)
 					say("fly-by %.1f s, live %.0f goal %.0f" % [t - t0, app.map.core.congestion_now() if app.budgets else 0, app.map.core.target()]); await wait(0.3)
+				"way": # the first or second one-way choice
+					var w = []
+					for b in app.tools.options.get_children(): if b.text.strip_edges().begins_with("One-way"): w.append(b)
+					if w.size() < 2 or not w[0].is_visible_in_tree(): say("NO OPTION way")
+					else: await tap(w[int(rest) - 1].get_global_rect().get_center())
 				"option": # nth choice, or the first whose text starts so
 					var o = app.tools.options; var b: Button = null
 					for k in o.get_child_count():
