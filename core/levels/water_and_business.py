@@ -2,11 +2,11 @@ from kit import Level
 from country_and_old import L
 O = 'one-way roundabout signs'
 # ---- Water
-l = L('ferry', 'The ferry has retired', 'river', 'The ferry is gone, and the only bridge is far upstream. The whole town drives around.', '=build demolish lanes bridge', target=40, most=2500000)
+l = L('ferry', 'The ferry has retired', 'river', 'The ferry is gone, and the whole town drives round by the one old bridge. Its roads cannot get wider. Where would you build the new one?', '=build demolish bridge', target=40, most=2500000)
 l.water((-700, -60), (260, -60), (700, -100), (700, 60), (260, 60), (-700, 60))
 l.n(west=(-440, -200), a=(-160, -200), b=(180, -200), east=(440, -200), sw=(-440, 200), c=(-160, 200), d=(180, 200), se=(440, 200), hill=(-160, -400), beach=(-160, 400), u=(330, -200), v=(330, 200))
 l.path('west a b u east').path('sw c d v se').r('u', 'v', kind='bridge').r('hill', 'a').r('beach', 'c')
-l.d('hill', 'beach', 190, 190).d('west', 'sw', 150, 150).d('west', 'se', 60).d('sw', 'east', 60).d('west', 'east', 60).houses(10)
+l.d('hill', 'beach', 182, 182).d('west', 'sw', 144, 144).d('west', 'se', 58).d('sw', 'east', 58).d('west', 'east', 58).houses(10)
 
 l = L('canal', 'Behind the canal', 'river', 'A dead straight canal with three small bridges, and all traffic picks the middle one.', '=demolish lanes lights one-way roundabout signs', target=48, most=1200000)
 l.water((-500, -18), (500, -18), (500, 18), (-500, 18))
