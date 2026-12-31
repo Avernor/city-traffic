@@ -1,0 +1,13 @@
+= ferry
+L 0 0
+see 0 0 0.8
+shot b1
+= hospital
+press Build
+wait 0.5
+shot b2
+mdrag -300 -200 300 -200
+wait 1
+press @yes
+wait 12
+shot b3
