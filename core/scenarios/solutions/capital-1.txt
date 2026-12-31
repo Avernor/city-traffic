@@ -1,23 +1,5 @@
-# $2244k, 39%
-lanes 145 60 two-way 2
-lanes 510 0 two-way 2
+# $1049k, 33%
+build two-way 2 -283 -283 0 -400
 lanes 341 141 two-way 2
-lanes 60 145 two-way 2
-lanes 360 360 two-way 2
-lanes 141 341 two-way 2
-lanes 0 510 two-way 2
 lanes -141 341 two-way 2
-lanes -360 360 two-way 2
-lanes -341 141 two-way 2
-lanes -145 -60 two-way 2
-lanes -510 0 two-way 2
 lanes -341 -141 two-way 2
-lanes -60 -145 two-way 2
-lanes -360 -360 two-way 2
-lanes 60 -145 two-way 2
-lanes 0 -510 two-way 2
-lanes 141 -341 two-way 2
-lanes 145 -60 two-way 2
-lanes 341 -141 two-way 2
-junction 0 -170 give-way
-demolish -147 56

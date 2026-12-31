@@ -4,7 +4,7 @@ seed 7
 target 40
 delay-limit 100
 tools build demolish lanes lights
-budget 800000 450000 280000
+budget 180000 110000 70000
 
 node west -380 0
 node east 380 0
@@ -19,14 +19,14 @@ road b east lanes 1 speed 50
 road quarry a lanes 1 speed 50
 road lake b lanes 1 speed 50
 
-demand quarry lake 446
-demand lake quarry 446
-demand west east 351
-demand east west 351
-demand quarry east 81
-demand east quarry 54
-demand lake west 81
-demand west lake 54
+demand quarry lake 419
+demand lake quarry 419
+demand west east 330
+demand east west 330
+demand quarry east 76
+demand east quarry 51
+demand lake west 76
+demand west lake 51
 
 house -286 -160 -228 -74
 house -348 66 -260 164

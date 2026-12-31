@@ -1,4 +1,3 @@
-# $1297k, 20%
-lanes 200 209 two-way 2
-build two-way 1 bridge -314 -157 -105 160
-demolish 200 160
+# $620k, 19%
+lanes 200 97 two-way 2
+lanes 480 160 two-way 2

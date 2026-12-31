@@ -87,7 +87,8 @@ l.n(nw=(-520, -200), sw=(-520, 200), a=(-130, 0), b=(130, 0), ne=(520, -200), se
 l.r('nw', 'a', 2, 70).r('sw', 'a', 2, 70).r('a', 'b', 2, 70).r('b', 'ne', 2, 70).r('b', 'se', 2, 70)
 l.d('nw', 'se', 360).d('sw', 'ne', 360).d('nw', 'ne', 160).d('sw', 'se', 160).houses(9, gap=22)
 l.scales = [1.15, 1.2, 1.25]; l.patience = 2
-l.ideas = ['build two-way 2 bridge -270 -72 270 72\n', 'build two-way 1 bridge -270 -72 270 72\n', 'build two-way 1 -325 -125 325 -125\nbuild two-way 1 -325 125 325 125\n', 'build two-way 1 -325 -125 325 -125\n']
+l.ideas = ['build two-way 1 -325 -125 325 -125\nbuild two-way 1 -325 125 325 125\n', 'build two-way 1 -325 -125 325 -125\n']
+l.idea('weave')
 
 l = L('toofar', 'The next exit is far', 'motorway', 'The motorway cuts the town in two. There is one bridge over it, and it is narrow.', O+' bridge tunnel', target=42, most=3500000)
 motorway(l, ['w', 'e'], [-620, 620], 0, gap=9)
@@ -113,6 +114,7 @@ l.lights('n11', 'n21', 'n12', 'n22'); l.patience = 4; l.big = True; l.start = 80
 for a, b, v in (('w1', 'e1', 180), ('w2', 'e2', 180), ('t1', 'u1', 160), ('t2', 'u2', 160), ('w0', 'u3', 60), ('t0', 'e3', 60), ('t3', 'w3', 60), ('e0', 'u0', 60), ('t2', 'e2', 60)): l.d(a, b, v)
 for a, b in (('n01', 'n11'), ('n11', 'n21'), ('n21', 'n31'), ('n21', 'n22'), ('n22', 'n23')): l.tight(a, b, depth=40, end=26)
 l.houses(20, gap=14, size=(60, 90))
+l.idea('downtown')
 
 l = L('boulevard', 'The grand boulevard', 'centre', 'Four lanes, five traffic lights, and red at every single one.', O, target=44, most=2200000)
 l.n(west=(-620, 0), east=(620, 0)); N = []
@@ -153,6 +155,7 @@ for i in range(4): l.d('g%d' % i, 'g%d' % (i+4), 150)
 for i in range(8): l.d('g%d' % i, 'g%d' % ((i+3) % 8), 45, 45)
 for k in (0, 2, 4, 6): l.tight('o%d' % k, 'i%d' % k, depth=40, end=50)
 l.block(-90, -90, 90, 90).houses(16)
+l.idea('capital')
 
 l = L('games', 'Opening ceremony', 'centre', 'Tonight the whole world is watching, and the whole world is stuck in front of the arena.', O+' bridge tunnel', target=45, most=6000000)
 city(l, (-360, -120, 120, 360), (-200, 0, 200), speed=50, skip='n10-n20 n11-n21')
@@ -161,3 +164,4 @@ for g, v in (('w1', 130), ('e1', 130), ('t0', 80), ('t3', 80), ('u0', 80), ('u3'
 l.d('w0', 'e0', 120).d('w2', 'e2', 130).d('t1', 'u1', 90).d('t2', 'u2', 90).d('w0', 'u3', 50).d('w2', 't3', 50)
 for a, b in (('n00', 'n10'), ('n20', 'n30'), ('n12', 'n22')): l.tight(a, b, depth=40, end=26)
 l.houses(16)
+l.idea('games')

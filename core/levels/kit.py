@@ -86,6 +86,9 @@ class Level:
                 b = (b[0]+4, b[1], b[2]-4, b[3]) if flat else (b[0], b[1]+4, b[2], b[3]-4)
             if s.room(b, 2.9): s.blocks.append(tuple(round(c) for c in b)); s.sale.add(s.blocks[-1])
         return s
+    def idea(s, name):
+        """A design in hand/ that the search starts from, because it hardly finds such a big one alone."""
+        s.ideas = getattr(s, 'ideas', [])+[open(f'{HERE}/hand/{name}.txt').read()]; return s
     def text(s, scale=1.0, budget=None):
         f = lambda v: ('%.1f' % v).rstrip('0').rstrip('.')
         o = ['traffic-scenario 1', '# '+s.title+'. '+s.story, 'seed %d' % s.seed, 'target %g' % s.target, 'delay-limit %g' % s.delay, 'tools '+' '.join(s.tools)]

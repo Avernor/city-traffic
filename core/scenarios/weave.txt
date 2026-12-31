@@ -4,7 +4,7 @@ seed 7
 target 39
 delay-limit 100
 tools build demolish lanes lights one-way roundabout bridge
-budget 650000 350000 210000
+budget 6000000 3750000 2500000
 
 node nw -520 -200
 node sw -520 200
@@ -19,14 +19,14 @@ road a b lanes 2 speed 70
 road b ne lanes 2 speed 70
 road b se lanes 2 speed 70
 
-demand nw se 450
-demand se nw 450
-demand sw ne 450
-demand ne sw 450
-demand nw ne 200
-demand ne nw 200
-demand sw se 200
-demand se sw 200
+demand nw se 423
+demand se nw 423
+demand sw ne 423
+demand ne sw 423
+demand nw ne 188
+demand ne nw 188
+demand sw se 188
+demand se sw 188
 
 house 317 -63 408 11
 house -58 -156 35 -93
@@ -37,3 +37,31 @@ block -76 93 9 157
 house -466 -11 -386 46
 house -231 91 -165 147
 house -177 -134 -114 -81
+
+# More houses, which only fill the town.
+house 132 120 167 172
+house 292 -267 344 -207
+house -270 173 -235 242
+house -567 -83 -494 -34
+house -370 221 -322 279
+house 438 14 502 49
+house -299 -249 -226 -181
+house 374 -322 447 -259
+house -444 260 -396 307
+house 430 -51 491 -6
+house 540 58 581 110
+house -443 57 -367 96
+house -349 13 -275 47
+house 214 -19 292 15
+house -340 -50 -276 -16
+house 303 28 371 64
+house 356 246 427 314
+house 359 182 434 220
+house -59 25 10 84
+house -577 57 -526 103
+house -431 -313 -355 -254
+house 200 165 265 226
+house 329 -191 389 -157
+house 215 -141 284 -104
+house 423 86 498 125
+house -431 -216 -365 -178

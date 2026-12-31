@@ -1,0 +1,3 @@
+# $662k, 35%
+build one-way 2 -260 -150 -349 201
+junction 0 0 give-way

@@ -1,2 +1,3 @@
-# $50k, 40%
-lanes -9 -78 two-way 2
+# $100k, 42%
+lanes 61 36 two-way 2
+lanes -67 18 two-way 2

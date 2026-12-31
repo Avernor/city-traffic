@@ -4,7 +4,7 @@ seed 17
 target 40
 delay-limit 110
 tools build demolish lanes one-way bridge
-budget 3600000 2250000 1150000
+budget 2350000 1450000 950000
 node airfield -520 -260
 node hills -520 60
 node docks -520 340
@@ -30,22 +30,22 @@ road ne e lanes 1 speed 50
 road e se lanes 1 speed 50
 road w e lanes 1 speed 50 bridge
 
-demand airfield forest 119
-demand forest airfield 119
-demand airfield beach 42
-demand beach airfield 42
-demand hills beach 126
-demand beach hills 126
-demand docks mill 119
-demand mill docks 119
-demand docks forest 35
-demand forest docks 35
-demand hills mill 35
-demand mill hills 35
-demand airfield docks 49
-demand docks airfield 49
-demand forest mill 49
-demand mill forest 49
+demand airfield forest 115
+demand forest airfield 115
+demand airfield beach 41
+demand beach airfield 41
+demand hills beach 122
+demand beach hills 122
+demand docks mill 115
+demand mill docks 115
+demand docks forest 34
+demand forest docks 34
+demand hills mill 34
+demand mill hills 34
+demand airfield docks 48
+demand docks airfield 48
+demand forest mill 48
+demand mill forest 48
 
 water -70 -500 60 -500 90 -260 70 -60 80 160 60 340 90 560 -70 560 -90 340 -60 160 -80 -60 -60 -260
 block -320 -160 -220 -60

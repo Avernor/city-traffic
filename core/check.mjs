@@ -123,6 +123,12 @@ const checks = {
       }
     };
     await Promise.all(Array.from({ length: availableParallelism() }, work));
+    for (const [trick, reason] of [["nowhere", "leads nowhere"], ["unused", "hardly anyone uses"]]) {
+      const r = spawnSync(search, ["check", join(core, "tests", "tricks", `${trick}.txt`)], { encoding: "utf8" });
+      if (r.status === 1 && r.stdout.includes(reason)) continue;
+      console.log(`the check does not notice the trick in tests/tricks/${trick}.txt`);
+      bad++;
+    }
     console.log(`${levels.length} levels, ${bad} with a problem`);
     process.exit(bad ? 1 : 0);
   },

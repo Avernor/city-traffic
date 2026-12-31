@@ -66,9 +66,10 @@ An independent reviewer looked at the fixes above and found six problems. Two ar
 - **Unverified:** everything on a phone.
 
 ## Third round, after the review and the playtest of 0.7
-- **Loose ends:** the review of 0.7 found that some cheapest wins had a new road that leads nowhere. The search never accepts such a design now, and the level check refuses it.
 - **Houses:** all are for sale, also those along narrow streets. Only landmarks, special buildings (airport, border, citadel, games, pass, rails) and the first crossroads refuse a road.
-- **Bold wins:** downtown falls to one-way streets in alternating directions ($400,000, widening costs $1,645,000 or more), games to a single bridge ($1,448,000) or a cheaper mix, capital to closing the outer ring and widening parts of it ($1,356,000), weave to one slip road, ladder to the missing rung that its title names.
-- **Budgets:** the search for cheaper wins ran with houses for sale. Hard is a quarter above the cheapest known win, and a tenth above it where that costs more than a million.
-- **Checked:** see the pull request. **Unverified:** everything on a phone.
+- **Honest wins only:** two reviews found cheapest wins that no player would build, and wins that held on three rush hours by luck. The search now refuses a new road that leads nowhere or that fewer than 20 cars use, a road built only to be demolished, and a win that doesn't hold on at least three of five other days. `node core/check.mjs levels` refuses the first two, and proves that with two levels in `core/tests/tricks/`.
+- **Fewer cars** (3 to 9%) in the levels whose designs won only by luck.
+- **Bold wins:** downtown falls to one-way streets in alternating directions ($400,000), games to a single bridge or a cheaper mix, capital to closing the outer ring, weave to a flyover, ladder to the missing rung that its title names (two stars, widening is cheaper).
+- **Budgets:** Hard is a quarter above the cheapest known win, and a tenth above it where that costs more than a million.
+- **Unverified:** everything on a phone.
 - **Open:** noleft, priority and alleys are all won by one no-left sign. The cheapest win of harvest is an odd one-way diagonal, and the hints teach it. Second goals are an idea and not decided.

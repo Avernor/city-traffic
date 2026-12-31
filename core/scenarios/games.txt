@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 3600000 2250000 1500000
+budget 1950000 1200000 800000
 
 node n00 -360 -200
 node n01 -360 0
@@ -68,34 +68,34 @@ road arena plaza lanes 2 speed 30
 road plaza n11 lanes 1 speed 30
 road plaza n21 lanes 1 speed 30
 
-demand w1 arena 208
-demand arena w1 48
-demand e1 arena 208
-demand arena e1 48
-demand t0 arena 128
-demand arena t0 48
-demand t3 arena 128
-demand arena t3 48
-demand u0 arena 128
-demand arena u0 48
-demand u3 arena 128
-demand arena u3 48
-demand t1 arena 96
-demand arena t1 48
-demand u2 arena 96
-demand arena u2 48
-demand w0 e0 191
-demand e0 w0 191
-demand w2 e2 208
-demand e2 w2 208
-demand t1 u1 144
-demand u1 t1 144
-demand t2 u2 144
-demand u2 t2 144
-demand w0 u3 80
-demand u3 w0 80
-demand w2 t3 80
-demand t3 w2 80
+demand w1 arena 196
+demand arena w1 45
+demand e1 arena 196
+demand arena e1 45
+demand t0 arena 120
+demand arena t0 45
+demand t3 arena 120
+demand arena t3 45
+demand u0 arena 120
+demand arena u0 45
+demand u3 arena 120
+demand arena u3 45
+demand t1 arena 90
+demand arena t1 45
+demand u2 arena 90
+demand arena u2 45
+demand w0 e0 180
+demand e0 w0 180
+demand w2 e2 196
+demand e2 w2 196
+demand t1 u1 135
+demand u1 t1 135
+demand t2 u2 135
+demand u2 t2 135
+demand w0 u3 75
+demand u3 w0 75
+demand w2 t3 75
+demand t3 w2 75
 
 block -80 40 -16 150
 block 16 40 80 150

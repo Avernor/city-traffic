@@ -95,6 +95,7 @@ def balance(key, secs):
         if w['cost'] > easy or any(kinds(w['design']) == kinds(k['design']) and abs(w['cost']-k['cost']) < 1 for k in kept): continue
         kept.append(w)
         open(f'{SOL}/{key}-{len(kept)}.txt', 'w').write('# $%dk, %d%%\n' % (w['cost']/1000, w['cong'])+'\n'.join(w['design'])+'\n')
+    import town; town.fill(key)
     print('   budgets', easy//1000, normal//1000, hard//1000, ' solutions', len(kept), flush=True)
 
 if __name__ == '__main__':

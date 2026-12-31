@@ -4,7 +4,7 @@ seed 7
 target 45
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge tunnel
-budget 3800000 2350000 1550000
+budget 1600000 1000000 650000
 
 node i0 170 0 signal
 node i1 120 120
@@ -59,30 +59,30 @@ road i7 i0 lanes 1 speed 40
 road g7 o7 lanes 1 speed 60
 road o7 o0 lanes 1 speed 60
 
-demand g0 g4 142
-demand g4 g0 142
-demand g1 g5 142
-demand g5 g1 142
-demand g2 g6 142
-demand g6 g2 142
-demand g3 g7 142
-demand g7 g3 142
-demand g0 g3 43
-demand g3 g0 43
-demand g1 g4 43
-demand g4 g1 43
-demand g2 g5 43
-demand g5 g2 43
-demand g3 g6 43
-demand g6 g3 43
-demand g4 g7 43
-demand g7 g4 43
-demand g5 g0 43
-demand g0 g5 43
-demand g6 g1 43
-demand g1 g6 43
-demand g7 g2 43
-demand g2 g7 43
+demand g0 g4 129
+demand g4 g0 129
+demand g1 g5 129
+demand g5 g1 129
+demand g2 g6 129
+demand g6 g2 129
+demand g3 g7 129
+demand g7 g3 129
+demand g0 g3 39
+demand g3 g0 39
+demand g1 g4 39
+demand g4 g1 39
+demand g2 g5 39
+demand g5 g2 39
+demand g3 g6 39
+demand g6 g3 39
+demand g4 g7 39
+demand g7 g4 39
+demand g5 g0 39
+demand g0 g5 39
+demand g6 g1 39
+demand g1 g6 39
+demand g7 g2 39
+demand g2 g7 39
 
 house 220 -46 350 -6
 house 220 6 350 46

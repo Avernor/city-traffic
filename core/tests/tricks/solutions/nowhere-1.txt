@@ -1,0 +1,3 @@
+# Wins, but the second road leads nowhere.
+lanes -60 0 two-way 2
+build two-way 1 200 0 200 -150

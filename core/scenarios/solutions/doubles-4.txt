@@ -1,4 +1,0 @@
-# $60k, 25%
-junction -60 -44 give-way
-lanes 60 0 two-way 2
-junction 57 0 give-way

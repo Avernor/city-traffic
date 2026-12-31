@@ -1,2 +1,2 @@
 # $60k, 32%
-junction 0 0 lights no-left
+junction 16 0 lights no-left
