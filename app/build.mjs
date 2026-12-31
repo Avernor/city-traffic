@@ -1,4 +1,4 @@
-// Builds the app: node app/build.mjs linux | android
+// Builds the app: node app/build.mjs linux | android [--bundle]
 // Needs Godot 4.8, SCons and CMake on PATH. Android also needs ANDROID_HOME, JAVA_HOME, Godot's export templates and a keystore (app/README.md).
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -8,8 +8,9 @@ import { fileURLToPath } from "node:url";
 
 const GODOT_CPP = "7d69bf214ce5f4bd2a75ce9047f606bdd536e679"; // 10.0.1-stable, supports Godot 4.8
 const app = fileURLToPath(new URL(".", import.meta.url));
-const platform = process.argv[2];
+const [platform, mode, ...extra] = process.argv.slice(2);
 const arch = { linux: "x86_64", android: "arm64" }[platform];
+const bundle = platform === "android" && mode === "--bundle";
 
 const attempt = (cmd, ...args) => spawnSync(cmd, args, { cwd: app, stdio: "inherit", shell: process.platform === "win32" }).status;
 
@@ -20,8 +21,8 @@ function run(cmd, ...args) {
   }
 }
 
-if (!arch) {
-  console.error("usage: node app/build.mjs linux | android");
+if (!arch || (mode !== undefined && !bundle) || extra.length) {
+  console.error("usage: node app/build.mjs linux | android [--bundle]");
   process.exit(1);
 }
 
@@ -63,4 +64,9 @@ utimesSync(join(app, "bin", `libtraffic.${platform}.template_release.${arch}.so`
 // Godot 4.8 crashes on exit after the very first import of a project with an extension. The second one is clean.
 const imported = ["godot", "--headless", "--path", ".", "--import"];
 if (attempt(...imported) !== 0) run(...imported);
-if (platform === "android") run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/city-traffic.apk");
+if (bundle) {
+  const install = existsSync(join(app, "android", "build", "gradlew")) ? [] : ["--install-android-build-template"];
+  run("godot", "--headless", "--path", ".", ...install, "--export-release", "Google Play", "build/city-traffic.aab");
+} else if (platform === "android") {
+  run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/city-traffic.apk");
+}

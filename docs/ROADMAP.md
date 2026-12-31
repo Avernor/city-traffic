@@ -20,6 +20,20 @@ Prototype scope and milestones 1 and 2 approved by the Product Owner on 2026-12-
 
 The Android monetisation experiment uses Google's test ads to evaluate an optional early hint and an occasional break between levels. [TASK-013](tasks/TASK-013-rewarded-ad-placement.md)
 
+## Google Play release plan
+
+Keep the current 59-level campaign and Free Play as the launch scope. Start the bundle and campaign work in parallel so the first Play test can begin as soon as the account and listing are ready.
+
+| Step | Work | Ready when |
+| :- | :- | :- |
+| 1. Prepare the Android bundle | Add a repeatable signed `.aab` build for `org.citytraffic.game`. Validate API 36 and 16 KB compatibility locally. Confirm the application ID in Play Console and use the developer's upload key for the submitted build. | The owner-signed bundle installs through Play's internal track, opens the first level, and saves and reloads progress. [TASK-014](tasks/TASK-014-google-play-bundle.md) |
+| 2. Finish campaign balance | Reproduce and address the cheap wins in Canal, Lane Drop, Ferry and Downtown. Replace the Harvest hint. Verify that each revised level still has achievable solutions within budget. | The documented shortcuts no longer win and the intended solutions and hints pass the level checks. [TASK-015](tasks/TASK-015-campaign-release-balance.md) |
+| 3. Prepare the listing and privacy disclosures | Verify the developer account. Prepare the icon, feature graphic, screenshots, descriptions, support contact, privacy policy, Data safety form, content rating, target audience and ads declarations. For live ads, configure production AdMob and applicable consent, and exercise the two placements on Android. | Console's store listing and App content sections are complete and match the build submitted. [Play App content](https://support.google.com/googleplay/android-developer/answer/9859455) · [AdMob consent](https://developers.google.com/admob/android/next-gen/privacy) |
+| 4. Run the device and closed tests | Recruit testers while building. Observe five new players at the first jam without coaching. Test sound, vibration, lane turns, **Before and after**, and ad reward, dismissal and offline behavior. Benchmark a cheaper Android phone and measure battery drain for an hour at normal speed. Collect Play's pre-launch report and resolve release blockers. | Five new players improve the first jam unaided and most want another try. The reference and cheaper phone meet the budgets below. The Play account's closed-test and production-access requirements are satisfied. [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) |
+| 5. Submit and launch | Submit the tested production bundle and final listing for Play review. Verify ads and policy status for the launch configuration. Use managed publishing if available to control when it goes live. | Google approves the release and the Product Owner approves going live. Monitor Android vitals and tester reports after launch. |
+
+For eligible personal accounts created after November 13, 2023, plan for at least 12 testers to stay opted in continuously for 14 days before applying for production access. Check the actual account's requirements in Play Console. The five observed gameplay sessions can take place inside the same closed test. [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465)
+
 ## Performance budgets (provisional; phone readings with the real traffic are in [TASK-005](tasks/TASK-005-traffic-on-screen.md))
 
 Reference phone: Motorola moto g86 power 5G, with a [Dimensity 7300, 8 or 12 GB of memory and a 1220 × 2712, 120 Hz screen](https://www.yugatech.com/spec/moto-g86-5g-g86-power-5g/). The trial app ran at 60 Hz there. The budgets assume the game is capped at 60 frames a second to save battery.

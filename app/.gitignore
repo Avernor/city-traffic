@@ -1,6 +1,7 @@
 .godot/
 bin/
 build/
+/android/.build_version
 # Written by build.mjs.
 scenarios/*
 !scenarios/city.txt
