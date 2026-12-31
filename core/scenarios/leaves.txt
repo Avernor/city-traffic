@@ -17,14 +17,14 @@ road c se lanes 1 speed 70 via 100 40 240 200
 road sw c lanes 1 speed 70 via -240 60 -100 60
 road c ne lanes 1 speed 70 via 100 -60 240 -60
 
-demand nw se 357
-demand se nw 357
-demand sw ne 357
-demand ne sw 357
-demand nw ne 52
-demand ne nw 52
-demand sw se 52
-demand se sw 52
+demand nw se 336
+demand se nw 336
+demand sw ne 336
+demand ne sw 336
+demand nw ne 49
+demand ne nw 49
+demand sw se 49
+demand se sw 49
 
 house -306 -100 -248 -14
 house 184 -226 235 -135
