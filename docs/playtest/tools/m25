@@ -1,0 +1,20 @@
+= dumbbell Hard
+L 0 0
+S
+T
+shot b1
+press Show me the jam
+wait 3
+shot b2
+= hospital
+press Build
+wait 0.5
+mdrag -300 -200 300 -200
+wait 1
+press @yes
+wait 9
+shot b3
+wait 3
+shot b4
+= shift
+shot b5

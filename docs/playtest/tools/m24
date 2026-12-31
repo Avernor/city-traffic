@@ -1,0 +1,35 @@
+= capital
+B -283,-283 0,-400
+S
+T
+shot b5
+press Show me the jam
+wait 3
+shot b6
+text
+= oldnew Hard
+L 0 -130 Both
+S
+T
+= shift Hard
+L 0 -40
+S
+T
+= lanedrop Hard
+L 60 0
+S
+T
+= dumbbell Hard
+L 0 0
+S
+T
+= downtown Hard
+W 0 -300 1
+shot b1
+S
+T
+C
+T
+press Give me a hint
+wait 2
+text

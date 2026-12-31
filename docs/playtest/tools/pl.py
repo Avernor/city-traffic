@@ -19,7 +19,7 @@ for l in sys.stdin:
         out+=[f"see {(max(xs)+min(xs))/2} {(max(ys)+min(ys))/2} {z}","tool build"]
         for q in f: out+=["press "+q[1:]] # +2 lanes / +One-way ...
         out+=["mdrag "+" ".join(f"{x} {y}" for x,y in p),"plan","press @yes"]
-    elif c=="T": n+=1; out+=["press Rush","wait 1","test","result"]
+    elif c=="T": n+=1; out+=["notool","press Rush","wait 1","test","result"]
     elif c=="C": out+=["press Change the roads","wait 1"]
     elif c=="S": out+=["settle","float"]
     elif c=="U": out+=["press Undo"]

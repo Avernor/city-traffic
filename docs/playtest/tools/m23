@@ -1,0 +1,35 @@
+= hospital
+press Build
+wait 0.5
+shot b1
+drag 500 200 800 400
+wait 1
+shot b2
+text
+press Build it
+wait 0.5
+shot b3
+text
+wait 3
+shot b4
+= capital
+B -283,-283 0,-400
+S
+T
+shot b5
+press Show me the jam
+wait 3
+shot b6
+text
+= capital
+see 0 0 1
+press Build
+wait 0.5
+drag 640 300 1270 300
+wait 1
+shot b7
+text
+= oldtown
+L 0 0 
+shot b8
+text
