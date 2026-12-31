@@ -1,9 +1,5 @@
-# $1070k, 42%
-build two-way 2 -283 -283 0 -400
-junction 170 0 give-way
-junction -170 0 give-way
-junction 0 -170 give-way
-junction 400 0 roundabout
+# $415k, 42%
 junction 0 400 roundabout
-junction -400 0 roundabout
-junction 0 -400 roundabout
+junction -408 -25 roundabout
+lanes 544 0 two-way 2
+lanes 154 -38 two-way 2

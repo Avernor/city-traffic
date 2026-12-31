@@ -1,4 +1,3 @@
 # $148k, 31%
 lanes 0 65 two-way 2
-build one-way 3 -99 95 0 23
-lanes -70 64 one-way 1 north
+build one-way 1 -99 95 0 23

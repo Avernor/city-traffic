@@ -21,16 +21,16 @@ road c east lanes 2 speed 80
 road n b lanes 1 speed 50
 road s c lanes 1 speed 50
 
-demand west east 727
-demand east west 609
-demand n west 94
-demand west n 94
-demand n east 94
-demand east n 94
-demand s west 94
-demand west s 94
-demand s east 94
-demand east s 94
+demand west east 709
+demand east west 594
+demand n west 92
+demand west n 92
+demand n east 92
+demand east n 92
+demand s west 92
+demand west s 92
+demand s east 92
+demand east s 92
 
 house 337 140 395 226
 house -269 -210 -171 -156
