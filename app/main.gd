@@ -162,7 +162,7 @@ func _ready() -> void:
 		card.set_anchors_and_offsets_preset(PRESET_CENTER)
 		card.grow_horizontal = GROW_DIRECTION_BOTH
 		card.grow_vertical = GROW_DIRECTION_BOTH
-	map.shields = [list, top, bar, menu, level, tools.bar, tools.answer, tools.road_picker]
+	map.shields = [list, top, bar, menu, level, tools.bar, tools.answer, tools.road_picker, tools.lane_turns]
 	# Turning the phone the other way round moves the camera hole without changing the window size.
 	var timer := Timer.new()
 	timer.timeout.connect(clear_camera_hole)
@@ -335,7 +335,7 @@ func make_room() -> void:
 	if not tools.is_visible_in_tree():
 		return
 	var building := tools.tool != ""
-	var choosing := tools.answer.visible or tools.working
+	var choosing := tools.answer.visible or tools.lane_turns.visible or tools.working
 	if building != planning:
 		planning = building
 		if building:
@@ -737,7 +737,7 @@ func cut_off_routes() -> String:
 
 # Whether the player is drawing or choosing something. Not while the traffic shows what a new road does.
 func busy() -> bool:
-	return tools.is_visible_in_tree() and (tools.tool != "" or tools.answer.visible) and not time_flies()
+	return tools.is_visible_in_tree() and (tools.tool != "" or tools.answer.visible or tools.lane_turns.visible) and not time_flies()
 
 
 func show_level_status() -> void:
@@ -850,6 +850,8 @@ func _notification(what: int) -> void:
 			back_to_work()
 		elif tools.road_picker.visible:
 			tools.road_picker.hide()
+		elif tools.lane_turns.visible:
+			tools.close_lane_turns()
 		elif (tools.picked or tools.plan) and not tools.working:
 			tools.clear()
 		elif tools.tool:

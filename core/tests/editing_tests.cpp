@@ -171,6 +171,23 @@ std::vector<Vec2> arc(Vec2 from, Vec2 to, double wobble) {
   return stroke;
 }
 
+void straightJoins() {
+  Editor ground(
+      parse("node a -200 0\nnode b 0 0\nnode c 200 0\n"
+            "road a b lanes 1 speed 50\nroad b c lanes 1 speed 50\n"));
+  const RoadKind kind{1, Flow::kTwoWay, Height::kGround};
+  const auto straight = ground.planRoad({{15, -100}, {30, -40}, {15, 100}}, kind, 12, true);
+  CHECK(straight.line.size() == 3 && straight.joins.size() == 3);
+  for (Vec2 p : straight.line) CHECK(std::abs(p.x - 15) < 1e-6);
+  CHECK(straight.joinCosines == std::vector<double>({-1, 0, -1}));
+
+  Editor bridge(
+      parse("node a -200 0\nnode b 200 0\nnode c -200 -200\nnode d 200 -200\n"
+            "road a b lanes 1 speed 50 bridge\nroad c d lanes 1 speed 50\n"));
+  const auto under = bridge.planRoad({{0, -200}, {0, 0}}, kind, 10, true);
+  CHECK(under.made() && under.joinCosines == std::vector<double>({0, -1}));
+}
+
 void curves() {
   // Round the corner between two streets.
   Editor editor(parse(kTown));
@@ -622,6 +639,7 @@ std::vector<Test> editingTests() {
           {"buildings are in the way", buildingsAreInTheWay},
           {"houses can be bought", housesCanBeBought},
           {"new roads join the roads they cross", crossingsBecomeJunctions},
+          {"straight strokes keep their line and mark actual joins", straightJoins},
           {"a finger draws curves", curves},
           {"a change far away is not noticed", farAwayNothingChanges},
           {"cars keep their planned way", plansStay},

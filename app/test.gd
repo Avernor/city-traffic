@@ -29,6 +29,7 @@ func _initialize() -> void:
 	await touch()
 	await editing()
 	await play()
+	await lane_turns()
 	print("failures: %d" % failures)
 	quit(1 if failures else 0)
 
@@ -543,6 +544,60 @@ func curves(app: Main) -> void:
 	check("and come back", map.scenery.trees.multimesh.instance_count == trees and core.road_count() == count and core.cost() == spent)
 	tools.change_shape()
 	map.place(1.5, Vector2(500, 260))
+	await process_frame
+
+
+# Lane turns are configured at an approach and saved along with the roads.
+func lane_turns() -> void:
+	var app := Main.new()
+	root.add_child(app)
+	app.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	await process_frame
+	Progress.keep_roads("town", "")
+	app.open("town")
+	await process_frame
+	var map := app.map
+	var core := map.core
+	var tools := app.tools
+	var pane := tools.lane_turns
+	map.place(1.7, map.size / 2.0)
+	stroke(map, Vector2.ZERO, Vector2.ZERO)
+	await process_frame
+	tap(option(tools, "Lane turns"))
+	await process_frame
+	check("the lane turn editor shows the approaches", pane.visible and pane.approaches.size() == 4 and Rect2(Vector2.ZERO, root.size).encloses(pane.get_global_rect()))
+	var approach := pane.approaches[0]
+	var node := core.junction_at(Vector2.ZERO, 1.0)
+	check("the west approach starts with automatic turns", approach.automatic and approach.masks.size() == 2 and int(approach.masks[0]) == 6)
+	check("an unchanged approach has nothing to apply", pane.apply_button.disabled)
+	var other: Vector2 = pane.approaches[1].marker
+	stroke(map, other, other)
+	check("the mark on the map picks an approach", pane.selected == 1)
+	var west: Vector2 = approach.marker
+	stroke(map, west, west)
+	await process_frame
+	tap(pane.movement_buttons[2]) # keep straight, remove the kerb lane's right turn
+	check("the kerb lane is set to straight only", pane.masks[0] == 2 and not pane.apply_button.disabled)
+	tap(pane.apply_button)
+	await process_frame
+	check("applying turns changes a lane and saves the edit", not pane.visible and core.lane_approaches(node)[0].masks[0] == 2 and Progress.roads("town").begins_with("roads-3"))
+	tap(tools.undo_button)
+	await process_frame
+	check("undo restores automatic lane turns", core.lane_approaches(node)[0].automatic and core.lane_approaches(node)[0].masks[0] == 6)
+	tap(tools.redo_button)
+	app.open("town")
+	await process_frame
+	check("redo and reload keep the lane turn", not core.lane_approaches(node)[0].automatic and core.lane_approaches(node)[0].masks[0] == 2)
+	map.place(1.7, map.size / 2.0)
+	stroke(map, Vector2.ZERO, Vector2.ZERO)
+	await process_frame
+	tap(option(tools, "Lane turns"))
+	await process_frame
+	tap(pane.automatic)
+	check("Automatic returns control to the simulation", core.lane_approaches(node)[0].automatic)
+	app.open("junction")
+	check("existing campaign levels keep their current tools", not tools.can_edit_lane_turns())
+	app.queue_free()
 	await process_frame
 
 

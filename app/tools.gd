@@ -11,6 +11,7 @@ const Feel := preload("res://feel.gd")
 const MapView := preload("res://map_view.gd")
 const Effects := preload("res://effects.gd")
 const Progress := preload("res://progress.gd")
+const LaneTurns := preload("res://lane_turns.gd")
 const RIM := 12.0 # metres of land that stay free at the edge of the map
 const REACH := 40.0 # screen units a finger may miss, about 4 mm on the reference phone
 const RING := 62.0 # wider than a fingertip, so that it shows around it
@@ -59,6 +60,7 @@ var undo_button := UI.tile("Undo", step_back.bind(true), "undo")
 var redo_button := UI.tile("Redo", step_back.bind(false), "redo")
 var ghost := MeshInstance2D.new() # the planned road
 var angle_box := UI.box(UI.PAPER, 0)
+var lane_turns := LaneTurns.new()
 
 
 func _init(for_map: MapView) -> void:
@@ -105,6 +107,13 @@ func _ready() -> void:
 	answer.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 12)
 	answer.grow_horizontal = GROW_DIRECTION_BEGIN
 	answer.grow_vertical = GROW_DIRECTION_BEGIN
+	add_child(lane_turns)
+	lane_turns.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT, PRESET_MODE_MINSIZE, 12)
+	lane_turns.grow_horizontal = GROW_DIRECTION_BEGIN
+	lane_turns.grow_vertical = GROW_DIRECTION_BEGIN
+	lane_turns.closed.connect(close_lane_turns)
+	lane_turns.submitted.connect(apply_lane_turns)
+	lane_turns.marked.connect(map.marks.queue_redraw)
 
 	ghost.material = MapView.shader_material(preload("res://works.gdshader"))
 	map.marks.add_child(ghost)
@@ -158,6 +167,7 @@ func clear() -> void:
 	working = false
 	held = -1
 	road_picker.hide()
+	lane_turns.hide()
 	stroke.clear()
 	plan = {}
 	target = -1
@@ -258,7 +268,7 @@ func plan_again() -> void:
 
 
 func plan_road() -> Dictionary:
-	return core.plan_road(stroke, lanes, reached, int(one_way), height)
+	return core.plan_road(stroke, lanes, reached, int(one_way), height, not curved)
 
 
 # ---------------------------------------------------------------- Planning
@@ -292,8 +302,11 @@ func aim(at: Vector2) -> void:
 func touch(at: Vector2) -> void:
 	if not is_visible_in_tree():
 		return
+	if lane_turns.visible:
+		lane_turns.pick_marker(at, reach())
+		return
 	clear()
-	var node := core.junction_at(at, reach() * 0.9) if has("lights") else -1
+	var node := core.junction_at(at, reach() * 0.9) if has("lights") or can_edit_lane_turns() else -1
 	var road := core.road_at(at, maxf(reach(), 2 * LANE))
 	if node < 0 and road < 0:
 		return
@@ -369,6 +382,8 @@ func road_choices(road: int) -> Array[Dictionary]:
 
 # What a junction can become. The first one is what players want most often: lights, or none.
 func junction_choices(node: int) -> Array[Dictionary]:
+	if not has("lights"):
+		return []
 	var control := core.junction_control(node)
 	var favoured := core.junction_favoured(node)
 	var no_left := core.junction_no_left(node)
@@ -394,6 +409,10 @@ func show_choices() -> void:
 	for old in options.get_children():
 		options.remove_child(old)
 		old.queue_free()
+	if picked == "junction" and can_edit_lane_turns():
+		var approaches := core.lane_approaches(target)
+		if approaches:
+			options.add_child(UI.tile("Lane turns", open_lane_turns.bind(approaches), "lanes"))
 	if picked == "road" and (has("lanes") or has("one-way")) and core.street(target).size() > 1:
 		var switch := UI.tile("Whole street\n%s" % ("on" if whole else "off"), switch_street, "lanes")
 		UI.paint(switch, UI.YELLOW if whole else UI.PAPER)
@@ -417,6 +436,30 @@ func show_choices() -> void:
 			button.text = "\n" + button.text
 			button.resized.connect(func() -> void: arrow.position = Vector2((button.size.x - 38) / 2, 5))
 		options.add_child(button)
+
+
+func can_edit_lane_turns() -> bool:
+	return core.tools().has("turn-lanes") or (core.tools().is_empty() and core.budgets().is_empty())
+
+
+func open_lane_turns(approaches: Array[Dictionary]) -> void:
+	lane_turns.open(approaches)
+	show_answer()
+
+
+func close_lane_turns() -> void:
+	lane_turns.hide()
+	show_answer()
+
+
+func apply_lane_turns(approach: Dictionary, masks: PackedInt32Array) -> void:
+	plan = core.plan_lane_turns(approach.road, approach.end, masks)
+	var problem: String = plan.get("problem", "Cannot change these lanes")
+	if problem:
+		lane_turns.refuse(problem)
+		plan = {}
+		return
+	agree()
 
 
 static func price(what: Dictionary) -> String:
@@ -574,7 +617,7 @@ func show_answer() -> void:
 	if not road_type_button.visible:
 		road_picker.hide()
 	build_button.visible = has("build") and free and not plan
-	answer.visible = picked != "" or not plan.is_empty()
+	answer.visible = not lane_turns.visible and (picked != "" or not plan.is_empty())
 	ghost.visible = answer.visible and picked != "junction"
 	options.visible = picked != ""
 	map.marks.queue_redraw()
@@ -645,26 +688,11 @@ func centre() -> Vector2:
 
 # The smaller angle between the finished preview and the existing road's local centreline.
 func join_angle(at: Vector2) -> int:
-	var road := core.road_at(at, 1.0)
-	if road < 0:
+	var cosines: PackedFloat64Array = plan.join_cosines
+	var index: int = plan.joins.find(at)
+	if index < 0 or index >= cosines.size() or cosines[index] < 0:
 		return -1
-	var preview: PackedVector2Array = plan.line
-	var index := preview.find(at)
-	if index < 0 or preview.size() < 2:
-		return -1
-	var next := index + 1 if index + 1 < preview.size() else index - 1
-	var direction := (preview[next] - at).normalized()
-	if direction == Vector2.ZERO:
-		return -1
-	var line := core.road_line(road)
-	var nearest := INF
-	var tangent := Vector2.ZERO
-	for i in range(1, line.size()):
-		var distance := at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at, line[i - 1], line[i]))
-		if distance < nearest:
-			nearest = distance
-			tangent = (line[i] - line[i - 1]).normalized()
-	return -1 if tangent == Vector2.ZERO else roundi(rad_to_deg(acos(clampf(absf(direction.dot(tangent)), 0.0, 1.0))))
+	return roundi(rad_to_deg(acos(clampf(cosines[index], 0.0, 1.0))))
 
 
 func draw_marks() -> void:
@@ -672,6 +700,8 @@ func draw_marks() -> void:
 	var zoom := map.world.scale.x
 	if picked == "junction":
 		marks.draw_arc(core.junction_place(target), maxf(14.0, RING / zoom), 0, TAU, 48, GOOD, 6 / zoom, true)
+		if lane_turns.visible:
+			lane_turns.draw_markers(marks, zoom)
 	if whole_street(): # how far it goes
 		for road in core.street(target):
 			marks.draw_polyline(core.road_line(road), Color(GOOD, 0.45), 9 / zoom, true)

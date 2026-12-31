@@ -181,6 +181,8 @@ class TrafficCore : public RefCounted {
 		PackedVector2Array line, joins;
 		for (traffic::Vec2 p : plan.line) line.push_back(screen(p));
 		for (traffic::Vec2 p : plan.joins) joins.push_back(screen(p));
+		PackedFloat64Array join_cosines;
+		for (double cosine : plan.joinCosines) join_cosines.push_back(cosine);
 		Dictionary d;
 		d["problem"] = String(plan.problem.c_str());
 		d["cost"] = plan.cost - editor->cost();
@@ -189,6 +191,7 @@ class TrafficCore : public RefCounted {
 		d["obstacle"] = obstacle;
 		d["line"] = line;
 		d["joins"] = joins;
+		d["join_cosines"] = join_cosines;
 		d["speed"] = Math::round(plan.speed * 3.6);  // km/h
 		return d;
 	}
@@ -459,11 +462,11 @@ public:
 
 	// Changing the roads: plan a change, look at it, then commit() it. `reach` is how far a finger may miss, in metres.
 	// flow and height: as in road_flow() and road_height(). A one-way road leads the way it was drawn.
-	Dictionary plan_road(const PackedVector2Array &stroke, int lanes, double reach, int flow, int height) {
+	Dictionary plan_road(const PackedVector2Array &stroke, int lanes, double reach, int flow, int height, bool straight) {
 		ERR_FAIL_COND_V(!editor || testing || stroke.size() < 2 || !kind_exists(lanes, flow) || height < -1 || height > 1, Dictionary());
 		std::vector<traffic::Vec2> points;
 		for (const Vector2 &p : stroke) points.push_back({ p.x, p.y });
-		plan = editor->planRoad(points, traffic::RoadKind{ lanes, flow_of(flow), traffic::Height(height) }, reach);
+		plan = editor->planRoad(points, traffic::RoadKind{ lanes, flow_of(flow), traffic::Height(height) }, reach, straight);
 		return planned();
 	}
 	Dictionary plan_demolition(int road) {
@@ -474,6 +477,13 @@ public:
 	Dictionary plan_lanes(int road, int lanes, int flow) {
 		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || !kind_exists(lanes, flow), Dictionary());
 		plan = editor->planLanes(road, lanes, flow_of(flow));
+		return planned();
+	}
+	Dictionary plan_lane_turns(int road, int end, const PackedInt32Array &masks) {
+		ERR_FAIL_COND_V(!editor || testing || road < 0 || road >= road_count() || end < 0 || end > 1, Dictionary());
+		std::vector<int> choices;
+		for (int i = 0; i < masks.size(); ++i) choices.push_back(masks[i]);
+		plan = editor->planLaneTurns(road, end, choices);
 		return planned();
 	}
 	Dictionary plan_street(int road, int lanes, int flow) {
@@ -642,6 +652,36 @@ public:
 		}
 		return out;
 	}
+	// An approach is an incoming direction of a road at this junction. Lanes run from the kerb inwards.
+	TypedArray<Dictionary> lane_approaches(int node) const {
+		TypedArray<Dictionary> out;
+		const auto &network = scenario.network;
+		if (!editor || node < 0 || node >= int(network.nodes.size()) || editor->junction(node).control == traffic::Control::kRoundabout) return out;
+		for (int link : network.junctions[node].approaches) {
+			const auto &incoming = network.links[link];
+			const auto &road = network.roads[link / 2];
+			if (incoming.lanes == 0 || road.ring >= 0) continue;
+			const int available = network.turnOptions(link);
+			if (available == 0) continue;
+			const int end = 1 - link % 2;
+			const auto &line = network.middles[link / 2];
+			const size_t last = line.points.size() - 1;
+			const auto away = end ? line.points[last - 1] - line.points[last] : line.points[1] - line.points[0];
+			const double inset = std::min(0.5, 55.0 / line.length);
+			PackedInt32Array masks;
+			for (int lane = 0; lane < incoming.lanes; ++lane) masks.push_back(network.laneTurnMask(incoming.firstLane + lane));
+			Dictionary entry;
+			entry["road"] = link / 2;
+			entry["end"] = end;
+			entry["direction"] = screen(away);
+			entry["marker"] = screen(line.at(end ? 1 - inset : inset));
+			entry["available"] = available;
+			entry["masks"] = masks;
+			entry["automatic"] = road.turnMasks[end].empty();
+			out.push_back(entry);
+		}
+		return out;
+	}
 	bool has_lights(int node) const { return junction_control(node) == 1; }
 	// The names of the player's tools on this map. Empty: all.
 	PackedStringArray tools() const {
@@ -701,11 +741,13 @@ protected:
 		ClassDB::bind_method(D_METHOD("junction_no_left", "node"), &TrafficCore::junction_no_left);
 		ClassDB::bind_method(D_METHOD("road_loads"), &TrafficCore::road_loads);
 		ClassDB::bind_method(D_METHOD("junction_ways", "node"), &TrafficCore::junction_ways);
+		ClassDB::bind_method(D_METHOD("lane_approaches", "node"), &TrafficCore::lane_approaches);
 		ClassDB::bind_method(D_METHOD("tools"), &TrafficCore::tools);
 		ClassDB::bind_method(D_METHOD("junctions"), &TrafficCore::junctions);
-		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach", "flow", "height"), &TrafficCore::plan_road, DEFVAL(0), DEFVAL(0));
+		ClassDB::bind_method(D_METHOD("plan_road", "stroke", "lanes", "reach", "flow", "height", "straight"), &TrafficCore::plan_road, DEFVAL(0), DEFVAL(0), DEFVAL(false));
 		ClassDB::bind_method(D_METHOD("plan_demolition", "road"), &TrafficCore::plan_demolition);
 		ClassDB::bind_method(D_METHOD("plan_lanes", "road", "lanes", "flow"), &TrafficCore::plan_lanes, DEFVAL(0));
+		ClassDB::bind_method(D_METHOD("plan_lane_turns", "road", "end", "masks"), &TrafficCore::plan_lane_turns);
 		ClassDB::bind_method(D_METHOD("plan_street", "road", "lanes", "flow"), &TrafficCore::plan_street);
 		ClassDB::bind_method(D_METHOD("street", "road"), &TrafficCore::street);
 		ClassDB::bind_method(D_METHOD("plan_junction", "node", "control", "favoured", "no_left"), &TrafficCore::plan_junction);

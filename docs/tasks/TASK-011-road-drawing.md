@@ -24,7 +24,7 @@ Use the existing editor for validation, cost, joins, undo and redo. Keep the pic
 The existing road tools in TASK-009.
 
 ## Files
-`app/tools.gd`, `app/main.gd`, `app/test.gd`, `app/test_look.gd`, and this file.
+The road editor and its tests in `core/`, `app/native/binding.cpp`, `app/tools.gd`, `app/main.gd`, `app/test.gd`, and this file.
 
 ## Tools and skills
 Ponytail, Godot GDScript and headless testing.

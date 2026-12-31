@@ -39,12 +39,13 @@ class Editor {
  public:
   // A change that has been worked out but not made.
   struct Plan {
-    std::string problem;         // Why it is impossible, or empty.
-    std::vector<Vec2> obstacle;  // The outline of the building or water that makes it impossible.
-    std::vector<Vec2> line;      // The new road, or as much of it as is known when there is a problem.
-    std::vector<Vec2> joins;     // Its ends, and the junctions on the way.
-    double speed = 0;            // Of the new road, m/s.
-    double cost = 0;             // Of the whole design with this change.
+    std::string problem;              // Why it is impossible, or empty.
+    std::vector<Vec2> obstacle;       // The outline of the building or water that makes it impossible.
+    std::vector<Vec2> line;           // The new road, or as much of it as is known when there is a problem.
+    std::vector<Vec2> joins;          // Its ends, and the junctions on the way.
+    std::vector<double> joinCosines;  // Of the smaller angle to an existing road, or -1 at an unjoined end.
+    double speed = 0;                 // Of the new road, m/s.
+    double cost = 0;                  // Of the whole design with this change.
     std::vector<int> bought;  // All houses that the design needs gone, as numbers of the scenario's blocks.
     bool made() const { return problem.empty() && !built.nodes.empty(); }
 
@@ -68,7 +69,7 @@ class Editor {
   // A road along the line a finger drew: one smooth curve, or straight if the finger nearly was. It bends a
   // little to pass through junctions very close to it, and joins every road it crosses.
   // A bridge or a tunnel only joins others at its ends.
-  Plan planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach) const;
+  Plan planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach, bool straight = false) const;
   Plan planRoad(const std::vector<Vec2>& stroke, int lanes, double reach) const {
     return planRoad(stroke, RoadKind{lanes, Flow::kTwoWay, Height::kGround}, reach);
   }

@@ -1,6 +1,6 @@
 ---
 id: TASK-012
-status: ready
+status: review
 owner: Codex
 ---
 # TASK-012: Per-lane turns at junctions
@@ -24,7 +24,7 @@ Use the existing deterministic traffic core and road editor history. Preserve ol
 The existing road editor and junction turns.
 
 ## Files
-`core/src/`, `core/tests/kinds_tests.cpp`, `app/native/binding.cpp`, `app/tools.gd`, `app/main.gd`, `app/test.gd`, and this file.
+`core/src/`, `core/tests/kinds_tests.cpp`, `app/native/binding.cpp`, `app/lane_turns.gd`, `app/tools.gd`, `app/main.gd`, `app/test.gd`, and this file.
 
 ## Tools and skills
 Ponytail, C++ core checks and Godot headless testing.
@@ -42,4 +42,4 @@ Run the core and app tests, especially default checksums, old and new saves, and
 Core lane-turn rules, Godot editor and focused tests.
 
 ## Results
-Review pending. Verification pending.
+Core verification passed. All 62 shipped scenarios matched the previous command-line results over 12,000 steps. The first Godot 4.8 run verified a lane edit, undo, redo, and reload through the Free Play controls. Final verification and review are pending.

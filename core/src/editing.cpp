@@ -317,7 +317,8 @@ int Editor::nodeAt(Design& design, const Spot& spot) const {
 
 // ---------------------------------------------------------------- Commands
 
-Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach) const {
+Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, double reach,
+                              bool straight) const {
   const Network& network = design_.network;
   const Spot start = spotAt(network, stroke.front(), reach), end = spotAt(network, stroke.back(), reach);
   Plan plan;
@@ -333,9 +334,12 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, do
     bool bend = false;  // Only a point of the curve.
   };
   std::vector<Stop> way;
-  for (Vec2 p : smoothCurve(stroke, start.position, end.position)) way.push_back({{p, -1, -1}, true});
-  way.front() = {start};
-  way.back() = {end};
+  way.push_back({start});
+  if (!straight) {
+    const auto curve = smoothCurve(stroke, start.position, end.position);
+    for (size_t i = 1; i + 1 < curve.size(); ++i) way.push_back({{curve[i], -1, -1}, true});
+  }
+  way.push_back({end});
   // Makes the road straight on both sides of a stop. Returns where the stop is then.
   auto straighten = [&](size_t at) {
     const Vec2 here = way[at].spot.position;
@@ -359,7 +363,9 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, do
       for (size_t i = 1; i < line.size(); i++) {
         const double t = crossing(a, b, line[i - 1], line[i]);
         if (t < 0 || t >= first) continue;
-        const Spot place = spotAt(network, a + (b - a) * t, 0.01);
+        const Vec2 crossed = a + (b - a) * t;
+        Spot place = spotAt(network, crossed, 0.01);
+        if (straight && norm(place.position - crossed) > 1e-6) place = {crossed, -1, static_cast<int>(r)};
         if ((!way[leg - 1].bend && norm(place.position - a) < 1) ||
             (!way[leg].bend && norm(place.position - b) < 1))
           continue;
@@ -391,9 +397,39 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, do
   }
   plan.line.clear();
   plan.joins.clear();
-  for (const Stop& stop : way) {
+  auto cosine = [&](const Spot& spot, Vec2 direction) {
+    double best = -1;
+    if (norm(direction) == 0) return best;
+    direction = unit(direction);
+    if (spot.node >= 0) {
+      for (size_t r = 0; r < network.roads.size(); ++r) {
+        const auto& road = network.roads[r];
+        if (road.a != spot.node && road.b != spot.node) continue;
+        const auto line = centreLine(network, static_cast<int>(r));
+        const auto travel = road.a == spot.node ? line[1] - line[0] : line.back() - line[line.size() - 2];
+        best = std::max(best, std::abs(dot(direction, unit(travel))));
+      }
+    } else if (spot.road >= 0) {
+      const auto line = centreLine(network, spot.road);
+      double nearest = 1e9;
+      for (size_t i = 1; i < line.size(); ++i) {
+        const double away = norm(closest(line[i - 1], line[i], spot.position) - spot.position);
+        if (away >= nearest) continue;
+        nearest = away;
+        best = std::abs(dot(direction, unit(line[i] - line[i - 1])));
+      }
+    }
+    return best;
+  };
+  for (size_t i = 0; i < way.size(); ++i) {
+    const Stop& stop = way[i];
     plan.line.push_back(stop.spot.position);
-    if (!stop.bend) plan.joins.push_back(stop.spot.position);
+    if (stop.bend) continue;
+    plan.joins.push_back(stop.spot.position);
+    const double from = i > 0 ? cosine(stop.spot, way[i - 1].spot.position - stop.spot.position) : -1;
+    const double to =
+        i + 1 < way.size() ? cosine(stop.spot, way[i + 1].spot.position - stop.spot.position) : -1;
+    plan.joinCosines.push_back(std::max(from, to));
   }
   // Only what is left of the curve: a junction may be sharper than any bend.
   double speed = kNewRoadSpeed;
@@ -441,6 +477,7 @@ Editor::Plan Editor::planRoad(const std::vector<Vec2>& stroke, RoadKind kind, do
   Plan done = finished(std::move(design), added);
   done.line = std::move(plan.line);
   done.joins = std::move(plan.joins);
+  done.joinCosines = std::move(plan.joinCosines);
   done.speed = speed;
   return done;
 }
@@ -486,6 +523,7 @@ Editor::Plan Editor::planLanes(int road, int lanes, Flow flow) const {
 Editor::Plan Editor::planLaneTurns(int road, int end, const std::vector<int>& masks) const {
   if (road < 0 || isRing(road) || end < 0 || end > 1) return refused("this road end cannot be edited");
   const Road& original = design_.network.roads[road];
+  if (masks == original.turnMasks[end]) return refused("nothing to change");
   const int node = end == 0 ? original.a : original.b;
   if (design_.network.nodes[node].control == Control::kRoundabout || built_.roadCount(node) < 3)
     return refused("lane turns need a junction of three or more roads outside a roundabout");
