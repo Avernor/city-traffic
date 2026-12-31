@@ -87,6 +87,11 @@ static func build_goal(level: String) -> void:
 		goal.commit()
 
 
+# The same hint without the drawing: where, but not how.
+static func first(hint: Dictionary) -> Dictionary:
+	return hint if not hint.has("way") or hint.text.begins_with("The town") else {"text": "A new road between these two places would help.", "places": hint.places}
+
+
 static func plan_new(core: TrafficCore, w: PackedStringArray, stroke: PackedVector2Array) -> Dictionary:
 	return core.plan_road(stroke, w[2].to_int(), 12.0, 1 if w[1] == "one-way" else 0, {"bridge": 1, "tunnel": -1}.get(w[3], 0))
 

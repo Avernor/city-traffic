@@ -15,6 +15,7 @@ const Levels := preload("res://levels.gd")
 const Progress := preload("res://progress.gd")
 const LevelSelect := preload("res://level_select.gd")
 const Hint := preload("res://hint.gd")
+const Compare := preload("res://compare.gd")
 const Rehearsal := preload("res://rehearsal.gd")
 const Coach := preload("res://coach.gd")
 const STEP := 0.2 # seconds, as in the core
@@ -58,7 +59,9 @@ var frozen := false # the worst moment of a lost test is on the screen
 var next_drum := 0.0 # seconds
 var lost := 0 # tests on this map since the last win
 var hint: Hint
+var compare: Compare
 var next_hint := {} # for the card after the test
+var hinted := "" # the last hint that was given
 var last_result := -1.0 # congestion in the last test on this map
 var top := HBoxContainer.new()
 var bar := HBoxContainer.new()
@@ -111,6 +114,7 @@ func _ready() -> void:
 	tools.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	tools.changed.connect(show_change)
 	tools.cover = bar
+	tools.spare = [pause_button, speed_button]
 	for button: Button in [jams_button, tools.undo_button, tools.redo_button, menu_button]:
 		top.add_child(button)
 	corner(top, PRESET_TOP_RIGHT)
@@ -140,6 +144,7 @@ func _ready() -> void:
 	level.chosen.connect(choose_budget)
 	level.closed.connect(back_to_work)
 	level.jam.connect(show_jam)
+	level.compare.connect(show_difference)
 	level.hint.connect(show_hint)
 	level.next.connect(go_on)
 	panel.add_child(level)
@@ -243,6 +248,9 @@ func open(which: String) -> void:
 	last_result = -1.0
 	lost = 0
 	end_hint()
+	end_difference()
+	frozen = false
+	hinted = ""
 	map.scenery.choose(Levels.find(key).get("place", key), key)
 	map.light = map.scenery.look_of.light
 	Feel.music(map.scenery.look_of.tune)
@@ -268,7 +276,7 @@ func open(which: String) -> void:
 	map.locked = not budgets.is_empty()
 	if budgets:
 		show_controls(false)
-		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), restored and map.core.can_undo())
+		level.introduce(Levels.find(key), map.core.target(), budgets, Progress.stars(key), Progress.best(key), restored and map.core.can_undo())
 		map.look_beside(panel.position.x + level.position.x + level.size.x)
 		untouched = Rehearsal.new(level_text(), "")
 		rehearsed = Rehearsal.new(level_text(), map.core.save()) if restored else untouched
@@ -335,6 +343,7 @@ func choose_budget(which: int) -> void:
 # Closes a card, and ends the test it was about.
 func back_to_work() -> void:
 	level.hide()
+	end_difference()
 	if frozen:
 		frozen = false
 		end_hint()
@@ -350,6 +359,10 @@ func back_to_work() -> void:
 
 
 func press_test() -> void:
+	if compare:
+		end_difference()
+		level.open()
+		return
 	if frozen:
 		back_to_work()
 		return
@@ -420,7 +433,8 @@ func run_test() -> void:
 		var news := ""
 		if earned:
 			next_hint = {}
-			news = first_win() if Progress.stars(key) == 0 else ""
+			var record := Progress.best(key)
+			news = first_win() if Progress.stars(key) == 0 else "New record! %s less than before." % Tools.money(record - cost) if cost < record else ""
 			Progress.won(key, earned, cost)
 		level.report(result, map.core.target(), cost, budgets, difficulty, last_result, earned, Levels.after(key) != "", news, not next_hint.is_empty(), untouched.finish().get("congestion", 0.0))
 		last_result = result.congestion
@@ -484,11 +498,41 @@ func show_jam() -> void:
 	show_marks()
 
 
+# After a win: the town as it was beside the town as it is.
+func show_difference() -> void:
+	level.hide()
+	frozen = true
+	following = false
+	map.core.end_test()
+	map.light = map.scenery.look_of.light
+	compare = Compare.new(map, Levels.find(key).get("place", key), key, untouched.finish().congestion, report.congestion)
+	add_child(compare)
+	move_child(compare, panel.get_index())
+	compare.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	compare.start(level_text())
+	map.shields.append(compare.grip)
+	info.hide()
+	bar.show()
+	test_button.text = "Back"
+
+
+func end_difference() -> void:
+	if not compare:
+		return
+	map.shields.erase(compare.grip)
+	compare.queue_free()
+	compare = null
+	frozen = false
+	bar.hide()
+
+
 # The next change of a design that wins.
 func show_hint() -> void:
 	back_to_work()
 	end_hint()
-	hint = Hint.new(map, next_hint)
+	# The first time only where a road would help. The whole drawing for whoever comes back and asks again.
+	hint = Hint.new(map, next_hint if next_hint.text == hinted else Hint.first(next_hint))
+	hinted = next_hint.text
 	show_marks()
 
 

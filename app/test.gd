@@ -183,6 +183,8 @@ func touch() -> void:
 	map.look(true)
 	var on_screen := Rect2(world.position + map.bounds.position * world.scale, map.bounds.size * world.scale)
 	check("the whole town fits on the screen", Rect2(Vector2.ZERO, map.size).encloses(on_screen))
+	map.place(2.0, map.size / 2 - map.bounds.get_center() * 2.0) # with room to move
+	on_screen = Rect2(world.position + map.bounds.position * world.scale, map.bounds.size * world.scale)
 	finger(Vector2(600, 300), true)
 	drag(Vector2(650, 330))
 	finger(Vector2(650, 330), false)
@@ -345,8 +347,7 @@ func editing() -> void:
 	check("one more, and it is done", core.road_count() == roads + 1 and core.cost() == price + 25e3 and not tools.picked and app.bar.is_visible_in_tree())
 	stroke(map, Vector2(-400, 0), Vector2(-400, 0))
 	await process_frame
-	tap(option(tools, "Remove"))
-	check("roads off the map stay, and it says why", core.road_count() == roads + 1 and tools.detail.text.length() > 20)
+	check("a road off the map has to stay, so that is not offered", tools.picked == "road" and not option(tools, "Remove"))
 	stroke(map, Vector2(-150, -120), Vector2(-150, -120))
 	check("a touch beside the roads picks nothing", not tools.picked)
 	stroke(map, Vector2(0, 120), Vector2(0, 120))
@@ -466,7 +467,7 @@ func curves(app: Main) -> void:
 	var core: TrafficCore = map.core
 	var count := core.road_count()
 	var spent := core.cost()
-	map.place(1.2, Vector2(820, 180))
+	map.place(1.6, map.size / 2 - Vector2(-100, 140) * 1.6)
 	var corner := func(t: float) -> Vector2: return map.to_screen(Vector2(-330, 0).lerp(Vector2(-330, 200), t).lerp(Vector2(-330, 200).lerp(Vector2(-120, 200), t), t))
 	finger(corner.call(0.0), true)
 	for i in 21:
@@ -593,7 +594,7 @@ func play() -> void:
 	await process_frame
 	print("     the test took %d frames to watch, congestion %.1f" % [frames, app.last_result])
 	check("the win", level.title.text == "You solved it!" and frames < 610)
-	check("a win leads to the next level", answers.call().size() == 2)
+	check("a win leads to the next level", answers.call().size() == 3)
 	app._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await process_frame
 	check("the roads stay after the test", core.road_count() == 10 and not level.visible)
