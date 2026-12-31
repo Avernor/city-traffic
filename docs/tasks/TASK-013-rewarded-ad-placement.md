@@ -1,6 +1,6 @@
 ---
 id: TASK-013
-status: in-progress
+status: done
 owner: Codex
 ---
 # TASK-013: Android AdMob test placements
@@ -30,10 +30,10 @@ The existing rush-hour results and hint flow, plus the Poing v5.1.0 Android brid
 Ponytail, Godot GDScript, headless testing, and Godot Android export.
 
 ## Acceptance criteria
-- [ ] A suitable first loss offers a rewarded ad when one is loaded. The opening tutorial, an ordinary build, a win, and a refused test have no offer.
-- [ ] Dismissal without a reward keeps the result. An earned reward opens the existing hint once and the free hint remains available from the second loss.
-- [ ] An interstitial only appears after an eligible Next level tap. Its absence, failure or dismissal lets the player advance once.
-- [ ] The feature-tagged APK is signed as a City Traffic Test update and contains the Google demo app ID and the SDK.
+- [x] A suitable first loss offers a rewarded ad when one is loaded. The opening tutorial, an ordinary build, a win, and a refused test have no offer.
+- [x] Dismissal without a reward keeps the result. An earned reward opens the existing hint once and the free hint remains available from the second loss.
+- [x] An interstitial only appears after an eligible Next level tap. Its absence, failure or dismissal lets the player advance once.
+- [x] The feature-tagged APK is signed as a City Traffic Test update and contains the Google demo app ID and the SDK.
 
 ## Verification
 Run the Godot and repository checks. Check the export feature tag, APK signature and alignment.
@@ -42,4 +42,9 @@ Run the Godot and repository checks. Check the export feature tag, APK signature
 The two placements, automated tests, and an AdMob Android playtest APK.
 
 ## Results
-Review pending. Verification pending.
+Review: PASSED at `3e749a2`. The follow-up fixes keep the result open while an ad is pending and let a replay use eligibility preserved by a failed show.
+
+Verification: PASSED on Linux with `node scripts/verify.mjs`. The run had 14 passes, no failures and two configured skips. The Godot placement tests also passed their focused run.
+
+- **PASSED** The 0.12-ads-test ARM64 APK has version code 14 and the same package and signing certificate as the previous City Traffic Test. APK integrity, 16 KB ZIP alignment, the export feature tag, the demo app ID and the SDK were checked.
+- **UNVERIFIED** Test ad playback, rewards and dismissal on the reference Android phone. Signed-in Claude CLI configuration also remains open.

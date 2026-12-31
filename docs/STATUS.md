@@ -13,15 +13,16 @@ Snapshot of 2026-12-31.
 - Milestone 6: the first level can be played from start to win in the app. The Product Owner found it fun, but its controls and visuals not entertaining enough: [TASK-007](tasks/TASK-007-first-playable-junction.md).
 - App 0.4 gave the first level a new look, sound, livelier controls and curved roads: [TASK-008](tasks/TASK-008-look-and-feel.md).
 - On 2026-12-30 the Product Owner asked for the whole game to be finished without further input: at least 50 levels, all road tools, and a loop that is satisfying and exciting. So milestones 8 and 9 were built before the outside players of milestone 6 and the battery measurements of milestone 7: [TASK-009](tasks/TASK-009-levels-and-road-tools.md) (tools and levels), [TASK-010](tasks/TASK-010-whole-game-look.md) (look, sound, music), [decision 0005](decisions/0005-levels-and-road-tools.md).
-- The local road-controls branch adds Straight and Curved drawing, a picker for the road types allowed on the map, and angles at joins in the preview. Free Play also has per-lane left, straight and right turn controls. [TASK-011](tasks/TASK-011-road-drawing.md) · [TASK-012](tasks/TASK-012-lane-turns.md)
+- The City Traffic Test APK adds Straight and Curved drawing, a picker for the road types allowed on the map, and angles at joins in the preview. Free Play also has per-lane left, straight and right turn controls. The Product Owner reported better gameplay and road building. [TASK-011](tasks/TASK-011-road-drawing.md) · [TASK-012](tasks/TASK-012-lane-turns.md)
+- The 0.12 AdMob playtest adds an optional early hint after a failed rush-hour test and an occasional full-screen break after **Next level**. This Android update uses Google's test ads. [TASK-013](tasks/TASK-013-rewarded-ad-placement.md)
 
 ## Verification
-CI runs `node scripts/verify.mjs` on Linux (x86 and ARM) and Windows. Format and lint cover the core on Linux. The local road-controls branch was verified in Cloud with Godot 4.8, CMake, SCons and the Clang 18 tools. The run had 14 passes, no failures, and two configured skips. Claude CLI configuration remains unverified.
+CI runs `node scripts/verify.mjs` on Linux (x86 and ARM) and Windows. Format and lint cover the core on Linux. The AdMob playtest branch was verified in Cloud with Godot 4.8, CMake, SCons and the Clang 18 tools. The run had 14 passes, no failures and two configured skips. The playtest APK's package and signing certificate match the prior City Traffic Test. Claude CLI configuration remains unverified.
 
 App 0.10 passed every check in **Test this phone** on the reference moto g86 power 5G. It matched the PC checksums on Junction, Town and City and held 60 fps with 1,567 cars. [Phone test results](tasks/TASK-010-whole-game-look.md#phone-test-2026-12-31-app-010)
 
 ## Not verified
-- The revised road controls and lane-turn editor still need an Android build and a playtest on the reference phone. On-device sound, vibration and the **Before and after** view in app 0.10 remain unverified. Battery drain at normal speed and performance on a cheaper phone are still open.
+- The reference phone still needs to exercise the ad placements and the Free Play lane-turn editor. On-device sound, vibration and the **Before and after** view in app 0.10 remain unverified. Battery drain at normal speed and performance on a cheaper phone are still open.
 - The Claude Code hooks were tested as programs, but not yet inside a signed-in session. Check this at the first session on the Product Owner's PC. The role agents do work, with their skills preloaded.
 - RTK on Windows.
 
@@ -30,7 +31,7 @@ App 0.10 passed every check in **Test this phone** on the reference moto g86 pow
 - CI stays green when a check exits with 77 (could not run). Until CI installs Godot, a green tick does not cover the Godot tests; read the `verify` output.
 
 ## Next
-1. Try the revised road drawing and lane turns on the reference phone. Start by drawing a square corner and configuring a two-lane approach in Free Play. [TASK-011](tasks/TASK-011-road-drawing.md) · [TASK-012](tasks/TASK-012-lane-turns.md)
+1. Try the rewarded hint and between-level test ads on the reference phone. Check that the free hint still appears on a second loss and that closing an interstitial opens the next level. [TASK-013](tasks/TASK-013-rewarded-ad-placement.md)
 2. Address the cheap wins and the Harvest hint. [TASK-009](tasks/TASK-009-levels-and-road-tools.md)
 3. Have five new players try the first jam unaided and see whether most want another go. [ROADMAP.md](ROADMAP.md)
 4. Measure battery drain at normal speed and repeat the benchmark on a cheaper phone. [Performance budgets](ROADMAP.md#performance-budgets-provisional-phone-readings-with-the-real-traffic-are-in-task-005)
