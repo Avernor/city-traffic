@@ -1,0 +1,83 @@
+= capital
+L 341 141 Whole
+notool
+L 145 60 Whole
+notool
+L 510 0 Whole
+notool
+L 360 360 Whole
+notool
+L -360 360 Whole
+notool
+L 360 -360 Whole
+notool
+L -360 -360 Whole
+notool
+L -510 0 Whole
+notool
+S
+T
+shot s1
+= downtown
+L -100 0 Whole
+L 0 100 Whole
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+L 0 -300 Whole
+notool
+L 0 300 Whole
+notool
+S
+T
+C
+J -100 -100 Round
+J 100 -100 Round
+J -100 100 Round
+J 100 100 Round
+notool
+S
+T
+= downtown
+L -100 0 Whole
+L 0 100 Whole
+J -100 100 Round
+notool
+S
+T
+= downtown
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+L 0 -300 Whole
+notool
+L 0 300 Whole
+notool
+J -100 -100 No lights
+J 100 -100 No lights
+J -100 100 No lights
+J 100 100 No lights
+notool
+S
+T
+= riverside
+L 0 -110 Whole
+notool
+S
+T
+C
+B -120,-110 -120,110
+S
+T
+= capital
+L 341 141 Whole
+notool
+J 170 0 Round
+J 0 170 Round
+J -170 0 Round
+J 0 -170 Round
+notool
+S
+T

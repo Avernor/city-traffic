@@ -1,0 +1,26 @@
+= ferry
+see -160 0 0.9
+tool build
+press Road
+mdrag -160 -200 -160 200
+plan
+press @yes
+S
+T
+= ferry Hard
+see -260 0 0.9
+tool build
+press Road
+mdrag -325 200 -234 9 -208 -200
+plan
+press @yes
+S
+T
+= school
+B 0,-25 -4,-14 -126,-14
+S
+T
+= container Hard
+B -340,80 -437,-80
+S
+T

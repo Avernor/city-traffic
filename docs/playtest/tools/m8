@@ -1,0 +1,143 @@
+= downtown
+text
+eval 'F'
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+text
+eval '2v+F'
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+text
+eval '2h+F'
+L 0 -300 Whole
+notool
+L 0 300 Whole
+notool
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+text
+eval '3+F'
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+L 0 -300 Whole
+notool
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= downtown
+text
+eval '4'
+L -300 0 Whole
+notool
+L 300 0 Whole
+notool
+L 0 -300 Whole
+notool
+L 0 300 Whole
+notool
+S
+T
+= downtown
+text
+eval 'v+h+F'
+L -300 0 Whole
+notool
+L 0 -300 Whole
+notool
+J -100 -100 No lights
+J -100 100 No lights
+J 100 -100 No lights
+J 100 100 No lights
+notool
+S
+T
+= capital
+text
+eval 'R'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+S
+T
+= capital
+text
+eval 'R+free'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+text
+eval 'R+round'
+L 341 141
+L 141 341
+L -141 341
+L -341 141
+L -341 -141
+L -141 -341
+L 141 -341
+L 341 -141
+notool
+J 170 0 Round
+J 0 170 Round
+J -170 0 Round
+J 0 -170 Round
+notool
+S
+T
+= capital
+text
+eval 'free'
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T

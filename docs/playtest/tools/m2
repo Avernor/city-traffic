@@ -1,0 +1,65 @@
+= hospital
+L -115 0
+L 115 0
+S
+T
+shot m3
+press Before
+wait 1.5
+shot m4
+wait 4
+shot m5
+text
+wait 8
+shot m6
+= dumbbell
+L 0 0
+S
+T
+press Change
+press Menu
+wait 0.5
+press All levels
+wait 1.5
+tap 1100 400
+drag 1000 300 200 300
+wait 1
+shot m8
+= downtown
+B +1 -410,-300 -410,300
+S
+= downtown
+L -200 100
+L 0 100
+L 200 100
+L -100 -200
+L -100 0
+L -100 200
+J 100 -100 Round
+J -100 100 Round
+J 100 100 Round
+J -100 -100 Round
+S
+T
+= capital
+L -200 -341
+L 200 -341
+L 200 341
+L -200 341
+L 341 200
+L 341 -200
+L -341 200
+L -341 -200
+S
+T
+= games
+B -120,-200 120,-200
+B -120,200 120,200
+S
+T
+shot m9
+= riverside
+B +Road -120,-110 -120,110
+B +Road 360,-110 360,110
+S
+T

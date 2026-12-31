@@ -1,0 +1,265 @@
+= estate
+see -280.0 180.0 1.2
+notool
+mtap -280.0 180.0
+wait 0.3
+plan
+shot v_estate
+see 280.0 180.0 1.2
+notool
+mtap 280.0 180.0
+wait 0.3
+plan
+see 0.0 120.0 1.2
+notool
+mtap 0.0 120.0
+wait 0.3
+plan
+see -225.0 -60.0 1.2
+notool
+mtap -225.0 -60.0
+wait 0.3
+plan
+see 225.0 -60.0 1.2
+notool
+mtap 225.0 -60.0
+wait 0.3
+plan
+see -100.0 -250.0 1.2
+notool
+mtap -100.0 -250.0
+wait 0.3
+plan
+see 100.0 -250.0 1.2
+notool
+mtap 100.0 -250.0
+wait 0.3
+plan
+= oldtown
+see -520.0 0.0 1.2
+notool
+mtap -520.0 0.0
+wait 0.3
+plan
+shot v_oldtown
+see 520.0 0.0 1.2
+notool
+mtap 520.0 0.0
+wait 0.3
+plan
+see -310.0 -55.0 1.2
+notool
+mtap -310.0 -55.0
+wait 0.3
+plan
+see -310.0 55.0 1.2
+notool
+mtap -310.0 55.0
+wait 0.3
+plan
+see 310.0 -55.0 1.2
+notool
+mtap 310.0 -55.0
+wait 0.3
+plan
+see 310.0 55.0 1.2
+notool
+mtap 310.0 55.0
+wait 0.3
+plan
+see -100.0 -110.0 1.2
+notool
+mtap -100.0 -110.0
+wait 0.3
+plan
+see 100.0 -110.0 1.2
+notool
+mtap 100.0 -110.0
+wait 0.3
+plan
+see -100.0 110.0 1.2
+notool
+mtap -100.0 110.0
+wait 0.3
+plan
+see 100.0 110.0 1.2
+notool
+mtap 100.0 110.0
+wait 0.3
+plan
+see -200.0 0.0 1.2
+notool
+mtap -200.0 0.0
+wait 0.3
+plan
+see 0.0 0.0 1.2
+notool
+mtap 0.0 0.0
+wait 0.3
+plan
+see 200.0 0.0 1.2
+notool
+mtap 200.0 0.0
+wait 0.3
+plan
+see -200.0 -270.0 1.2
+notool
+mtap -200.0 -270.0
+wait 0.3
+plan
+= fiveways
+see 0.0 -210.0 1.2
+notool
+mtap 0.0 -210.0
+wait 0.3
+plan
+shot v_fiveways
+see 205.0 -70.0 1.2
+notool
+mtap 205.0 -70.0
+wait 0.3
+plan
+see 130.0 180.0 1.2
+notool
+mtap 130.0 180.0
+wait 0.3
+plan
+see -130.0 180.0 1.2
+notool
+mtap -130.0 180.0
+wait 0.3
+plan
+see -205.0 -70.0 1.2
+notool
+mtap -205.0 -70.0
+wait 0.3
+plan
+= island
+see -460.0 -90.0 1.2
+notool
+mtap -460.0 -90.0
+wait 0.3
+plan
+shot v_island
+see -460.0 90.0 1.2
+notool
+mtap -460.0 90.0
+wait 0.3
+plan
+see -210.0 0.0 1.2
+notool
+mtap -210.0 0.0
+wait 0.3
+plan
+see 0.0 0.0 1.2
+notool
+mtap 0.0 0.0
+wait 0.3
+plan
+see 120.0 -100.0 1.2
+notool
+mtap 120.0 -100.0
+wait 0.3
+plan
+see 120.0 100.0 1.2
+notool
+mtap 120.0 100.0
+wait 0.3
+plan
+see 250.0 0.0 1.2
+notool
+mtap 250.0 0.0
+wait 0.3
+plan
+see 500.0 0.0 1.2
+notool
+mtap 500.0 0.0
+wait 0.3
+plan
+= shortcut
+see -380.0 0.0 1.2
+notool
+mtap -380.0 0.0
+wait 0.3
+plan
+shot v_shortcut
+see -140.0 -100.0 1.2
+notool
+mtap -140.0 -100.0
+wait 0.3
+plan
+see 140.0 100.0 1.2
+notool
+mtap 140.0 100.0
+wait 0.3
+plan
+see 0.0 0.0 1.2
+notool
+mtap 0.0 0.0
+wait 0.3
+plan
+see 380.0 0.0 1.2
+notool
+mtap 380.0 0.0
+wait 0.3
+plan
+see 0.0 -300.0 1.2
+notool
+mtap 0.0 -300.0
+wait 0.3
+plan
+see 0.0 300.0 1.2
+notool
+mtap 0.0 300.0
+wait 0.3
+plan
+= weave
+see -325.0 -100.0 1.2
+notool
+mtap -325.0 -100.0
+wait 0.3
+plan
+shot v_weave
+see -325.0 100.0 1.2
+notool
+mtap -325.0 100.0
+wait 0.3
+plan
+see 0.0 0.0 1.2
+notool
+mtap 0.0 0.0
+wait 0.3
+plan
+see 325.0 -100.0 1.2
+notool
+mtap 325.0 -100.0
+wait 0.3
+plan
+see 325.0 100.0 1.2
+notool
+mtap 325.0 100.0
+wait 0.3
+plan
+= capital
+L 341 141 Whole
+shot v_ring
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L 341 141 Whole
+notool
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+notool
+S
+T
+= capital
+B -283,-283 0,-400
+L 341 141 Whole
+notool
+S
+T

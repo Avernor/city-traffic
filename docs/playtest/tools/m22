@@ -1,0 +1,11 @@
+= capital
+B -283,-283 0,-400
+S
+T
+shot k1
+press Show me the jam
+wait 2.5
+shot k2
+text
+wait 3
+shot k3

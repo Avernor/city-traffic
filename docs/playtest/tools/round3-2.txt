@@ -1,0 +1,139 @@
+= locks
+B +Road -260,20 0,20
+S
+T
+= river
+B +Road -200,-200 200,-200
+S
+T
+= shift
+B -240,-120 -240,100
+S
+T
+= stadium
+L 0 -80
+S
+T
+= mall
+L 0 0
+S
+T
+= airport
+J 0 200 Round
+S
+T
+= rails
+L 320 0
+S
+T
+= border
+L -80 0
+L 80 0
+S
+T
+= leaves
+L -50 20
+L 50 -20
+S
+T
+= shortcut
+D 0 0
+S
+T
+= harvest
+L 100 0
+L 300 0
+S
+T
+= promenade
+B -110,-170 110,-170
+S
+T
+= pass
+L -230 -100
+S
+T
+= citadel
+J 0 0 Round
+S
+T
+= lanedrop
+L -180 0
+L 60 0
+S
+T
+= slip
+J 0 -130 Round
+J 0 130 Round
+S
+T
+= dumbbell
+L 0 0
+S
+T
+= beltway
+B -260,-150 -260,150
+S
+T
+= weave
+J -130 0 Round
+J 130 0 Round
+S
+T
+= toofar
+B +Road -180,-160 -180,160
+S
+T
+= clover
+B -190,0 -170,90 -90,170 0,190
+S
+T
+= neon
+L -120 -70 One-way
+L 120 -70 One-way
+S
+T
+= boulevard
+J 0 0 Longer
+J 200 0 Longer
+S
+T
+= nightshift
+L -200 0
+L 0 0
+L 200 0
+S
+T
+= downtown
+L -200 -100
+L 0 -100
+L 200 -100
+L -200 100
+L 0 100
+L 200 100
+L -100 -200
+L -100 0
+L -100 200
+L 100 -200
+L 100 0
+L 100 200
+S
+T
+= riverside
+B +Road -120,-110 -120,110
+S
+T
+= games
+B -120,-200 120,-200
+B -120,200 120,200
+S
+T
+= capital
+L 0 -285
+L 0 285
+L -285 0
+L 285 0
+S
+T
+= morning
+T

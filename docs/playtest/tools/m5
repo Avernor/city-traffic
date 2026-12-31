@@ -1,0 +1,51 @@
+= downtown
+L -100 0 Whole
+shot r1
+L 100 0 Whole
+L 0 100 Whole
+L 0 -100 Whole
+S
+T
+shot r2
+= downtown
+L -100 0 Whole
+L 100 0 Whole
+L 0 100 Whole
+L 0 -100 Whole
+J -100 -100 Round
+J 100 -100 Round
+J -100 100 Round
+J 100 100 Round
+S
+T
+= capital
+L 341 -200 Whole
+shot r3
+S
+T
+= capital
+L 285 0 Whole
+L -285 0 Whole
+L 0 285 Whole
+L 0 -285 Whole
+S
+T
+= riverside
+L 0 -110 Whole
+shot r4
+text
+= village
+L 0 0 Whole
+shot r5
+= toofar
+press Build
+wait 0.5
+drag 900 360 1180 360
+wait 1
+shot r6
+= morning
+shot r7
+= dumbbell
+L 0 0 Whole
+S
+T

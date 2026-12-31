@@ -1,0 +1,48 @@
+= capital
+B -283,-283 0,-400
+S
+T
+= capital
+B -283,-283 0,-400
+J 170 0 No lights
+J 0 170 No lights
+J -170 0 No lights
+J 0 -170 No lights
+S
+T
+= capital
+B -283,-283 0,-400
+J 0 170 No lights
+S
+T
+= downtown
+L 0 -100 One-way
+shot x1
+S
+T
+= ladder
+L 230 137
+L 341 140
+S
+T
+= ladder
+B 400,140 400,-140
+S
+T
+= ladder
+B 0,140 0,-140
+S
+T
+= estate
+B -300,-60 -300,180
+S
+T
+= games
+shot x2
+S
+T
+= harvest
+see 0 0 0.6
+shot x3
+S
+T

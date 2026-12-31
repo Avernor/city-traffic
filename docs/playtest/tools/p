@@ -1,0 +1,5 @@
+#!/bin/bash
+# p NAME < commands : run, wait, print answer
+d=/tmp/play/$1; n=$(wc -c < $d/out); cat > $d/cmd.new; mv $d/cmd.new $d/cmd
+for i in $(seq 1800); do [ $((i%40)) = 0 ] && ! kill -0 $(cat $d/pid) 2>/dev/null && { echo GAME NOT RUNNING; break; }; tail -c +$((n+1)) $d/out | grep -q "^---" && break; sleep 0.05; done
+tail -c +$((n+1)) $d/out; grep -a "ERROR" $d/log | sort | uniq -c | tail -3
