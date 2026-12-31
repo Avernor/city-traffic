@@ -75,6 +75,11 @@ An independent reviewer looked at the fixes above and found six problems. Two ar
 - **Open:** The cheapest win of harvest is an odd one-way diagonal, and the hints teach it. Second goals are an idea and not decided.
 
 ## Fourth round, after the playtest of 0.8
-- capital, games, canal and downtown have 3 to 10% more cars. In capital, closing the ring alone no longer wins; it also takes the roundabouts and the inner lights. Every level opens at least 4 points over its goal, and the level check demands it.
+- capital, games, canal and downtown have 3 to 10% more cars. In capital, closing the ring alone no longer wins. Every level opens at least 4 points over its goal, and the level check demands it.
 - downtown's goal is 50%. One-way streets win only if the outer ones lead round anticlockwise, and the story says so.
 - alleys has no signs any more, so that lights and a wider street win. noleft and priority are still won by one no-left sign.
+
+## Fifth round, after the review of the fourth and the playtest of 0.8
+- capital has no traffic lights at the start and no signs any more: taking the lights away was free, and one sign more won for $60,000. It has 14% more cars than in 0.8 and a delay limit of 110 s. No single step wins, with the level's own rush hour. The known wins are closing the ring with one roundabout and one wider road ($636,000), and four smaller changes ($415,000). Closing the ring plus one junction or road can win by luck, from $456,000.
+- oldnew, shift, lanedrop and dumbbell were each won by widening one road. They have 9 to 18% more cars, and that widening alone now loses with the level's own rush hour.
+- **Open:** the wins of oldnew hold on only two or three of nine other days. Budgets come from wins that also hold on other days, but a player is judged on the level's one rush hour. So a lucky design can win far below Hard, as in canal ($36,000, Hard is $190,000). In downtown, only the north-south streets one-way and one no-left sign win for $250,000; Hard stays at $550,000 so that the plan in the story earns three stars.

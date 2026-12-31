@@ -1,2 +1,3 @@
-# $45k, 22%
-lanes -150 -130 two-way 1
+# $370k, 27%
+lanes -150 -130 two-way 2
+lanes 150 186 two-way 2
