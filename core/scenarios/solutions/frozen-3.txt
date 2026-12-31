@@ -1,0 +1,6 @@
+# $1494k, 30%
+lanes -250 0 two-way 2
+build two-way 1 200 274 -2 184
+build two-way 1 bridge -2 184 -85 147 -117 -102
+build two-way 1 -117 -102 -125 -162
+lanes 250 0 two-way 2

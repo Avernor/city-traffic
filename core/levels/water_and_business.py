@@ -2,7 +2,7 @@ from kit import Level
 from country_and_old import L
 O = 'one-way roundabout signs'
 # ---- Water
-l = L('ferry', 'The ferry has retired', 'river', 'The ferry is gone, and the whole town drives round by the one old bridge. Its roads cannot get wider. Where would you build the new one?', '=build demolish bridge', target=40, most=2500000)
+l = L('ferry', 'The ferry has retired', 'river', 'The ferry is gone, and the whole town drives round by the one old bridge. Build a new one, and keep it short: a bridge costs three times as much as a road.', '=build demolish bridge', target=40, most=2500000)
 l.water((-700, -60), (260, -60), (700, -100), (700, 60), (260, 60), (-700, 60))
 l.n(west=(-440, -200), a=(-160, -200), b=(180, -200), east=(440, -200), sw=(-440, 200), c=(-160, 200), d=(180, 200), se=(440, 200), hill=(-160, -400), beach=(-160, 400), u=(330, -200), v=(330, 200))
 l.path('west a b u east').path('sw c d v se').r('u', 'v', kind='bridge').r('hill', 'a').r('beach', 'c')

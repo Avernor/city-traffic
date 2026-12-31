@@ -56,7 +56,7 @@ const ALL: Array[Dictionary] = [
 	{"chapter": "Water", "key": "causeway", "title": "The harbour dam", "place": "coast", "new": "bridge",
 		"story": "Lorries from the harbour and bathers for the beach share one dam."},
 	{"key": "ferry", "title": "The ferry has retired", "place": "river",
-		"story": "The ferry is gone, and the whole town drives round by the one old bridge. Its roads cannot get wider. Where would you build the new one?"},
+		"story": "The ferry is gone, and the whole town drives round by the one old bridge. Build a new one, and keep it short: a bridge costs three times as much as a road."},
 	{"key": "island", "title": "An island for two", "place": "river", "new": "tunnel",
 		"story": "The island lives from its visitors, and at nine they all want to cross at the same time."},
 	{"key": "canal", "title": "Behind the canal", "place": "river",

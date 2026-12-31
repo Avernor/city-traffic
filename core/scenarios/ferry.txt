@@ -1,10 +1,10 @@
 traffic-scenario 1
-# The ferry has retired. The ferry is gone, and the whole town drives round by the one old bridge. Its roads cannot get wider. Where would you build the new one?
+# The ferry has retired. The ferry is gone, and the whole town drives round by the one old bridge. Build a new one, and keep it short: a bridge costs three times as much as a road.
 seed 7
 target 40
 delay-limit 100
 tools build demolish bridge
-budget 3400000 2100000 1400000
+budget 2350000 1450000 950000
 
 node west -440 -200
 node a -160 -200

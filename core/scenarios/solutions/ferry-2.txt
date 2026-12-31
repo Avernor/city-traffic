@@ -1,2 +1,4 @@
-# $1300k, 12%
-build two-way 1 bridge -160 -200 -160 200
+# $820k, 13%
+build two-way 1 -160 -200 -160 -80
+build two-way 1 bridge -160 -80 -160 80
+build two-way 1 -160 80 -160 200

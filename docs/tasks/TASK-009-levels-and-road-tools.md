@@ -86,5 +86,7 @@ An independent reviewer looked at the fixes above and found six problems. Two ar
 
 ## Sixth round, after the playtest of 0.9
 - Levels 11 to 18 could all be won without drawing a road. The school and the container port now come earlier, and wrongway later, so that at most three such levels follow each other between levels 10 and 25.
-- ferry was won by widening four old roads, although its story asks for a new way across. Roads there can no longer be widened, and it has 4% fewer cars. Only a new bridge is known to win, and it wins at any of five places tried, for $1.26 to $1.4 million. With 10% fewer cars, a $21,000 stub beside the old bridge won by luck; with this number none of 258 such stubs does.
+- ferry was won by widening four old roads, although its story asks for a new way across. Roads there can no longer be widened, and it has 4% fewer cars. A new bridge wins at each of five places tried.
+- A bridge costs three times and a tunnel five times as much as a road, but the stored designs spanned the whole way with them. `core/levels/shortspan.py` builds normal road up to the water. That, and a search with cheaper bridges, found cheaper wins in 11 levels, such as ferry ($742,000 instead of $1.26 million) and locks ($943,000 instead of $1.64 million). The budgets of 10 of them follow, and river keeps its own.
+- **Open:** in ferry some pairs of small roads near the corners win without a bridge by luck, from $123,000 (Hard is $950,000). None of 258 single stubs does.
 - **Open:** after a good bridge the dial can stay high for some minutes, because the jam that is already there has to clear first. The test starts with empty roads and is not affected.
