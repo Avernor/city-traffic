@@ -616,13 +616,20 @@ func covered(app: Main) -> float:
 
 # Lost only because one route takes too long: the way of its cars is shown, and where they stand.
 func slow_route(app: Main) -> void:
-	app.open("capital")
-	app.choose_budget(0)
-	Hint.next(app.map.core, "capital")
-	app.map.core.commit()
-	app.press_test()
-	app.press_test()
-	check("the capital with one change loses on a slow route", app.too_slow())
+	for key: String in ["games", "capital", "riverside", "airport", "harvest", "citadel"]: # one of them does, whatever their balance
+		app.open(key)
+		app.choose_budget(0)
+		for i in 4:
+			app.press_test()
+			app.press_test()
+			if app.too_slow() or app.report.won:
+				break
+			app.back_to_work()
+			if Hint.next(app.map.core, key).is_empty() or not app.map.core.commit():
+				break
+		if app.too_slow():
+			break
+	check("a level half solved can lose on a slow route", app.too_slow())
 	app.show_jam()
 	var way: PackedVector2Array = app.hint.way
 	check("the way of those cars is shown", way.size() > 1 and way[0].distance_to(app.report.from_at) < 60.0 and way[-1].distance_to(app.report.to_at) < 60.0)
