@@ -298,10 +298,12 @@ func road_choices(road: int) -> Array[Dictionary]:
 	var now := core.road_lanes(road)
 	if has("lanes"):
 		for count: int in [1, 2, 4] if flow else [1, 2]:
-			if count != now:
+			if count != now or whole_street() and Array(core.street(road)).any(func(r: int) -> bool: return core.road_lanes(r) != count):
 				out.append({"lanes": count, "flow": flow, "icon": "lanes",
 						"text": "%d lane%s" % [count, "" if count == 1 else "s"] if flow else "%d each way" % count})
-	if has("one-way"):
+	# Of a whole street, those that lead off the map stay as they are.
+	var turns := not whole_street() or Array(core.street(road)).any(func(r: int) -> bool: return not core.road_open(r, 0) and not core.road_open(r, 1))
+	if has("one-way") and turns:
 		var line := core.road_line(road)
 		for way: int in [-flow] if flow else [1, -1]:
 			out.append({"lanes": now if flow else now * 2, "flow": way, "text": "Turn round" if flow else "One-way", "icon": "arrow", "way": (line[-1] - line[0]) * way})

@@ -344,13 +344,25 @@ func houses() -> void:
 	check("the switch stays for the next street", app.tools.whole_street())
 	app.tools.clear()
 	check("by one tap, and undone by one", core.road_lanes(0) == 2 and core.undo() and core.cost() == 0.0)
+	core.plan_lanes(0, 2, 0)
+	core.commit()
+	app.tools.touch(core.road_line(0)[0].lerp(core.road_line(0)[-1], 0.5))
+	check("the rest can follow a piece that is wide already", app.tools.choices.any(func(c: Dictionary) -> bool: return c.text == "2 each way"))
+	app.tools.clear()
+	core.undo()
+	app.open("priority")
+	app.choose_budget(1)
+	app.tools.whole = true
+	app.tools.touch(core.road_line(0)[0].lerp(core.road_line(0)[-1], 0.5))
+	check("no choice of a direction that cannot change", app.tools.picked == "road" and not app.tools.choices.any(func(c: Dictionary) -> bool: return c.text == "One-way"))
+	app.tools.clear()
 	app.open("toofar")
 	app.choose_budget(1)
 	core.plan_junction(core.junction_at(Vector2(200, -160), 15.0), 2, Vector2.ZERO, false)
 	check("a roundabout names them too", app.tools.sold().size() == 1)
-	app.open("alleys")
+	app.open("priority")
 	app.choose_budget(1)
-	Hint.next(core, "alleys")
+	Hint.next(core, "priority")
 	var at: Vector2 = Hint.steps[0].way[0]
 	core.plan_junction(core.junction_at(at, 15.0), 0, Vector2.ZERO, true)
 	core.commit()
@@ -444,6 +456,19 @@ func hints() -> void:
 	core.plan_junction(core.junction_at(Vector2(130, 0), 15.0), 2, Vector2.ZERO, false)
 	core.commit()
 	check("but not for one that was never there", not Hint.next(core, "weave").get("text", "").contains("that was here"))
+	core = town("harvest")
+	for i in 20:
+		if Hint.next(core, "harvest", Vector2(-318, 0)).is_empty() or not core.commit():
+			break
+	check("nor does a hint come before the new road that it needs", wins(core))
+	core = town("downtown")
+	var streets := 0
+	for i in 40:
+		var step := Hint.next(core, "downtown", Vector2(150, -80))
+		if step.is_empty() or not core.commit():
+			break
+		streets += int(step.text.contains("Whole street"))
+	check("hints from the worst jam outwards, by whole streets, win too", streets > 0 and wins(core))
 	core = town("nightshift")
 	Hint.next(core, "nightshift")
 	var back: PackedVector2Array = Hint.steps[0].stroke.duplicate()
