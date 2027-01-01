@@ -65,7 +65,9 @@ utimesSync(join(app, "bin", `libtraffic.${platform}.template_release.${arch}.so`
 const imported = ["godot", "--headless", "--path", ".", "--import"];
 if (attempt(...imported) !== 0) run(...imported);
 if (bundle) {
-  const install = existsSync(join(app, "android", "build", "gradlew")) ? [] : ["--install-android-build-template"];
+  const template = join(app, "android", "build");
+  const installed = existsSync(join(template, "gradlew")) && existsSync(join(template, "gradle", "wrapper", "gradle-wrapper.jar"));
+  const install = installed ? [] : ["--install-android-build-template"];
   run("godot", "--headless", "--path", ".", ...install, "--export-release", "Google Play", "build/city-traffic.aab");
 } else if (platform === "android") {
   run("godot", "--headless", "--path", ".", "--export-release", "Android", "build/city-traffic.apk");
