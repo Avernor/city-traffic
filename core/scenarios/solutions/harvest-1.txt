@@ -1,4 +1,6 @@
-# $498k, 36%
-build one-way 2 -84 8 202 151
-build one-way 2 200 151 155 84 130 9
-lanes -84 0 one-way 2 west
+# $605k, 26%
+lanes 200 300 two-way 2
+lanes 200 0 two-way 2
+lanes 0 0 two-way 2
+lanes 200 -290 two-way 2
+lanes 414 0 two-way 2

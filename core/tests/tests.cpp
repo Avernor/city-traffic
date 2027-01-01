@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "../tools/design.hpp"
 #include "../tools/grid.hpp"
 #include "rushhour.hpp"
 #include "watched.hpp"
@@ -711,6 +712,47 @@ void scenarioFiles(const std::string& folder) {
   }
 }
 
+void campaignShortcutsLose(const std::string& folder) {
+  const std::pair<const char*, const char*> examples[] = {
+      {"canal.txt", "lanes 0 0 one-way 2 south\nlanes -110 -70 one-way 2 east"},
+      {"lanedrop.txt", "lanes -430 0 two-way 1\nlanes 60 0 two-way 2"},
+      {"lanedrop.txt", "lanes 60 0 two-way 2\nlanes -60 -150 two-way 2"},
+      {"ferry.txt", "build two-way 1 285 -200 307 -250\nbuild two-way 1 295 200 273 150"},
+      {"downtown.txt",
+       "lanes -300 -200 one-way 2 south\n"
+       "lanes -300 0 one-way 2 south\n"
+       "lanes -300 200 one-way 2 south\n"
+       "lanes -100 -200 one-way 2 north\n"
+       "lanes -100 0 one-way 2 north\n"
+       "lanes 100 -200 one-way 2 south\n"
+       "lanes 100 0 one-way 2 south\n"
+       "lanes 100 200 one-way 2 south\n"
+       "lanes 300 -200 one-way 2 north\n"
+       "lanes 300 0 one-way 2 north\n"
+       "lanes 300 200 one-way 2 north\n"
+       "junction 100 -300 give-way no-left"},
+  };
+  for (const auto& [name, moves] : examples) {
+    std::ifstream file(folder + "/" + name);
+    std::ostringstream text;
+    text << file.rdbuf();
+    Scenario level;
+    const std::string problem = level.load(text.str());
+    check(problem.empty(), std::string(name) + ": " + problem);
+    if (!problem.empty()) continue;
+    Editor editor(level);
+    std::istringstream lines(moves);
+    bool built = true;
+    for (std::string line; built && std::getline(lines, line);) {
+      design::Change change;
+      built = design::parse(line, change).empty() && design::missingTool(level, change).empty() &&
+              editor.commit(design::plan(editor, change));
+    }
+    check(built, std::string(name) + ": shortcut should still be buildable");
+    if (built) check(!rushHourTest(level, editor.network()).won(), std::string(name) + ": shortcut won");
+  }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -745,6 +787,7 @@ int main(int argc, char** argv) {
   } else if (mode == "integration" && argc == 3) {
     tests = {{"scenario files", [&] { scenarioFiles(argv[2]); }},
              {"honest designs win, cheats fail", [&] { honestDesignsWinAndCheatsFail(argv[2]); }},
+             {"campaign shortcuts lose the scored rush hour", [&] { campaignShortcutsLose(argv[2]); }},
              {"the first level", [&] { firstLevel(argv[2]); }}};
   } else {
     std::printf("usage: traffic_tests unit [NAME] | integration SCENARIO_FOLDER\n");

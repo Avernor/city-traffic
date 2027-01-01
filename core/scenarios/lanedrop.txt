@@ -1,7 +1,7 @@
 traffic-scenario 1
 # Two into one. Two lanes become one, just before two villages want to get on.
 seed 7
-target 40
+target 31
 delay-limit 100
 tools build demolish lanes lights one-way roundabout signs bridge
 budget 1450000 900000 600000

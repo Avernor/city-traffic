@@ -1,6 +1,6 @@
 traffic-scenario 1
 # Downtown. Sixteen crossings, and all sixteen are full.
-seed 7
+seed 14
 target 50
 delay-limit 140
 tools build demolish lanes lights one-way roundabout signs

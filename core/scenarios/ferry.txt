@@ -1,7 +1,7 @@
 traffic-scenario 1
 # The ferry has retired. The ferry is gone, and the whole town drives round by the one old bridge. Build a new one, and keep it short: a bridge costs three times as much as a road.
 seed 7
-target 40
+target 27
 delay-limit 100
 tools build demolish bridge
 budget 2350000 1450000 950000
